@@ -1216,7 +1216,7 @@ export default function LoginPage() {
     setLoading(true);
     setShowGoogleConfirmModal(false);
     try {
-      await setPersistence(auth, browserLocalPersistence);
+      // Sem await antes do popup: o Safari só abre a janela logo após o toque
       const provider = new GoogleAuthProvider();
       
       // Popup também no celular: o redirect falha em navegadores que bloqueiam cookies de terceiros
