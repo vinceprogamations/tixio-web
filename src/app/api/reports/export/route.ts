@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase-admin';
 import { logger } from '@/utils/logger';
-import { isOrganizerRequest } from '@/lib/require-organizer';
+import { getRequestUid } from '@/lib/request-auth';
 
 /**
  * API de Exportação Assíncrona
@@ -28,25 +27,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!(await isOrganizerRequest(request, organizerUid))) {
-
+    if ((await getRequestUid(request)) !== organizerUid) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-
     }
 
-
     // Verificar se o organizador é dono do evento
-    const eventRef = doc(db, 'events', eventId);
-    const eventSnap = await getDoc(eventRef);
+    const eventSnap = await adminDb.collection('events').doc(eventId).get();
     
-    if (!eventSnap.exists()) {
+    if (!eventSnap.exists) {
       return NextResponse.json(
         { error: 'Evento não encontrado' },
         { status: 404 }
       );
     }
 
-    const eventData = eventSnap.data();
+    const eventData = eventSnap.data()!;
     if (eventData.organizerUid !== organizerUid) {
       return NextResponse.json(
         { error: 'Acesso negado' },
@@ -55,13 +50,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Buscar tickets do evento
-    const ticketsQuery = query(
-      collection(db, 'tickets'),
-      where('eventId', '==', eventId),
-      where('organizerUid', '==', organizerUid)
-    );
+    const ticketsQuery = adminDb.collection('tickets')
+      .where('eventId', '==', eventId)
+      .where('organizerUid', '==', organizerUid);
     
-    const ticketsSnap = await getDocs(ticketsQuery);
+    const ticketsSnap = await ticketsQuery.get();
     let tickets = ticketsSnap.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
@@ -74,7 +67,7 @@ export async function POST(request: NextRequest) {
       tickets = tickets.slice(startIndex, endIndex);
     }
 
-    logger.info('Exportação iniciada', 'API', {
+    logger.info('Exportação iniciada', {
       eventId,
       format,
       scope,
@@ -108,9 +101,9 @@ export async function POST(request: NextRequest) {
     );
 
   } catch (error: any) {
-    logger.error('Erro ao exportar relatório', error, 'API');
+    logger.error('Erro ao exportar relatório', error);
     return NextResponse.json(
-      { error: 'Erro ao exportar relatório', details: error.message },
+      { error: 'Erro ao exportar relatório' },
       { status: 500 }
     );
   }

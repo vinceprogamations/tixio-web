@@ -97,14 +97,14 @@ async function handleCalculateSimilarity(request: NextRequest) {
       );
     }
 
-    const referenceEvent = { id: eventDoc.id, ...eventDoc.data() };
+    const referenceEvent = { id: eventDoc.id, ...eventDoc.data() } as EventWithId;
 
     // Buscar todos os eventos ativos (exceto o de referência)
     // Limitar a busca para evitar timeout em muitos eventos
     const eventsQuery = await getDocs(collection(db, 'events'));
     const allEvents = eventsQuery.docs
       .map(d => ({ id: d.id, ...d.data() } as EventWithId))
-      .filter((e) => e.id !== eventId && (e.active === undefined || e.active !== false))
+      .filter((e) => e.id !== eventId && e.active !== false && !(e as { draft?: boolean }).draft)
       .slice(0, 100); // Limitar a 100 eventos para evitar timeout
 
     // Calcular similaridade para cada evento

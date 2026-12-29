@@ -91,11 +91,13 @@ export function withRateLimit(
   }
 ) {
   return async (req: Request): Promise<Response> => {
-    const identifier =
+    const client =
       options.getIdentifier?.(req) ||
       req.headers.get('x-forwarded-for')?.split(',')[0] ||
       req.headers.get('x-real-ip') ||
       'unknown';
+    // Cada rota tem a própria contagem
+    const identifier = `${new URL(req.url).pathname}|${client}`;
 
     const result = rateLimiter.check(
       identifier,

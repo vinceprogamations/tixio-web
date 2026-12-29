@@ -367,9 +367,7 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: "600px" }}>
             <div className="modal-content">
               <FeedbackForm
-                eventId={ticket.eventId}
                 ticketId={ticket.id}
-                userUid={auth.currentUser.uid}
                 eventName={ticket.event?.eventName || "Evento"}
                 onClose={() => setShowFeedback(false)}
                 onSuccess={() => setShowFeedback(false)}

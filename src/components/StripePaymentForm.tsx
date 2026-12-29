@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/auth-header";
 import { useState, useEffect } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
@@ -14,13 +15,34 @@ import {
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
 
+interface PaidIntent {
+  paymentIntentId: string;
+  clientSecret: string;
+}
+
+const paidKey = (eventId: string) => `tixio-paid-${eventId}`;
+
+function readPaid(eventId: string): PaidIntent | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(paidKey(eventId)) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function savePaid(eventId: string, payment: PaidIntent | null) {
+  try {
+    if (payment) sessionStorage.setItem(paidKey(eventId), JSON.stringify(payment));
+    else sessionStorage.removeItem(paidKey(eventId));
+  } catch {}
+}
+
 interface PaymentFormProps {
   eventId: string;
   quantity: number;
   unitPrice: number;
   feePercent?: number;
-  userUid: string | null; // FASE 1: Opcional para guest checkout
-  organizerUid: string;
+  ticketTypeId?: string | null;
   couponCode?: string;
   appliedDiscount?: number;
   buyerName?: string;
@@ -37,8 +59,7 @@ function PaymentForm({
   quantity, 
   unitPrice, 
   feePercent = 0, 
-  userUid, 
-  organizerUid, 
+  ticketTypeId,
   couponCode = "",
   appliedDiscount = 0,
   buyerName,
@@ -71,41 +92,44 @@ function PaymentForm({
     onLoading(true);
 
     try {
-      // Criar Payment Intent
-      const response = await fetch('/api/create-payment-intent', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          eventId,
-          quantity,
-          unitPrice,
-          feePercent,
-          userUid,
-          organizerUid,
-          couponCode: couponCode.trim() || undefined,
-        }),
-      });
+      // Um pagamento já aprovado e sem ingresso só repete a confirmação, sem cobrar de novo
+      let payment = readPaid(eventId);
+      if (!payment) {
+        const response = await fetch('/api/create-payment-intent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(await authHeader()),
+          },
+          body: JSON.stringify({
+            eventId,
+            quantity,
+            ticketTypeId,
+            couponCode: couponCode.trim() || undefined,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Erro ao criar pagamento');
+        }
 
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'Erro ao criar pagamento');
+        const { error, paymentIntent } = await stripe.confirmCardPayment(data.clientSecret, {
+          payment_method: {
+            card: elements.getElement(CardNumberElement)!,
+          },
+        });
+        if (error) {
+          throw new Error(error.message || 'Erro no pagamento');
+        }
+        if (paymentIntent?.status !== 'succeeded') {
+          throw new Error('O pagamento não foi concluído. Tente novamente.');
+        }
+        payment = { clientSecret: data.clientSecret, paymentIntentId: data.paymentIntentId };
+        savePaid(eventId, payment);
       }
+      const { clientSecret, paymentIntentId } = payment;
 
-      const { clientSecret, paymentIntentId } = data;
-
-      // Confirmar pagamento
-      const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: elements.getElement(CardNumberElement)!,
-        },
-      });
-
-      if (error) {
-        onError(error.message || 'Erro no pagamento');
-      } else if (paymentIntent?.status === 'succeeded') {
+      {
         // Buscar código do promoter do localStorage (com verificação de expiração)
         let promoterRef = null;
         try {
@@ -134,7 +158,7 @@ function PaymentForm({
           },
           body: JSON.stringify({
             paymentIntentId,
-            userUid,
+            clientSecret,
             buyerName: buyerName || undefined,
             buyerEmail: buyerEmail || undefined,
             buyerCpf: buyerCpf ? buyerCpf.replace(/\D/g, '') : undefined,
@@ -145,9 +169,11 @@ function PaymentForm({
         const result = await confirmResponse.json();
         
         if (confirmResponse.ok) {
+          savePaid(eventId, null);
           onSuccess(result.ticketCode);
         } else {
-          onError(result.error || 'Erro ao confirmar pagamento');
+          if (result.code === 'REFUNDED') savePaid(eventId, null);
+          onError(result.code === 'REFUNDED' ? result.error : 'Pagamento aprovado, mas o ingresso ainda não saiu. Clique em pagar de novo: você não será cobrado outra vez.');
         }
       }
     } catch (err: any) {
@@ -194,7 +220,7 @@ function PaymentForm({
   }
 
   const subtotal = unitPrice * quantity;
-  const fee = subtotal * (feePercent / 100);
+  const fee = (subtotal - appliedDiscount) * (feePercent / 100);
   const totalWithDiscount = subtotal + fee - appliedDiscount;
   const finalTotal = Math.max(0, totalWithDiscount);
 
@@ -260,8 +286,7 @@ interface StripePaymentFormProps {
   quantity: number;
   unitPrice: number;
   feePercent?: number;
-  userUid: string;
-  organizerUid: string;
+  ticketTypeId?: string | null;
   couponCode?: string;
   appliedDiscount?: number;
   buyerName?: string;

@@ -1,128 +1,36 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
-import { withRateLimit } from '@/utils/rateLimiter';
+import { NextResponse } from 'next/server';
+import { adminDb } from '@/lib/firebase-admin';
+import { getRequestUid } from '@/lib/request-auth';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
-import { logger } from '@/utils/logger';
+import { withRateLimit } from '@/utils/rateLimiter';
 
-// Registrar tentativa de validação (para auditoria e detecção de fraude)
-async function handlePostValidationAttempt(request: NextRequest) {
+/** Tentativas de check-in recusadas do organizador logado. */
+async function handleGetValidationAttempts(request: Request) {
   try {
-    const { ticketCode, organizerUid, eventId, status, errorCode, ipAddress } = await request.json();
+    const organizerUid = await getRequestUid(request);
+    if (!organizerUid) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    if (!ticketCode || !organizerUid) {
-      return NextResponse.json(
-        { error: 'Dados obrigatórios não fornecidos' },
-        { status: 400 }
-      );
+    const hours = Number(new URL(request.url).searchParams.get('hours')) || 24;
+    const since = Date.now() - hours * 60 * 60 * 1000;
+    const snap = await adminDb.collection('validationAttempts')
+      .where('organizerUid', '==', organizerUid).where('status', '==', 'failed').get();
+
+    const counts: Record<string, number> = {};
+    let totalAttempts = 0;
+    for (const doc of snap.docs) {
+      const { ticketCode, timestamp } = doc.data();
+      if (!timestamp || timestamp.toMillis() < since) continue;
+      totalAttempts++;
+      counts[ticketCode] = (counts[ticketCode] || 0) + 1;
     }
-
-    // Registrar tentativa de validação
-    await addDoc(collection(db, 'validationAttempts'), {
-      ticketCode,
-      organizerUid,
-      eventId: eventId || null,
-      status: status || 'failed', // 'success' ou 'failed'
-      errorCode: errorCode || null,
-      ipAddress: ipAddress || null,
-      timestamp: serverTimestamp(),
-    });
-
-    return NextResponse.json({
-      success: true,
-      message: 'Tentativa registrada',
-    });
-
-  } catch (error) {
-    logger.error('Erro ao registrar tentativa', error, {});
-    return createErrorResponse(error, 500, 'VALIDATION_ATTEMPT_ERROR');
-  }
-}
-
-// Buscar tentativas suspeitas
-async function handleGetValidationAttempts(request: NextRequest) {
-  try {
-    const searchParams = request.nextUrl.searchParams;
-    const organizerUid = searchParams.get('organizerUid');
-    const eventId = searchParams.get('eventId');
-    const hours = parseInt(searchParams.get('hours') || '24');
-
-    if (!organizerUid) {
-      return NextResponse.json(
-        { error: 'organizerUid é obrigatório' },
-        { status: 400 }
-      );
-    }
-
-    const since = new Date();
-    since.setHours(since.getHours() - hours);
-
-    // Buscar tentativas falhas recentes
-    const attemptsQuery = query(
-      collection(db, 'validationAttempts'),
-      where('organizerUid', '==', organizerUid),
-      where('status', '==', 'failed')
-    );
-
-    const attemptsSnap = await getDocs(attemptsQuery);
-    
-    const attempts = attemptsSnap.docs
-      .map(doc => {
-        const data = doc.data();
-        const timestamp = data.timestamp?.toDate ? data.timestamp.toDate() : null;
-        return {
-          id: doc.id,
-          ticketCode: data.ticketCode,
-          errorCode: data.errorCode,
-          timestamp: timestamp?.toISOString() || null,
-          ipAddress: data.ipAddress,
-          eventId: data.eventId,
-        };
-      })
-      .filter(attempt => {
-        if (!attempt.timestamp) return false;
-        return new Date(attempt.timestamp) >= since;
-      });
-
-    // Agrupar por código de ticket para detectar tentativas repetidas
-    const suspiciousAttempts: Record<string, number> = {};
-    attempts.forEach(attempt => {
-      const code = attempt.ticketCode;
-      suspiciousAttempts[code] = (suspiciousAttempts[code] || 0) + 1;
-    });
-
-    // Filtrar códigos com múltiplas tentativas falhas
-    const repeatedAttempts = Object.entries(suspiciousAttempts)
+    const repeatedAttempts = Object.entries(counts)
       .filter(([, count]) => count >= 3)
-      .map(([code, count]) => ({ ticketCode: code, attempts: count }));
+      .map(([ticketCode, attempts]) => ({ ticketCode, attempts }));
 
-    return NextResponse.json({
-      success: true,
-      totalAttempts: attempts.length,
-      repeatedAttempts,
-      suspicious: repeatedAttempts.length > 0,
-    });
-
+    return NextResponse.json({ success: true, totalAttempts, repeatedAttempts, suspicious: repeatedAttempts.length > 0 });
   } catch (error) {
-    logger.error('Erro ao buscar tentativas', error, {});
     return createErrorResponse(error, 500, 'VALIDATION_ATTEMPTS_FETCH_ERROR');
   }
 }
 
-// Aplicar rate limiting: 20 requisições por minuto por IP
-export const POST = withRateLimit(async (req: Request) => {
-  const nextReq = req as unknown as NextRequest;
-  return handlePostValidationAttempt(nextReq);
-}, {
-  maxRequests: 20,
-  windowMs: 60 * 1000, // 1 minuto
-});
-
-export const GET = withRateLimit(async (req: Request) => {
-  const nextReq = req as unknown as NextRequest;
-  return handleGetValidationAttempts(nextReq);
-}, {
-  maxRequests: 20,
-  windowMs: 60 * 1000, // 1 minuto
-});
-
+export const GET = withRateLimit(handleGetValidationAttempts, { maxRequests: 20, windowMs: 60 * 1000 });

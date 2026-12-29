@@ -73,7 +73,7 @@ export function AccessibilityMenu() {
       {/* Botão Flutuante de Acessibilidade - Movido para não tapar conteúdo */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="btn btn-primary"
+        className="btn btn-primary accessibility-button"
         style={{
           position: 'fixed',
           bottom: 'calc(80px + env(safe-area-inset-bottom, 0px) + 20px)', // Acima da bottom bar com safe area
@@ -94,7 +94,6 @@ export function AccessibilityMenu() {
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
-        className="accessibility-button"
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = 'scale(1.05)';
           e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';

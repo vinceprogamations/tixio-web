@@ -10,6 +10,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import WebVitals from "../components/WebVitals";
 import { PWARegister } from "../components/PWARegister";
 import { AccessibilityMenu } from "../components/AccessibilityMenu";
+import { DemoNotice } from "../components/DemoNotice";
 import { errorTracker } from "../utils/errorTracking";
 
 const geistSans = Geist({
@@ -128,6 +129,7 @@ export default function RootLayout({
             <SkeletonStyles />
             <WebVitals />
             <AdaptiveLayout>
+              {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && <DemoNotice />}
               <div id="root" role="main">
                 <div id="main-content">
                   {children}

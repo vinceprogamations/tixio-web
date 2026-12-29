@@ -40,13 +40,8 @@ export default function EventDetailsPage() {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
-      if (!u) {
-        router.replace("/login");
-        return;
-      }
-      
-      // Buscar data de nascimento do usuário
-      try {
+      // Visitantes também veem o evento; a data de nascimento só existe para quem tem conta
+      if (u) try {
         const userRef = doc(db, "users", u.uid);
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {

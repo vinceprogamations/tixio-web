@@ -3,10 +3,11 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { auth, db } from "@/lib/firebase";
+import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, query, where, getDocs, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { useToast } from "@/components/Toast";
-import { offlineStorage } from "@/utils/offlineStorage";
+import { offlineStorage, type PendingValidation } from "@/utils/offlineStorage";
 import { SecurityMonitorCard } from "@/components/SecurityMonitorCard";
 import { QRCodeScanner } from "@/components/QRCodeScanner";
 import { ValidationFeedback } from "@/components/ValidationFeedback";
@@ -37,7 +38,9 @@ export default function CheckInPage() {
   const [stats, setStats] = useState<CheckInStats>({ total: 0, checkedIn: 0, pending: 0, percentage: 0 });
   const [recentCheckIns, setRecentCheckIns] = useState<RecentCheckIn[]>([]);
   const [isOnline, setIsOnline] = useState(typeof window !== 'undefined' ? navigator.onLine : true);
-  const [pendingValidations, setPendingValidations] = useState<Array<{ code: string; timestamp: number; id?: string }>>([]);
+  const [pendingValidations, setPendingValidations] = useState<PendingValidation[]>([]);
+  const [syncRetry, setSyncRetry] = useState(0);
+  const syncingRef = useRef(false);
   const [showScanner, setShowScanner] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState<"success" | "error">("success");
@@ -51,7 +54,7 @@ export default function CheckInPage() {
       try {
         await offlineStorage.init();
         const pending = await offlineStorage.getPendingValidations();
-        setPendingValidations(pending.map(p => ({ code: p.ticketCode, timestamp: p.timestamp, id: p.id })));
+        setPendingValidations(pending);
       } catch (err) {
         console.error('Erro ao carregar validações pendentes:', err);
       }
@@ -150,27 +153,51 @@ export default function CheckInPage() {
     return () => unsub();
   }, [selectedEventId, user]);
 
-  // Sincronizar validações pendentes quando voltar online
+  // Enviar as leituras salvas sem internet, cada uma com o evento em que foi feita
   useEffect(() => {
-    if (isOnline && pendingValidations.length > 0) {
-      const syncPending = async () => {
-        for (const pending of pendingValidations) {
-          try {
-            await validateTicket(pending.code, true);
-            if (pending.id) {
-              await offlineStorage.removePendingValidation(pending.id);
-            }
-          } catch (err) {
-            console.error('Erro ao sincronizar validação:', err);
-          }
-        }
-        setPendingValidations([]);
-      };
-      syncPending();
-    }
-  }, [isOnline]);
+    const mine = pendingValidations.filter(p => p.organizerUid === user?.uid);
+    if (!isOnline || mine.length === 0 || syncingRef.current) return;
 
-  const validateTicket = async (codeOrId: string, isRetry = false, isTicketId = false) => {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const syncPending = async () => {
+      syncingRef.current = true;
+      const done: string[] = [];
+      let approved = 0;
+      try {
+        for (const pending of mine) {
+          const response = await requestValidation(pending.ticketCode, pending.eventId, pending.isTicketId);
+          // Só sai da fila com resposta definitiva; login, limite e erro do servidor tentam de novo
+          if (!response.ok && ![400, 403, 404, 409].includes(response.status)) break;
+          await offlineStorage.removePendingValidation(pending.id);
+          done.push(pending.id);
+          if (response.ok) approved++;
+        }
+      } catch (err) {
+        console.error('Erro ao sincronizar validações:', err);
+      } finally {
+        syncingRef.current = false;
+      }
+
+      if (approved > 0) success("Check-ins sincronizados", `${approved} leitura(s) confirmada(s).`);
+      const refused = done.length - approved;
+      if (refused > 0) toastError("Leituras recusadas", `${refused} ingresso(s) inválido(s) ou já utilizado(s).`);
+      if (done.length < mine.length) retryTimer = setTimeout(() => setSyncRetry(n => n + 1), 60_000);
+      if (done.length > 0) setPendingValidations(prev => prev.filter(p => !done.includes(p.id)));
+    };
+    syncPending();
+
+    return () => clearTimeout(retryTimer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnline, user, pendingValidations, syncRetry]);
+
+  const requestValidation = async (code: string, eventId: string, isTicketId = false) =>
+    fetch('/api/validate-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+      body: JSON.stringify({ eventId, ...(isTicketId ? { ticketId: code } : { ticketCode: code }) }),
+    });
+
+  const validateTicket = async (codeOrId: string, isTicketId = false) => {
     if (!codeOrId.trim() || !selectedEventId || !user || validating) return;
 
     setValidating(true);
@@ -178,35 +205,9 @@ export default function CheckInPage() {
     setShowScanner(false); // Fechar scanner se estiver aberto
 
     try {
-      const body: any = {
-        organizerUid: user.uid,
-        eventId: selectedEventId,
-      };
-
-      // Se for ticketId (do QR Code), usar ticketId; senão, usar ticketCode
-      if (isTicketId) {
-        body.ticketId = codeOrId.trim();
-      } else {
-        body.ticketCode = codeOrId.trim();
-      }
-
-      console.log('Validando ticket:', { 
-        isTicketId, 
-        codeOrId: codeOrId.trim(), 
-        eventId: selectedEventId,
-        organizerUid: user.uid 
-      });
-
-      const response = await fetch('/api/validate-ticket', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
+      const response = await requestValidation(codeOrId.trim(), selectedEventId, isTicketId);
 
       const data = await response.json();
-      console.log('Resposta da validação:', { status: response.status, data });
 
       if (response.ok && data.status === 'success') {
         // Haptic feedback de sucesso
@@ -263,13 +264,15 @@ export default function CheckInPage() {
       // Se estiver offline, salvar no IndexedDB para sincronizar depois
       if (!isOnline || !navigator.onLine) {
         try {
-          const id = await offlineStorage.savePendingValidation({
+          const reading = {
             ticketCode: codeOrId.trim(),
             organizerUid: user.uid,
             eventId: selectedEventId!,
+            isTicketId,
             timestamp: Date.now(),
-          });
-          setPendingValidations(prev => [...prev, { code: codeOrId, timestamp: Date.now(), id }]);
+          };
+          const id = await offlineStorage.savePendingValidation(reading);
+          setPendingValidations(prev => [...prev, { ...reading, id }]);
           success("Check-in salvo offline", "Será sincronizado quando a conexão voltar.");
         } catch (storageErr) {
           console.error('Erro ao salvar offline:', storageErr);
@@ -289,7 +292,7 @@ export default function CheckInPage() {
     // Quando digitado manualmente, sempre tratar como ticketCode (não ticketId)
     const code = ticketCode.trim();
     if (code) {
-      validateTicket(code, false, false); // false = não é ticketId, é ticketCode
+      validateTicket(code);
     }
   };
 
@@ -671,11 +674,6 @@ export default function CheckInPage() {
             // O QR Code contém o ticket.code (UUID), não o ID do documento
             // Por padrão, tratamos como código (ticketCode), não como ticketId
             const trimmed = decodedText.trim();
-            console.log('QR Code escaneado:', { 
-              decodedText: trimmed, 
-              length: trimmed.length,
-              isUUID: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
-            });
             
             // Fechar scanner imediatamente
             setShowScanner(false);
@@ -683,7 +681,7 @@ export default function CheckInPage() {
             // Pequeno delay para garantir que o scanner foi fechado
             setTimeout(() => {
               // Sempre usar como código (o QR Code usa ticket.code)
-              validateTicket(trimmed, false, false);
+              validateTicket(trimmed);
             }, 200);
           }}
           onScanError={(error) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/auth-header";
 import { useEffect, useState } from "react";
 
 interface SecurityStats {
@@ -22,12 +23,11 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
     const fetchSecurityStats = async () => {
       try {
         const params = new URLSearchParams({
-          organizerUid,
           hours: '24',
         });
         if (eventId) params.append('eventId', eventId);
 
-        const response = await fetch(`/api/validation-attempts?${params}`);
+        const response = await fetch(`/api/validation-attempts?${params}`, { headers: await authHeader() });
         const data = await response.json();
 
         if (data.success) {

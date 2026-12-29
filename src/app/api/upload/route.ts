@@ -3,6 +3,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { withRateLimit } from '@/utils/rateLimiter';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
 import { logger } from '@/utils/logger';
+import { getRequestUid } from '@/lib/request-auth';
 
 // O SDK do Cloudinary VAI LER AUTOMATICAMENTE
 // as variáveis de ambiente que você colocou no .env.local.
@@ -15,6 +16,9 @@ cloudinary.config({
 
 async function handleUpload(request: Request) {
   try {
+    if (!(await getRequestUid(request))) {
+      return NextResponse.json({ success: false, error: "Faça login para enviar imagens" }, { status: 401 });
+    }
 
     const data = await request.formData();
     const file: File | null = data.get('file') as unknown as File;

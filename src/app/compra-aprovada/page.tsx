@@ -3,8 +3,9 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { auth, db } from "@/lib/firebase";
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
+import { authHeader } from "@/lib/auth-header";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 import { useToast } from "@/components/Toast";
 
 function CompraAprovadaContent() {
@@ -14,37 +15,24 @@ function CompraAprovadaContent() {
   
   const ticketCode = searchParams.get("ticket");
   const email = searchParams.get("email");
+  const eventId = searchParams.get("event");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [eventName, setEventName] = useState("");
 
   useEffect(() => {
-    // Buscar nome do evento pelo ticket
-    if (ticketCode) {
+    if (eventId) {
       (async () => {
         try {
-          // Buscar ticket para obter eventId
-          const q = query(
-            collection(db, "tickets"),
-            where("code", "==", ticketCode)
-          );
-          const snapshot = await getDocs(q);
-          
-          if (!snapshot.empty) {
-            const ticket = snapshot.docs[0].data();
-            const eventRef = doc(db, "events", ticket.eventId);
-            const eventSnap = await getDoc(eventRef);
-            if (eventSnap.exists()) {
-              setEventName(eventSnap.data().eventName || "Evento");
-            }
-          }
+          const eventSnap = await getDoc(doc(db, "events", eventId));
+          if (eventSnap.exists()) setEventName(eventSnap.data().eventName || "Evento");
         } catch (err) {
           console.error("Erro ao buscar evento:", err);
         }
       })();
     }
-  }, [ticketCode]);
+  }, [eventId]);
 
   const handleCreateAccount = async () => {
     if (!email || !password) {
@@ -64,17 +52,17 @@ function CompraAprovadaContent() {
 
     setLoading(true);
     try {
-      // FASE 2: Converter guest em member
-      const response = await fetch("/api/auth/convert-guest", {
+      const convert = async () => fetch("/api/auth/convert-guest", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email.trim().toLowerCase(),
-          password: password,
-        }),
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password, ticketCode }),
       });
+      let response = await convert();
+      if (response.status === 409) {
+        // O e-mail já tem conta: entra com a senha informada e guarda o ingresso nela
+        await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+        response = await convert();
+      }
 
       const result = await response.json();
 
@@ -104,8 +92,7 @@ function CompraAprovadaContent() {
   };
 
   const handleSkip = () => {
-    // Redirecionar para página de ingressos usando email
-    router.push(`/usuario?guestEmail=${encodeURIComponent(email || "")}`);
+    router.push("/evento");
   };
 
   return (
@@ -132,8 +119,9 @@ function CompraAprovadaContent() {
               Compra Aprovada! 🚀
             </h2>
             <p className="text-muted mb-4">
-              Seu ingresso para <strong>{eventName || "o evento"}</strong> foi enviado para{" "}
-              <strong>{email}</strong>
+              Seu ingresso para <strong>{eventName || "o evento"}</strong> está confirmado.
+              <br />
+              Código do ingresso: <strong>{ticketCode}</strong>
             </p>
 
             {/* Card de Conversão */}
@@ -206,7 +194,7 @@ function CompraAprovadaContent() {
                   disabled={loading}
                   style={{ textDecoration: "none" }}
                 >
-                  Não, obrigado. Acesso pelo email.
+                  Agora não. Já guardei o código do ingresso.
                 </button>
               </div>
             </div>
@@ -214,8 +202,8 @@ function CompraAprovadaContent() {
             {/* Informações Adicionais */}
             <div className="text-muted small">
               <p className="mb-2">
-                <i className="fas fa-envelope me-2"></i>
-                Verifique sua caixa de entrada para o ingresso
+                <i className="fas fa-ticket-alt me-2"></i>
+                Sem criar a conta, guarde o código acima para entrar no evento
               </p>
               <p className="mb-0">
                 <i className="fas fa-shield-alt me-2"></i>

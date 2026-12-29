@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { auth, db } from "@/lib/firebase";
+import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged } from "firebase/auth";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import dynamicImport from "next/dynamic";
@@ -131,7 +132,7 @@ export default function NovoEventoPage() {
     
     if (capacidade) {
       const cap = parseInt(capacidade, 10);
-      if (!Number.isNaN(cap) && cap > 0 && numTickets > cap) {
+      if (!Number.isNaN(cap) && cap > 0 && parseInt(tickets, 10) > cap) {
         newErrors.capacidade = "Capacidade não pode ser menor que a quantidade de tickets";
       }
     }
@@ -321,6 +322,7 @@ export default function NovoEventoPage() {
       // Envia para nossa rota de API que faz upload para o Cloudinary
       const response = await fetch('/api/upload', {
         method: 'POST',
+        headers: await authHeader(),
         body: formData,
       });
 

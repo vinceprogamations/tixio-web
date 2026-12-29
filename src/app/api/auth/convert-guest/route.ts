@@ -1,124 +1,59 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth } from '@/lib/firebase-admin';
-import { doc, updateDoc, query, where, getDocs, collection, writeBatch } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { logger } from '@/utils/logger';
-import { withRateLimit } from '@/utils/rateLimiter';
+import { NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { getRequestUid } from '@/lib/request-auth';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
+import { withRateLimit } from '@/utils/rateLimiter';
 
-async function handleConvertGuest(request: NextRequest) {
+/** Passa a compra feita sem login para uma conta nova ou, se já houver login, para a conta atual. O código do ingresso prova que a compra é da pessoa. */
+async function handleConvertGuest(request: Request) {
   try {
-    const { email, password } = await request.json();
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: 'Email e senha são obrigatórios' },
-        { status: 400 }
-      );
+    const { email, password, ticketCode } = await request.json();
+    const currentUid = await getRequestUid(request);
+    if (typeof email !== 'string' || (!currentUid && typeof password !== 'string') || typeof ticketCode !== 'string' || !ticketCode) {
+      return NextResponse.json({ error: 'E-mail, senha e ingresso são obrigatórios' }, { status: 400 });
     }
-
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: 'A senha deve ter pelo menos 6 caracteres' },
-        { status: 400 }
-      );
+    if (!currentUid && password.length < 6) {
+      return NextResponse.json({ error: 'A senha deve ter pelo menos 6 caracteres' }, { status: 400 });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-
-    // Buscar usuário guest no Firestore
-    const usersQuery = query(
-      collection(db, 'users'),
-      where('email', '==', normalizedEmail)
-    );
-    const usersSnapshot = await getDocs(usersQuery);
-
-    if (usersSnapshot.empty) {
-      return NextResponse.json(
-        { error: 'Usuário não encontrado. Faça uma compra primeiro.' },
-        { status: 404 }
-      );
+    const found = await adminDb.collection('tickets').where('code', '==', ticketCode).limit(1).get();
+    const ticket = found.docs[0]?.data();
+    const guestRef = ticket ? adminDb.collection('users').doc(ticket.userUid) : null;
+    const guest = guestRef ? (await guestRef.get()).data() : undefined;
+    if (!guestRef || !guest || guest.status !== 'guest' || guest.email !== normalizedEmail) {
+      return NextResponse.json({ error: 'Compra não encontrada para este e-mail' }, { status: 404 });
     }
 
-    const userDoc = usersSnapshot.docs[0];
-    const userData = userDoc.data();
-    const userDocId = userDoc.id;
-
-    // Verificar se já é member
-    if (userData.status === 'member' && userData.uid) {
-      return NextResponse.json(
-        { error: 'Este email já possui uma conta ativa' },
-        { status: 400 }
-      );
-    }
-
-    // Criar usuário no Firebase Auth
-    let firebaseUid: string;
+    let uid: string;
     try {
-      const userRecord = await adminAuth.createUser({
-        email: normalizedEmail,
-        password: password,
-        displayName: userData.name || '',
-      });
-      firebaseUid = userRecord.uid;
+      uid = currentUid ?? (await adminAuth.createUser({ email: normalizedEmail, password, displayName: guest.name || undefined })).uid;
     } catch (error) {
-      // Se o usuário já existe no Auth (caso raro), tentar obter
-      if (error && typeof error === 'object' && 'code' in error && error.code === 'auth/email-already-exists') {
-        // Buscar usuário existente
-        const existingUser = await adminAuth.getUserByEmail(normalizedEmail);
-        firebaseUid = existingUser.uid;
-      } else {
-        throw error;
+      if ((error as { code?: string }).code === 'auth/email-already-exists') {
+        return NextResponse.json({ error: 'Este e-mail já tem uma conta. Faça login.' }, { status: 409 });
       }
+      throw error;
     }
 
-    // Atualizar documento no Firestore: guest -> member
-    await updateDoc(doc(db, 'users', userDocId), {
-      status: 'member',
-      uid: firebaseUid,
-      updatedAt: new Date(),
-    });
+    const tickets = await adminDb.collection('tickets').where('userUid', '==', guestRef.id).get();
+    const batch = adminDb.batch();
+    if (!currentUid) {
+      batch.set(adminDb.collection('users').doc(uid), {
+        ...guest,
+        uid,
+        status: 'member',
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    batch.delete(guestRef);
+    tickets.docs.forEach((doc) => batch.update(doc.ref, { userUid: uid }));
+    await batch.commit();
 
-    // Atualizar todos os tickets do guest para usar o novo uid do Firebase Auth
-    const ticketsQuery = query(
-      collection(db, 'tickets'),
-      where('userUid', '==', userDocId)
-    );
-    const ticketsSnapshot = await getDocs(ticketsQuery);
-    
-    const updatePromises = ticketsSnapshot.docs.map((ticketDoc) =>
-      updateDoc(doc(db, 'tickets', ticketDoc.id), {
-        userUid: firebaseUid,
-      })
-    );
-    
-    await Promise.all(updatePromises);
-
-    logger.info('Guest converted to member', 'convert-guest', { 
-      email: normalizedEmail, 
-      userDocId,
-      firebaseUid,
-      ticketsUpdated: ticketsSnapshot.docs.length
-    });
-
-    return NextResponse.json({
-      success: true,
-      message: 'Conta criada com sucesso!',
-      uid: firebaseUid,
-    });
-
+    return NextResponse.json({ success: true, message: 'Conta criada com sucesso!', uid });
   } catch (error) {
-    logger.error('Error converting guest to member', error, {});
     return createErrorResponse(error, 500, 'GUEST_CONVERSION_ERROR');
   }
 }
 
-// Aplicar rate limiting: 5 requisições por minuto por IP (criação de conta é crítica)
-export const POST = withRateLimit(async (req: Request) => {
-  const nextReq = req as unknown as NextRequest;
-  return handleConvertGuest(nextReq);
-}, {
-  maxRequests: 5,
-  windowMs: 60 * 1000, // 1 minuto
-});
-
+export const POST = withRateLimit(handleConvertGuest, { maxRequests: 5, windowMs: 60 * 1000 });

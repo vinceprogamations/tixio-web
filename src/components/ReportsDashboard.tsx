@@ -2,13 +2,9 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { auth, db } from "@/lib/firebase";
+import { authHeader } from "@/lib/auth-header";
 import { collection, query, where, getDocs, getCountFromServer, limit } from "firebase/firestore";
 import { AutomationsManager } from "./AutomationsManager";
-
-async function authHeader(): Promise<Record<string, string>> {
-  const token = await auth.currentUser?.getIdToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 interface Event {
   id: string;

@@ -3,6 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
 let adminApp: App;
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
 // Inicializar Firebase Admin apenas uma vez
 if (getApps().length === 0) {
@@ -20,11 +21,11 @@ if (getApps().length === 0) {
     } catch (error) {
       console.error('Erro ao parsear FIREBASE_SERVICE_ACCOUNT_KEY:', error);
       // Fallback: usar Application Default Credentials (GCP)
-      adminApp = initializeApp();
+      adminApp = initializeApp({ projectId });
     }
   } else {
     // Usar Application Default Credentials (funciona no Vercel/Cloud Run)
-    adminApp = initializeApp();
+    adminApp = initializeApp({ projectId });
   }
 } else {
   adminApp = getApps()[0];

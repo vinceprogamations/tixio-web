@@ -27,7 +27,7 @@ export function usePullToRefresh({
   onRefresh,
   threshold = 80,
   disabled = false,
-}: UsePullToRefreshOptions): { pullToRefreshRef: RefObject<HTMLDivElement> } {
+}: UsePullToRefreshOptions): { pullToRefreshRef: RefObject<HTMLDivElement | null> } {
   const containerRef = useRef<HTMLDivElement>(null);
   const startY = useRef<number>(0);
   const currentY = useRef<number>(0);

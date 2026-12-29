@@ -1,18 +1,17 @@
 "use client";
 
+import { authHeader } from "@/lib/auth-header";
 import { useState } from "react";
 import { useToast } from "./Toast";
 
 interface FeedbackFormProps {
-  eventId: string;
   ticketId?: string;
-  userUid: string;
   eventName: string;
   onSuccess?: () => void;
   onClose?: () => void;
 }
 
-export function FeedbackForm({ eventId, ticketId, userUid, eventName, onSuccess, onClose }: FeedbackFormProps) {
+export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: FeedbackFormProps) {
   const [npsScore, setNpsScore] = useState<number | null>(null);
   const [rating, setRating] = useState<number | null>(null);
   const [feedback, setFeedback] = useState("");
@@ -32,11 +31,9 @@ export function FeedbackForm({ eventId, ticketId, userUid, eventName, onSuccess,
     try {
       const response = await fetch('/api/submit-feedback', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
         body: JSON.stringify({
-          eventId,
           ticketId,
-          userUid,
           npsScore,
           rating,
           feedback: feedback.trim() || null,

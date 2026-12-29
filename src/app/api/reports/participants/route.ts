@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase-admin';
 import { logger } from '@/utils/logger';
-import { isOrganizerRequest } from '@/lib/require-organizer';
+import { getRequestUid } from '@/lib/request-auth';
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,25 +21,21 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (!(await isOrganizerRequest(request, organizerUid))) {
-
+    if ((await getRequestUid(request)) !== organizerUid) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-
     }
 
-
     // Verificar se o organizador é dono do evento
-    const eventRef = doc(db, 'events', eventId);
-    const eventSnap = await getDoc(eventRef);
+    const eventSnap = await adminDb.collection('events').doc(eventId).get();
     
-    if (!eventSnap.exists()) {
+    if (!eventSnap.exists) {
       return NextResponse.json(
         { error: 'Evento não encontrado' },
         { status: 404 }
       );
     }
 
-    const eventData = eventSnap.data();
+    const eventData = eventSnap.data()!;
     if (eventData.organizerUid !== organizerUid) {
       return NextResponse.json(
         { error: 'Acesso negado' },
@@ -50,12 +45,10 @@ export async function GET(request: NextRequest) {
 
     // Buscar TODOS os tickets (para ordenação e busca client-side)
     // NOTA: Para grandes volumes (>1000 tickets), considere usar Algolia ou similar
-    const allTicketsQuery = query(
-      collection(db, 'tickets'),
-      where('eventId', '==', eventId),
-      where('organizerUid', '==', organizerUid)
-    );
-    const allTicketsSnap = await getDocs(allTicketsQuery);
+    const allTicketsQuery = adminDb.collection('tickets')
+      .where('eventId', '==', eventId)
+      .where('organizerUid', '==', organizerUid);
+    const allTicketsSnap = await allTicketsQuery.get();
     
     let participants = allTicketsSnap.docs.map(doc => {
       const data = doc.data();
@@ -131,7 +124,7 @@ export async function GET(request: NextRequest) {
     const endIndex = startIndex + pageSize;
     const filteredParticipants = participants.slice(startIndex, endIndex);
 
-    logger.info('Participantes buscados com sucesso', 'API', {
+    logger.info('Participantes buscados com sucesso', {
       eventId,
       total,
       returned: filteredParticipants.length,
@@ -154,9 +147,9 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error: any) {
-    logger.error('Erro ao buscar participantes', error, 'API');
+    logger.error('Erro ao buscar participantes', error);
     return NextResponse.json(
-      { error: 'Erro ao buscar participantes', details: error.message },
+      { error: 'Erro ao buscar participantes' },
       { status: 500 }
     );
   }

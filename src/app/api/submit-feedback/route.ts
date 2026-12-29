@@ -1,68 +1,47 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
-import { withRateLimit } from '@/utils/rateLimiter';
+import { NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminDb } from '@/lib/firebase-admin';
+import { getRequestUid } from '@/lib/request-auth';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
-import { logger } from '@/utils/logger';
+import { withRateLimit } from '@/utils/rateLimiter';
+import { sanitizeString } from '@/utils/validation';
 
-async function handleSubmitFeedback(request: NextRequest) {
+const inRange = (value: unknown, min: number, max: number) =>
+  typeof value === 'number' && value >= min && value <= max ? value : null;
+
+async function handleSubmitFeedback(request: Request) {
   try {
-    const { eventId, ticketId, npsScore, feedback, rating, userUid } = await request.json();
+    const userUid = await getRequestUid(request);
+    if (!userUid) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    if (!eventId || !userUid) {
-      return NextResponse.json(
-        { error: 'eventId e userUid são obrigatórios' },
-        { status: 400 }
-      );
+    const { ticketId, npsScore, rating, feedback } = await request.json();
+    if (typeof ticketId !== 'string' || !ticketId || ticketId.includes('/')) {
+      return NextResponse.json({ error: 'Ingresso inválido' }, { status: 400 });
+    }
+    const ticket = (await adminDb.collection('tickets').doc(ticketId).get()).data();
+    if (!ticket || ticket.userUid !== userUid) {
+      return NextResponse.json({ error: 'Ingresso não encontrado' }, { status: 404 });
     }
 
-    // Verificar se já existe feedback para este ticket
-    if (ticketId) {
-      const existingFeedback = await getDocs(
-        query(
-          collection(db, 'feedback'),
-          where('ticketId', '==', ticketId),
-          where('userUid', '==', userUid)
-        )
-      );
-
-      if (!existingFeedback.empty) {
-        return NextResponse.json(
-          { error: 'Feedback já enviado para este ingresso' },
-          { status: 409 }
-        );
-      }
+    const previous = await adminDb.collection('feedback')
+      .where('ticketId', '==', ticketId).where('userUid', '==', userUid).limit(1).get();
+    if (!previous.empty) {
+      return NextResponse.json({ error: 'Feedback já enviado para este ingresso' }, { status: 409 });
     }
 
-    // Salvar feedback
-    const feedbackDoc = await addDoc(collection(db, 'feedback'), {
-      eventId,
-      ticketId: ticketId || null,
+    const saved = await adminDb.collection('feedback').add({
+      eventId: ticket.eventId,
+      ticketId,
       userUid,
-      npsScore: npsScore || null, // 0-10
-      rating: rating || null, // 1-5 estrelas
-      feedback: feedback || null,
-      createdAt: serverTimestamp(),
+      npsScore: inRange(npsScore, 0, 10),
+      rating: inRange(rating, 1, 5),
+      feedback: typeof feedback === 'string' ? sanitizeString(feedback) : null,
+      createdAt: FieldValue.serverTimestamp(),
     });
-
-    return NextResponse.json({
-      success: true,
-      message: 'Feedback enviado com sucesso!',
-      feedbackId: feedbackDoc.id,
-    });
-
+    return NextResponse.json({ success: true, message: 'Feedback enviado com sucesso!', feedbackId: saved.id });
   } catch (error) {
-    logger.error('Erro ao salvar feedback', error, {});
     return createErrorResponse(error, 500, 'FEEDBACK_SUBMIT_ERROR');
   }
 }
 
-// Aplicar rate limiting: 10 requisições por minuto por IP
-export const POST = withRateLimit(async (req: Request) => {
-  const nextReq = req as unknown as NextRequest;
-  return handleSubmitFeedback(nextReq);
-}, {
-  maxRequests: 10,
-  windowMs: 60 * 1000, // 1 minuto
-});
-
+export const POST = withRateLimit(handleSubmitFeedback, { maxRequests: 10, windowMs: 60 * 1000 });

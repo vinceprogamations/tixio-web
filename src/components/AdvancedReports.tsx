@@ -11,6 +11,9 @@ interface TicketData {
   quantity: number;
   code: string;
   paymentIntentId: string;
+  price?: number;
+  buyerName?: string;
+  buyerEmail?: string;
   createdAt: any;
 }
 
@@ -49,18 +52,14 @@ export function AttendeeListReport({ eventId }: { eventId?: string }) {
       for (const ticketDoc of snap.docs) {
         const ticket = ticketDoc.data() as TicketData;
         
-        // Buscar dados do usuário
-        const userDoc = await getDoc(doc(db, "users", ticket.userUid));
-        const userData = userDoc.data();
-        
         // Buscar dados do evento
         const eventDoc = await getDoc(doc(db, "events", ticket.eventId));
         const eventData = eventDoc.data() as EventData & { eventName?: string };
         
-        if (userData && eventData) {
+        if (eventData) {
           attendeeData.push({
-            name: userData.name || "Nome não informado",
-            email: userData.email || "Email não informado",
+            name: ticket.buyerName || "Nome não informado",
+            email: ticket.buyerEmail || "Email não informado",
             code: ticket.code,
             quantity: ticket.quantity,
             eventName: (eventData as any).eventName || eventData.description || eventData.location || ""
@@ -251,7 +250,7 @@ export function FinancialReport({ eventId }: { eventId?: string }) {
         const eventData = eventDoc.data() as EventData;
         
         if (eventData) {
-          const ticketRevenue = ticket.quantity * eventData.price;
+          const ticketRevenue = ticket.price ?? ticket.quantity * eventData.price;
           grossRevenue += ticketRevenue;
           totalTickets += ticket.quantity;
         }

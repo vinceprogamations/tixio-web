@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
-import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs } from "firebase/firestore";
 import Link from "next/link";
 import { EventCard } from "@/components/EventCard";
 
@@ -19,23 +19,13 @@ export default function OrganizerProfilePage() {
     async function loadData() {
       try {
         // Buscar dados do organizador
-        const organizerRef = doc(db, "users", params.id);
-        const organizerSnap = await getDoc(organizerRef);
-        
-        if (!organizerSnap.exists()) {
+        const response = await fetch(`/api/organizers/${encodeURIComponent(params.id)}`);
+        if (!response.ok) {
           setError("Organizador não encontrado");
           setLoading(false);
           return;
         }
-
-        const data = organizerSnap.data();
-        if (data.type !== "company") {
-          setError("Este perfil não é de um organizador de eventos");
-          setLoading(false);
-          return;
-        }
-
-        setOrganizerData(data);
+        setOrganizerData(await response.json());
 
         // Buscar eventos deste organizador (apenas ativos)
         const eventsQuery = query(

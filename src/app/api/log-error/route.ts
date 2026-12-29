@@ -1,14 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { logger } from '@/utils/logger';
+import { withRateLimit } from '@/utils/rateLimiter';
 
-export async function POST(request: NextRequest) {
+async function handleLogError(request: Request) {
   try {
     const body = await request.json();
     const { message, stack, userId, eventId, action, metadata } = body;
 
     // Log do erro
-    logger.error('Client Error', new Error(message), 'CLIENT', {
-      stack,
+    logger.error('Client Error', new Error(String(message).slice(0, 500)), {
+      stack: String(stack ?? '').slice(0, 2000),
       userId,
       eventId,
       action,
@@ -27,3 +28,4 @@ export async function POST(request: NextRequest) {
   }
 }
 
+export const POST = withRateLimit(handleLogError, { maxRequests: 20, windowMs: 60 * 1000 });

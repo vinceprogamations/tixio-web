@@ -1,11 +1,12 @@
 // Utilitário para armazenamento offline usando IndexedDB
 // Permite que o sistema de check-in funcione mesmo sem conexão
 
-interface PendingValidation {
+export interface PendingValidation {
   id: string;
   ticketCode: string;
   organizerUid: string;
   eventId: string;
+  isTicketId?: boolean;
   timestamp: number;
 }
 

@@ -6,6 +6,10 @@ Plataforma de venda e gestão de ingressos para eventos, com check-in por QR Cod
 
 TCC do curso técnico em Informática (SATC). Desenvolvido por [Vicenzo Souza Dias](https://github.com/vinceprogamations).
 
+## Demonstração
+
+O site público usa dados fictícios: eventos, organizadores, compradores e vendas foram criados para a demonstração. Os pagamentos passam pelo modo de teste do Stripe, sem cobrança real.
+
 ## O que faz
 
 **Para quem compra**
@@ -24,6 +28,12 @@ Sem conexão, as leituras ficam no IndexedDB do aparelho e são enviadas quando 
 
 Código: [`offlineStorage.ts`](src/utils/offlineStorage.ts) e [`validate-ticket`](src/app/api/validate-ticket/route.ts).
 
+## Segurança dos pagamentos
+
+- O preço, a taxa e o desconto são calculados no servidor, com os dados do evento.
+- O ingresso é gravado com o ID do pagamento, dentro de uma transação. Confirmar o mesmo pagamento de novo devolve o mesmo ingresso.
+- As rotas de relatórios e check-in conferem o login do organizador, e as regras do Firestore deixam cada pessoa ler só os próprios dados.
+
 ## Tecnologias
 
 | Área | Ferramentas |
@@ -32,7 +42,7 @@ Código: [`offlineStorage.ts`](src/utils/offlineStorage.ts) e [`validate-ticket`
 | Dados e login | Firebase Authentication, Cloud Firestore |
 | Pagamentos | Stripe |
 | Imagens e mapas | Cloudinary, Leaflet |
-| Testes | Jest |
+| Testes | Jest, Firebase Emulator |
 
 ## Como rodar
 
@@ -46,7 +56,22 @@ cp .env.example .env.local   # preencha com as suas chaves
 npm run dev
 ```
 
-Outros comandos: `npm test` e `npm run build`.
+Outros comandos: `npm test`, `npm run build` e `npm run test:emulator` (testa as rotas e as regras num Firestore local; requer a Firebase CLI e Java 21 ou mais recente).
+
+As regras do banco ficam em [`firestore.rules`](firestore.rules). Para publicar no seu projeto: `firebase deploy --only firestore --project SEU_PROJETO`.
+
+### Dados de demonstração
+
+O script [`seed-demo.mjs`](scripts/seed-demo.mjs) preenche um projeto do Firebase com dados fictícios. Antes de rodar, defina estas variáveis de ambiente:
+
+- `GOOGLE_APPLICATION_CREDENTIALS`: caminho do arquivo JSON da conta de serviço
+- `DEMO_ORGANIZER_PASSWORD` e `DEMO_CUSTOMER_PASSWORD`: senhas das contas de demonstração
+
+```sh
+node scripts/seed-demo.mjs --project SEU_PROJETO --yes
+```
+
+Com `NEXT_PUBLIC_DEMO_MODE=true`, o site mostra um aviso de que é uma demonstração.
 
 ## Estrutura
 

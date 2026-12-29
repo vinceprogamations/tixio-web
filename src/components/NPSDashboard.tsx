@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/auth-header";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -42,7 +43,7 @@ export function NPSDashboard({ organizerUid }: { organizerUid: string }) {
 
     const fetchStats = async () => {
       try {
-        const response = await fetch(`/api/get-feedback?organizerUid=${organizerUid}`);
+        const response = await fetch('/api/get-feedback', { headers: await authHeader() });
         const data = await response.json();
 
         if (data.success && data.stats) {

@@ -15,8 +15,6 @@ import { TruncatedTableCell } from "@/components/TruncatedText";
 
 const SalesByDayChart = dynamic(() => import("@/components/Charts").then(m => m.SalesByDayChart), { ssr: false });
 const RevenueByEventChart = dynamic(() => import("@/components/Charts").then(m => m.RevenueByEventChart), { ssr: false });
-const GenderChart = dynamic(() => import("@/components/DemographicsCharts").then(m => m.GenderChart), { ssr: false });
-const AgeRangeChart = dynamic(() => import("@/components/DemographicsCharts").then(m => m.AgeRangeChart), { ssr: false });
 const LocationChart = dynamic(() => import("@/components/DemographicsCharts").then(m => m.LocationChart), { ssr: false });
 const NPSDashboard = dynamic(() => import("@/components/NPSDashboard").then(m => m.NPSDashboard), { ssr: false });
 
@@ -75,6 +73,9 @@ export default function DashboardPage() {
     checkedIn?: boolean;
     checkedInAt?: unknown;
     checkedInBy?: string;
+    promoterLinkCode?: string | null;
+    ticketTypeId?: string | null;
+    price?: number;
   }>>([]);
   const [promotersData, setPromotersData] = useState<Array<{
     id: string;
@@ -84,16 +85,8 @@ export default function DashboardPage() {
     ticketCount: number;
   }>>([]);
   
-  // Dados de demografia
-  const [demographics, setDemographics] = useState<{
-    gender: { labels: string[]; values: number[] };
-    ageRange: { labels: string[]; values: number[] };
-    location: { labels: string[]; values: number[] };
-  }>({
-    gender: { labels: [], values: [] },
-    ageRange: { labels: [], values: [] },
-    location: { labels: [], values: [] },
-  });
+  // Vendas por local
+  const [salesByLocation, setSalesByLocation] = useState<{ labels: string[]; values: number[] }>({ labels: [], values: [] });
   
   // Dados de performance de lotes
   const [lotPerformance, setLotPerformance] = useState<{
@@ -113,9 +106,9 @@ export default function DashboardPage() {
   const totalTransactions = tickets.length;
   const averageTicket = totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
   
-  // Taxa de Conversão (mockado por enquanto - precisa de dados de visitantes)
-  const estimatedVisitors = totalSold * 10; // Estimativa: 10 visitantes por venda
-  const conversionRate = estimatedVisitors > 0 ? (totalTransactions / estimatedVisitors) * 100 : 0;
+  // Parte dos ingressos vendidos que já passou pela entrada
+  const checkedInQuantity = tickets.reduce((acc, t) => acc + (t.checkedIn ? t.quantity : 0), 0);
+  const checkInRate = totalSold > 0 ? (checkedInQuantity / totalSold) * 100 : 0;
   
   const activeEvents = events.filter((e) => e.active).length;
   // Series para gráficos
@@ -208,6 +201,9 @@ export default function DashboardPage() {
         checkedIn?: boolean;
         checkedInAt?: unknown;
         checkedInBy?: string;
+        promoterLinkCode?: string | null;
+        ticketTypeId?: string | null;
+        price?: number;
       }
 
       const ticketsList: Array<{
@@ -225,6 +221,9 @@ export default function DashboardPage() {
         checkedIn?: boolean;
         checkedInAt?: unknown;
         checkedInBy?: string;
+        promoterLinkCode?: string | null;
+        ticketTypeId?: string | null;
+        price?: number;
       }> = [];
       
       snap.forEach((d) => {
@@ -244,24 +243,22 @@ export default function DashboardPage() {
           checkedIn: t.checkedIn,
           checkedInAt: t.checkedInAt,
           checkedInBy: t.checkedInBy,
+          promoterLinkCode: t.promoterLinkCode || null,
+          ticketTypeId: t.ticketTypeId || null,
+          price: t.price,
         });
         const eventId = t.eventId as string;
         const quantity = Number(t.quantity || 0);
         if (!agg[eventId]) agg[eventId] = { sold: 0, revenue: 0 };
         agg[eventId].sold += quantity;
+        const listPrice = events.find((e) => e.id === eventId)?.price || 0;
+        agg[eventId].revenue += Number(t.price ?? quantity * listPrice);
         
         const ts = t.createdAt?.toDate ? t.createdAt.toDate() : (t.createdAt?.seconds ? new Date(t.createdAt.seconds * 1000) : null);
         if (ts) {
           rawData.push({ date: ts, value: quantity, eventId });
         }
       });
-      
-      // compute revenue from events list price
-      for (const e of events) {
-        if (agg[e.id]) {
-          agg[e.id].revenue = (agg[e.id].sold || 0) * (e.price || 0);
-        }
-      }
       
       setSales(agg);
       setRawSalesData(rawData);
@@ -298,7 +295,7 @@ export default function DashboardPage() {
             for (const ticket of promoterTickets) {
               const event = events.find(e => e.id === ticket.eventId);
               if (event) {
-                const revenue = ticket.quantity * (event.price || 0);
+                const revenue = ticket.price ?? ticket.quantity * (event.price || 0);
                 totalSales += revenue;
                 ticketCount += ticket.quantity;
               }
@@ -335,121 +332,20 @@ export default function DashboardPage() {
     calculatePromotersRanking();
   }, [tickets, events, userDoc]);
 
-  // Calcular dados demográficos com dados reais dos usuários
+  // Vendas por local do evento
   useEffect(() => {
     if (tickets.length === 0) {
-      setDemographics({
-        gender: { labels: [], values: [] },
-        ageRange: { labels: [], values: [] },
-        location: { labels: [], values: [] },
-      });
+      setSalesByLocation({ labels: [], values: [] });
       return;
     }
 
-    // Buscar dados reais dos usuários
-    const calculateDemographics = async () => {
-      // Coletar UIDs únicos dos tickets
-      const userIds = [...new Set(tickets.map(t => t.userUid).filter(Boolean))];
-      
-      // Buscar documentos de usuários
-      const userDocs = await Promise.all(
-        userIds.map(async (uid) => {
-          try {
-            const userRef = doc(db, "users", uid);
-            const userSnap = await getDoc(userRef);
-            if (userSnap.exists()) {
-              return { uid, ...userSnap.data() };
-            }
-            return null;
-          } catch (error) {
-            console.error(`Erro ao buscar usuário ${uid}:`, error);
-            return null;
-          }
-        })
-      );
-
-      const validUsers = userDocs.filter(Boolean) as Array<{ uid: string; gender?: string; birthdate?: string; city?: string }>;
-
-      // Criar mapa de userUid -> dados do usuário
-      const userMap = new Map(validUsers.map(u => [u.uid, u]));
-
-      // Gênero (dados reais)
-      const genderCount: Record<string, number> = {};
-      tickets.forEach(ticket => {
-        const user = userMap.get(ticket.userUid);
-        const gender = user?.gender || "Prefiro não dizer";
-        const quantity = ticket.quantity || 1;
-        genderCount[gender] = (genderCount[gender] || 0) + quantity;
-      });
-
-      // Faixa etária (calculada a partir de birthdate)
-      const ageRanges: Record<string, number> = {
-        "18-25": 0,
-        "26-35": 0,
-        "36-45": 0,
-        "46-55": 0,
-        "56+": 0,
-      };
-      
-      const now = new Date();
-      tickets.forEach(ticket => {
-        const user = userMap.get(ticket.userUid);
-        if (user?.birthdate) {
-          const birthDate = new Date(user.birthdate);
-          const age = now.getFullYear() - birthDate.getFullYear();
-          const monthDiff = now.getMonth() - birthDate.getMonth();
-          const actualAge = monthDiff < 0 || (monthDiff === 0 && now.getDate() < birthDate.getDate()) ? age - 1 : age;
-          
-          const quantity = ticket.quantity || 1;
-          if (actualAge >= 18 && actualAge <= 25) ageRanges["18-25"] += quantity;
-          else if (actualAge >= 26 && actualAge <= 35) ageRanges["26-35"] += quantity;
-          else if (actualAge >= 36 && actualAge <= 45) ageRanges["36-45"] += quantity;
-          else if (actualAge >= 46 && actualAge <= 55) ageRanges["46-55"] += quantity;
-          else if (actualAge >= 56) ageRanges["56+"] += quantity;
-        }
-      });
-
-      // Localização (dados reais da cidade do usuário)
-      const locationCount: Record<string, number> = {};
-      tickets.forEach(ticket => {
-        const user = userMap.get(ticket.userUid);
-        if (user?.city) {
-          const city = user.city.trim();
-          const quantity = ticket.quantity || 1;
-          locationCount[city] = (locationCount[city] || 0) + quantity;
-        } else {
-          // Fallback: usar localização do evento se usuário não tiver cidade
-          const event = events.find(e => e.id === ticket.eventId);
-          if (event && event.location) {
-            const city = event.location.split(",")[0].trim();
-            const quantity = ticket.quantity || 1;
-            locationCount[city] = (locationCount[city] || 0) + quantity;
-          }
-        }
-      });
-
-      // Top 5 cidades
-      const topLocations = Object.entries(locationCount)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-
-      setDemographics({
-        gender: {
-          labels: Object.keys(genderCount).filter(k => genderCount[k] > 0),
-          values: Object.keys(genderCount).filter(k => genderCount[k] > 0).map(k => genderCount[k]),
-        },
-        ageRange: {
-          labels: Object.keys(ageRanges).filter(k => ageRanges[k] > 0),
-          values: Object.keys(ageRanges).filter(k => ageRanges[k] > 0).map(k => ageRanges[k]),
-        },
-        location: {
-          labels: topLocations.map(([city]) => city),
-          values: topLocations.map(([, count]) => count),
-        },
-      });
-    };
-
-    calculateDemographics();
+    const byLocation: Record<string, number> = {};
+    tickets.forEach((ticket) => {
+      const place = events.find((e) => e.id === ticket.eventId)?.location?.split(",")[0].trim();
+      if (place) byLocation[place] = (byLocation[place] || 0) + (ticket.quantity || 1);
+    });
+    const top = Object.entries(byLocation).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    setSalesByLocation({ labels: top.map(([place]) => place), values: top.map(([, count]) => count) });
   }, [tickets, events]);
 
   // Calcular performance de lotes
@@ -466,9 +362,9 @@ export default function DashboardPage() {
         // Se tem tipos de ingresso, calcular por tipo
         event.ticketTypes.forEach((ticketType: any) => {
           const typeLabel = ticketType.label || "Padrão";
-          const eventTickets = tickets.filter(t => t.eventId === event.id);
-          // Simplificado: distribuir vendas igualmente entre tipos
-          const salesForType = Math.floor((sales[event.id]?.sold || 0) / event.ticketTypes.length);
+          const salesForType = tickets
+            .filter(t => t.eventId === event.id && (t.ticketTypeId || event.ticketTypes[0].id) === ticketType.id)
+            .reduce((acc, t) => acc + t.quantity, 0);
           lotSales[`${event.eventName || "Evento"} - ${typeLabel}`] = (lotSales[`${event.eventName || "Evento"} - ${typeLabel}`] || 0) + salesForType;
         });
       } else {
@@ -1736,11 +1632,11 @@ export default function DashboardPage() {
                 <div className="d-flex align-items-center justify-content-between mb-2">
                   <i className="fas fa-percentage" style={{ fontSize: "1.5rem", color: "#6b7280" }}></i>
                 </div>
-                <div className="h3 mb-1 fw-bold" style={{ color: "#1f2937" }}>{conversionRate.toFixed(1)}%</div>
-                <div className="small" style={{ color: "#6b7280", fontSize: "0.85rem" }}>Taxa de Conversão</div>
+                <div className="h3 mb-1 fw-bold" style={{ color: "#1f2937" }}>{checkInRate.toFixed(1)}%</div>
+                <div className="small" style={{ color: "#6b7280", fontSize: "0.85rem" }}>Taxa de Check-in</div>
                 <div className="mt-2 small" style={{ color: "#9ca3af", fontSize: "0.75rem" }}>
-                  <i className="fas fa-mouse-pointer me-1"></i>
-                  Visitantes → Vendas
+                  <i className="fas fa-qrcode me-1"></i>
+                  {checkedInQuantity} de {totalSold} ingressos
                 </div>
               </div>
             </div>
@@ -2045,9 +1941,9 @@ export default function DashboardPage() {
           </div>
         </div>
         
-        {/* NÍVEL INFERIOR: Mergulho Tático - Demografia, Lotes e Canais */}
+        {/* NÍVEL INFERIOR: Mergulho Tático - Locais, Lotes e Canais */}
         <div className="row g-4 mb-4">
-          {/* Demografia */}
+          {/* Vendas por local */}
           <div className="col-lg-6">
             <div className="card shadow-sm border-0" style={{ 
               borderTop: "4px solid #ff7a00",
@@ -2056,57 +1952,22 @@ export default function DashboardPage() {
             }}>
               <div className="card-body p-4">
                 <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-                  <i className="fas fa-users me-2" style={{ color: "#ff7a00" }}></i>
-                  Demografia do Público
+                  <i className="fas fa-map-marker-alt me-2" style={{ color: "#ff7a00" }}></i>
+                  Vendas por Local
                 </h5>
                 
-                {demographics.gender.labels.length === 0 ? (
+                {salesByLocation.labels.length === 0 ? (
                   <div className="text-center py-5 text-muted">
                     <i className="fas fa-chart-pie fa-3x mb-3 opacity-25"></i>
-                    <p className="small">Sem dados demográficos disponíveis</p>
+                    <p className="small">Sem vendas ainda</p>
                   </div>
                 ) : (
                   <div className="row g-4">
-                    {/* Gênero */}
                     <div className="col-12">
-                      <h6 className="fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "#495057" }}>
-                        Gênero
-                      </h6>
-                      <div style={{ height: "200px" }}>
-                        <GenderChart 
-                          labels={demographics.gender.labels} 
-                          values={demographics.gender.values} 
-                        />
+                      <div style={{ height: "260px" }}>
+                        <LocationChart labels={salesByLocation.labels} values={salesByLocation.values} />
                       </div>
                     </div>
-                    
-                    {/* Faixa Etária */}
-                    <div className="col-12">
-                      <h6 className="fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "#495057" }}>
-                        Faixa Etária
-                      </h6>
-                      <div style={{ height: "200px" }}>
-                        <AgeRangeChart 
-                          labels={demographics.ageRange.labels} 
-                          values={demographics.ageRange.values} 
-                        />
-                      </div>
-                    </div>
-                    
-                    {/* Localização */}
-                    {demographics.location.labels.length > 0 && (
-                      <div className="col-12">
-                        <h6 className="fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "#495057" }}>
-                          Top 5 Cidades
-                        </h6>
-                        <div style={{ height: "200px" }}>
-                          <LocationChart 
-                            labels={demographics.location.labels} 
-                            values={demographics.location.values} 
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

@@ -18,6 +18,9 @@ export interface AccessibleProps {
   'aria-describedby'?: string;
   'aria-live'?: 'polite' | 'assertive' | 'off';
   'aria-atomic'?: boolean;
+  'aria-invalid'?: boolean;
+  'aria-required'?: boolean;
+  'aria-modal'?: boolean;
   role?: string;
   tabIndex?: number;
 }
@@ -47,8 +50,8 @@ export function getFormFieldA11yProps(
   return {
     'aria-label': label,
     ...(describedBy && { 'aria-describedby': describedBy }),
-    'aria-invalid': errorId ? 'true' : 'false',
-    'aria-required': 'true',
+    'aria-invalid': Boolean(errorId),
+    'aria-required': true,
   };
 }
 
@@ -61,7 +64,7 @@ export function getModalA11yProps(
 ): AccessibleProps {
   return {
     role: 'dialog',
-    'aria-modal': 'true',
+    'aria-modal': true,
     'aria-labelledby': titleId,
     ...(descriptionId && { 'aria-describedby': descriptionId }),
   };
@@ -76,7 +79,7 @@ export function getLiveRegionProps(
 ): AccessibleProps {
   return {
     'aria-live': level,
-    'aria-atomic': atomic ? 'true' : 'false',
+    'aria-atomic': atomic,
     role: 'status',
   };
 }

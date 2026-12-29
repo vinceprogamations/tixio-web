@@ -1,80 +1,44 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import { withRateLimit } from '@/utils/rateLimiter';
+import { NextResponse } from 'next/server';
+import { adminDb } from '@/lib/firebase-admin';
+import { getRequestUid } from '@/lib/request-auth';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
-import { logger } from '@/utils/logger';
+import { withRateLimit } from '@/utils/rateLimiter';
 
-export const revalidate = 30; // Cache por 30 segundos
-
-async function handleGetValidationHistory(request: NextRequest) {
+/** Check-ins feitos nos eventos do organizador logado. */
+async function handleGetValidationHistory(request: Request) {
   try {
-    const searchParams = request.nextUrl.searchParams;
-    const organizerUid = searchParams.get('organizerUid');
-    const eventId = searchParams.get('eventId');
-    const limitCount = parseInt(searchParams.get('limit') || '50');
+    const organizerUid = await getRequestUid(request);
+    if (!organizerUid) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    if (!organizerUid) {
-      return NextResponse.json(
-        { error: 'organizerUid é obrigatório' },
-        { status: 400 }
-      );
-    }
+    const params = new URL(request.url).searchParams;
+    const eventId = params.get('eventId');
+    const limit = Math.min(Math.max(Number(params.get('limit')) || 50, 1), 200);
 
-    // Buscar tickets validados
-    let ticketsQuery = query(
-      collection(db, 'tickets'),
-      where('organizerUid', '==', organizerUid),
-      where('checkedIn', '==', true),
-      orderBy('checkedInAt', 'desc'),
-      limit(limitCount)
-    );
+    let query = adminDb.collection('tickets').where('organizerUid', '==', organizerUid);
+    if (eventId) query = query.where('eventId', '==', eventId);
+    const snap = await query.where('checkedIn', '==', true).get();
 
-    if (eventId) {
-      ticketsQuery = query(
-        collection(db, 'tickets'),
-        where('organizerUid', '==', organizerUid),
-        where('eventId', '==', eventId),
-        where('checkedIn', '==', true),
-        orderBy('checkedInAt', 'desc'),
-        limit(limitCount)
-      );
-    }
+    const history = snap.docs
+      .map((doc) => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ticketCode: data.code,
+          buyerName: data.buyerName || 'Não informado',
+          buyerEmail: data.buyerEmail || null,
+          quantity: data.quantity || 1,
+          checkedInAt: data.checkedInAt?.toDate?.().toISOString() ?? null,
+          checkedInBy: data.checkedInBy || null,
+          eventId: data.eventId,
+        };
+      })
+      .sort((a, b) => (b.checkedInAt ?? '').localeCompare(a.checkedInAt ?? ''))
+      .slice(0, limit);
 
-    const ticketsSnap = await getDocs(ticketsQuery);
-    
-    const history = ticketsSnap.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ticketCode: data.code,
-        buyerName: data.buyerName || 'Não informado',
-        buyerEmail: data.buyerEmail || null,
-        quantity: data.quantity || 1,
-        checkedInAt: data.checkedInAt?.toDate ? data.checkedInAt.toDate().toISOString() : null,
-        checkedInBy: data.checkedInBy || null,
-        eventId: data.eventId,
-      };
-    });
-
-    return NextResponse.json({
-      success: true,
-      history,
-      total: history.length,
-    });
-
+    return NextResponse.json({ success: true, history, total: history.length });
   } catch (error) {
-    logger.error('Erro ao buscar histórico', error, {});
     return createErrorResponse(error, 500, 'VALIDATION_HISTORY_ERROR');
   }
 }
 
-// Aplicar rate limiting: 30 requisições por minuto por IP
-export const GET = withRateLimit(async (req: Request) => {
-  const nextReq = req as unknown as NextRequest;
-  return handleGetValidationHistory(nextReq);
-}, {
-  maxRequests: 30,
-  windowMs: 60 * 1000, // 1 minuto
-});
-
+export const GET = withRateLimit(handleGetValidationHistory, { maxRequests: 30, windowMs: 60 * 1000 });

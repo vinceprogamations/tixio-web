@@ -1,72 +1,67 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Regras para usuários
-    match /users/{userId} {
-      // Usuários podem ler e escrever apenas seus próprios dados
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
-    
-    // Regras para eventos
+    // Documentos que pertencem ao organizador e não podem trocar de dono
+    function organizerReads() {
+      return isUser(resource.data.organizerUid);
+    }
+    function organizerCreates() {
+      return isUser(request.resource.data.organizerUid);
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isUser(uid);
+      // Perfis de convidado são criados só pelo servidor
+      allow create, update: if isUser(uid) && request.resource.data.get('status', '') != 'guest';
+    }
+
+    // Vitrine pública
     match /events/{eventId} {
-      // Qualquer usuário autenticado pode ler eventos ativos
-      allow read: if request.auth != null && resource.data.active == true;
-      
-      // Apenas o organizador pode ler eventos inativos
-      allow read: if request.auth != null && 
-        request.auth.uid == resource.data.organizerUid;
-      
-      // Apenas o organizador pode criar, atualizar ou deletar seus eventos
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.organizerUid &&
-        request.resource.data.keys().hasAll(['organizerUid', 'organizerName', 'location', 'date', 'price', 'tickets', 'category', 'description', 'capacity', 'active', 'createdAt']) &&
-        request.resource.data.organizerUid is string &&
-        request.resource.data.organizerName is string &&
-        request.resource.data.location is string &&
-        request.resource.data.date is string &&
-        request.resource.data.price is number &&
-        request.resource.data.tickets is number &&
-        request.resource.data.category is string &&
-        request.resource.data.description is string &&
-        request.resource.data.capacity is number &&
-        request.resource.data.active is bool;
-      
-      allow update: if request.auth != null && 
-        request.auth.uid == resource.data.organizerUid;
-      
-      allow delete: if request.auth != null && 
-        request.auth.uid == resource.data.organizerUid;
+      allow read: if true;
+      allow create: if organizerCreates();
+      allow update: if organizerReads() && organizerCreates();
+      allow delete: if organizerReads();
     }
-    
-    // Regras para tickets/ingressos
+
+    // Emissão e check-in são feitos só pelo servidor
     match /tickets/{ticketId} {
-      // Usuários podem ler apenas seus próprios tickets
-      allow read: if request.auth != null && 
-        (request.auth.uid == resource.data.userUid || 
-         request.auth.uid == resource.data.organizerUid);
-      
-      // Apenas usuários autenticados podem criar tickets
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.userUid &&
-        request.resource.data.keys().hasAll(['userUid', 'eventId', 'organizerUid', 'quantity', 'code', 'createdAt']) &&
-        request.resource.data.userUid is string &&
-        request.resource.data.eventId is string &&
-        request.resource.data.organizerUid is string &&
-        request.resource.data.quantity is number &&
-        request.resource.data.code is string;
-      
-      // Apenas o organizador pode atualizar tickets (para validação)
-      allow update: if request.auth != null && 
-        request.auth.uid == resource.data.organizerUid;
-      
-      // Ninguém pode deletar tickets (para auditoria)
-      allow delete: if false;
+      allow read: if isUser(resource.data.userUid) || organizerReads();
+      allow write: if false;
     }
-    
-    // Bloquear acesso a outras coleções
+
+    match /cupons/{id} {
+      allow read, delete: if organizerReads();
+      allow create: if organizerCreates();
+      allow update: if organizerReads() && organizerCreates();
+    }
+    match /promoters/{id} {
+      allow read, delete: if organizerReads();
+      allow create: if organizerCreates();
+      allow update: if organizerReads() && organizerCreates();
+    }
+    match /automations/{id} {
+      allow read, delete: if organizerReads();
+      allow create: if organizerCreates();
+      allow update: if organizerReads() && organizerCreates();
+    }
+
+    match /favorites/{id} {
+      allow get: if request.auth != null && id.matches(request.auth.uid + '_.*');
+      allow list, delete: if isUser(resource.data.userId);
+      allow create, update: if isUser(request.resource.data.userId)
+        && id.matches(request.auth.uid + '_.*');
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if isUser(request.resource.data.userUid);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
-

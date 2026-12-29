@@ -14,7 +14,7 @@ interface ProfileCompletionCardProps {
     status?: string;
     interests?: string[];
     city?: string;
-    birthdate?: string;
+    birthDate?: string;
     gender?: string;
     tixioPoints?: number;
   };
@@ -34,7 +34,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
   const { success, error: toastError } = useToast();
   const [interests, setInterests] = useState<string[]>(user.interests || []);
   const [city, setCity] = useState(user.city || "");
-  const [birthdate, setBirthdate] = useState(user.birthdate || "");
+  const [birthdate, setBirthdate] = useState(user.birthDate || "");
   const [gender, setGender] = useState(user.gender || "");
   const [saving, setSaving] = useState<string | null>(null);
   const [totalPoints, setTotalPoints] = useState<number>(user.tixioPoints || 0);
@@ -53,7 +53,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
     if (user.interests && user.interests.length > 0) completed++;
     if (user.city) completed++;
-    if (user.birthdate) completed++;
+    if (user.birthDate) completed++;
     if (user.gender) completed++;
 
     return Math.round((completed / total) * 100);
@@ -182,12 +182,12 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
     if (user.status === 'member' && !auth.currentUser) return;
 
     // Verificar se é a primeira vez preenchendo (para dar pontos)
-    const isFirstTime = !user.birthdate;
+    const isFirstTime = !user.birthDate;
 
     setSaving("birthdate");
     try {
       await updateDoc(doc(db, "users", user.uid), {
-        birthdate: newBirthdate,
+        birthDate: newBirthdate,
         updatedAt: new Date(),
       });
       setBirthdate(newBirthdate);
@@ -381,7 +381,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
         ) : null}
 
         {/* Passo 3: Data de Nascimento */}
-        {!user.birthdate ? (
+        {!user.birthDate ? (
           <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fff9e6", border: "1px solid #ffd700" }}>
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
@@ -403,7 +403,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
                 value={birthdate}
                 onChange={(e) => setBirthdate(e.target.value)}
                 onBlur={() => {
-                  if (birthdate && birthdate !== user.birthdate) {
+                  if (birthdate && birthdate !== user.birthDate) {
                     handleUpdateBirthdate(birthdate);
                   }
                 }}

@@ -84,7 +84,7 @@ export function BottomTabBar() {
       <nav className={styles.bottomTabBar} role="navigation" aria-label="Navegação principal">
         {tabs.map((tab) => (
           <Link
-            key={tab.href}
+            key={tab.label}
             href={tab.href}
             className={`${styles.tabItem} ${tab.active ? styles.active : ""}`}
             aria-label={tab.label}

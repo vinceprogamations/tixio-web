@@ -1,5 +1,5 @@
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, type Firestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 
@@ -48,7 +48,16 @@ try {
 }
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+
+// Campos opcionais vazios (undefined) são ignorados em vez de causar erro ao salvar
+function createDb(): Firestore {
+  try {
+    return initializeFirestore(app, { ignoreUndefinedProperties: true });
+  } catch {
+    return getFirestore(app);
+  }
+}
+export const db = createDb();
 export const storage = getStorage(app);
 
 export default app;

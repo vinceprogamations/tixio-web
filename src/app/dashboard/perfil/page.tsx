@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { auth, db } from "@/lib/firebase";
+import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { useToast } from "@/components/Toast";
@@ -110,6 +111,7 @@ export default function PerfilPage() {
 
       const response = await fetch('/api/upload', {
         method: 'POST',
+        headers: await authHeader(),
         body: formData,
       });
 

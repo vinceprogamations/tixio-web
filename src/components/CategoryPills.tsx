@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import styles from "./CategoryPills.module.css";
 
 interface CategoryPillsProps {
-  categories: string[];
+  categories: readonly string[];
   selectedCategories: string[];
   onCategoryToggle: (category: string) => void;
   className?: string;

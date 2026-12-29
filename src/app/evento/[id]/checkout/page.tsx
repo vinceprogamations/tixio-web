@@ -107,7 +107,7 @@ export default function CheckoutPage() {
   const feePercent = Number(eventData?.feePercent || 0);
   
   const subtotal = useMemo(() => unitPrice * quantity, [unitPrice, quantity]);
-  const fee = useMemo(() => subtotal * (feePercent / 100), [subtotal, feePercent]);
+  const fee = useMemo(() => (subtotal - appliedDiscount) * (feePercent / 100), [subtotal, appliedDiscount, feePercent]);
   const totalWithDiscount = useMemo(() => {
     const total = subtotal + fee - appliedDiscount;
     return Math.max(0, total);
@@ -120,7 +120,7 @@ export default function CheckoutPage() {
     setCouponError(null);
     
     try {
-      const response = await fetch('/api/create-payment-intent', {
+      const response = await fetch('/api/validate-coupon', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -128,10 +128,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           eventId: params.id,
           quantity,
-          unitPrice,
-          feePercent,
-          userUid: user?.uid || null, // Pode ser null para guest checkout
-          organizerUid: eventData.organizerUid,
+          ticketTypeId,
           couponCode: couponCode.trim(),
         }),
       });
@@ -161,7 +158,7 @@ export default function CheckoutPage() {
       router.push(`/usuario?success=${encodeURIComponent(ticketCode)}`);
     } else {
       // Se não estiver logado (guest), mostrar página de compra aprovada
-      router.push(`/compra-aprovada?ticket=${encodeURIComponent(ticketCode)}&email=${encodeURIComponent(email)}`);
+      router.push(`/compra-aprovada?ticket=${encodeURIComponent(ticketCode)}&email=${encodeURIComponent(email)}&event=${encodeURIComponent(params.id)}`);
     }
   };
 
@@ -354,7 +351,7 @@ export default function CheckoutPage() {
                         {errors.email}
                       </div>
                     )}
-                    <div className="form-text">O ingresso será enviado para este e-mail</div>
+                    <div className="form-text">Usado para identificar a compra e criar sua conta depois</div>
                   </div>
 
                   <div className="mb-3">
@@ -431,8 +428,7 @@ export default function CheckoutPage() {
                         quantity={quantity}
                         unitPrice={unitPrice}
                         feePercent={feePercent}
-                        userUid={user?.uid || null}
-                        organizerUid={eventData.organizerUid}
+                        ticketTypeId={ticketTypeId}
                         couponCode={couponCode}
                         appliedDiscount={appliedDiscount}
                         buyerName={fullName}

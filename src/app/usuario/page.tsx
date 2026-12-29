@@ -8,6 +8,7 @@ import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
 import { auth, db } from "@/lib/firebase";
+import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import { collection, onSnapshot, query, where, doc, getDoc, updateDoc, getDocs } from "firebase/firestore";
 import { TicketDetails } from "@/components/TicketDetails";
@@ -40,6 +41,7 @@ interface UserDocData {
   name?: string;
   photoURL?: string;
   email?: string;
+  status?: string;
   tixioPoints?: number;
 }
 
@@ -74,79 +76,11 @@ function UserDashboardContent() {
     let unsub: (() => void) | undefined;
     let unsubUserDoc: (() => void) | undefined;
     
-    // FASE 1: Permitir acesso via email para guests
-    const guestEmail = searchParams.get("guestEmail");
-    
     unsubAuth = onAuthStateChanged(auth, async (u) => {
-      // Se não estiver logado e não tiver guestEmail, redirecionar
-      if (!u && !guestEmail) {
+      if (!u) {
         router.replace("/login");
         return;
       }
-      
-      // Se tiver guestEmail mas não estiver logado, buscar tickets por email
-      if (!u && guestEmail) {
-        try {
-          // Buscar usuário guest por email
-          const usersQuery = query(
-            collection(db, "users"),
-            where("email", "==", guestEmail.toLowerCase().trim())
-          );
-          const usersSnapshot = await getDocs(usersQuery);
-          
-          if (!usersSnapshot.empty) {
-            const guestUser = usersSnapshot.docs[0];
-            const guestUid = guestUser.id;
-            
-            // Buscar tickets do guest
-            const ticketsQuery = query(
-              collection(db, "tickets"),
-              where("userUid", "==", guestUid)
-            );
-            unsub = onSnapshot(ticketsQuery, async (snap) => {
-              const base = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as TicketRow[];
-              const withEvents = await Promise.all(
-                base.map(async (r) => {
-                  try {
-                    const esnap = await getDoc(doc(db, "events", r.eventId));
-                    return { ...r, event: esnap.exists() ? (esnap.data() as EventData) : null };
-                  } catch {
-                    return r;
-                  }
-                })
-              );
-              setRows(withEvents);
-              setLoading(false);
-            });
-            
-            // Carregar dados do guest
-            const guestData = guestUser.data();
-            setUserDoc({ uid: guestUid, ...guestData, tixioPoints: guestData.tixioPoints || 0 });
-            setUserName(guestData.name || "");
-            setUserPhotoURL(guestData.photoURL || "");
-            setOriginalUserName(guestData.name || "");
-            setOriginalUserPhotoURL(guestData.photoURL || "");
-            
-            // Listener para atualizar userDoc do guest em tempo real (incluindo pontos)
-            const guestUserRef = doc(db, "users", guestUid);
-            unsubUserDoc = onSnapshot(guestUserRef, (snap) => {
-              if (snap.exists()) {
-                const updatedData = snap.data();
-                setUserDoc({ uid: guestUid, ...updatedData, tixioPoints: updatedData.tixioPoints || 0 });
-              }
-            });
-          } else {
-            setLoading(false);
-          }
-        } catch (err) {
-          console.error("Erro ao buscar guest:", err);
-          setLoading(false);
-        }
-        return;
-      }
-      
-      // Se estiver logado, continuar fluxo normal
-      if (!u) return;
       
       // Verificar se é empresa e redirecionar para dashboard
       try {
@@ -285,6 +219,7 @@ function UserDashboardContent() {
 
       const response = await fetch('/api/upload', {
         method: 'POST',
+        headers: await authHeader(),
         body: formData,
       });
 
@@ -339,7 +274,7 @@ function UserDashboardContent() {
         tooltip = "Evento ativo";
       }
 
-      return { ...r, __eventDate: eventDate, __status: status, __tooltip: tooltip } as Row & { __eventDate: Date | null; __status: string; __tooltip: string };
+      return { ...r, __eventDate: eventDate, __status: status, __tooltip: tooltip } as TicketRow & { __eventDate: Date | null; __status: string; __tooltip: string };
     });
   }, [rows, currentDateIso]);
 
@@ -777,9 +712,7 @@ function UserDashboardContent() {
           <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
             <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: "600px" }}>
               <FeedbackForm
-                eventId={selectedTicketForFeedback.eventId}
                 ticketId={selectedTicketForFeedback.id}
-                userUid={auth.currentUser.uid}
                 eventName={selectedTicketForFeedback.event?.eventName || "Evento"}
                 onClose={() => {
                   setShowFeedbackForm(false);

@@ -1,6 +1,6 @@
 // Service Worker para PWA - Melhorado para cache de assets críticos
-const CACHE_NAME = 'tixio-v2';
-const CRITICAL_CACHE = 'tixio-critical-v2';
+const CACHE_NAME = 'tixio-v3';
+const CRITICAL_CACHE = 'tixio-critical-v3';
 
 const urlsToCache = [
   '/',
@@ -8,6 +8,7 @@ const urlsToCache = [
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
+  '/offline.html',
 ];
 
 // Assets críticos que devem ser cacheados agressivamente (QR codes, PDFs, imagens de eventos)
@@ -64,6 +65,9 @@ function isCriticalAsset(url) {
 // Fetch: Network First para páginas, Cache First para assets críticos
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  // API e outros domínios vão direto à rede: podem ter dados pessoais
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   
   // Assets críticos: Cache First (para funcionar offline)
   if (isCriticalAsset(url.pathname)) {

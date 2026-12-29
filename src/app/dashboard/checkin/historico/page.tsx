@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { auth, db } from "@/lib/firebase";
+import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 
@@ -65,12 +66,11 @@ function ValidationHistoryContent() {
     const fetchHistory = async () => {
       try {
         const params = new URLSearchParams({
-          organizerUid: user.uid,
           eventId: selectedEventId,
           limit: '100',
         });
 
-        const response = await fetch(`/api/validation-history?${params}`);
+        const response = await fetch(`/api/validation-history?${params}`, { headers: await authHeader() });
         const data = await response.json();
 
         if (data.success) {
