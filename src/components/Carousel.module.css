@@ -1,0 +1,323 @@
+/* Carousel Container */
+.carouselContainer {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+/* Mobile: Altura reduzida */
+@media (max-width: 768px) {
+  .carouselContainer {
+    height: 400px;
+  }
+}
+
+@media (max-width: 480px) {
+  .carouselContainer {
+    height: 350px;
+  }
+}
+
+/* Slides Container */
+.slidesContainer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+/* Individual Slide */
+.slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.3s ease-in-out;
+  transform: translateX(100%);
+}
+
+/* Slide Image - Alta qualidade */
+.slideImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  will-change: opacity;
+}
+
+/* Placeholder enquanto carrega */
+.imagePlaceholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 0;
+}
+
+.slide.active {
+  transform: translateX(0);
+}
+
+.slide:first-child {
+  transform: translateX(0);
+}
+
+/* Overlay - Mais escuro para melhor legibilidade (estilo Apple) */
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1;
+}
+
+/* Slide Content */
+.slideContent {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.contentWrapper {
+  text-align: center;
+  max-width: 800px;
+  color: white;
+}
+
+/* Hero Title */
+.heroTitle {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 3rem;
+  line-height: 1.2;
+  color: #FFFFFF;
+  margin-bottom: 1rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Hero Description */
+.heroDescription {
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: #FFFFFF;
+  margin-bottom: 2rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  opacity: 0.95;
+}
+
+/* Hero CTA Button */
+.heroCTA {
+  background: var(--primary-orange);
+  color: white;
+  border: none;
+  padding: 1rem 2rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(255, 122, 0, 0.3);
+  text-transform: none;
+  font-family: 'Inter', sans-serif;
+}
+
+.heroCTA:hover {
+  background: var(--primary-orange-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 122, 0, 0.4);
+}
+
+.heroCTA:active {
+  transform: translateY(0);
+}
+
+/* Navigation Buttons - REMOVIDOS no mobile (usuários sabem deslizar) */
+.navButton {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  backdrop-filter: blur(10px);
+}
+
+.navButton:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.navButtonLeft {
+  left: 2rem;
+}
+
+.navButtonRight {
+  right: 2rem;
+}
+
+/* Mobile: Esconde setas (usuários sabem deslizar) */
+@media (max-width: 768px) {
+  .navButton {
+    display: none !important;
+  }
+}
+
+/* Dots Container */
+.dotsContainer {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.75rem;
+  z-index: 3;
+}
+
+/* Individual Dot - Menores e mais discretos (estilo Apple) */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dot:hover {
+  background: rgba(255, 255, 255, 0.6);
+  transform: scale(1.2);
+}
+
+.activeDot {
+  background: rgba(255, 255, 255, 0.9);
+  transform: scale(1.2);
+  width: 8px;
+  height: 8px;
+}
+
+/* Mobile: Dots ainda menores e mais discretos */
+@media (max-width: 768px) {
+  .dot {
+    width: 4px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .activeDot {
+    width: 6px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.8);
+  }
+  
+  .dotsContainer {
+    gap: 0.5rem;
+    bottom: 1rem;
+  }
+}
+
+/* Placeholder Slide */
+.placeholderSlide {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholderContent {
+  text-align: center;
+  color: white;
+  max-width: 800px;
+  padding: 2rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .carouselContainer {
+    height: 500px;
+  }
+  
+  .heroTitle {
+    font-size: 2.25rem;
+  }
+  
+  .heroDescription {
+    font-size: 1.125rem;
+  }
+  
+  .navButton {
+    width: 50px;
+    height: 50px;
+    font-size: 1rem;
+  }
+  
+  .navButtonLeft {
+    left: 1rem;
+  }
+  
+  .navButtonRight {
+    right: 1rem;
+  }
+  
+  .dotsContainer {
+    bottom: 1rem;
+  }
+  
+  .slideContent {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .carouselContainer {
+    height: 400px;
+  }
+  
+  .heroTitle {
+    font-size: 1.875rem;
+  }
+  
+  .heroDescription {
+    font-size: 1rem;
+  }
+  
+  .heroCTA {
+    padding: 0.875rem 1.5rem;
+    font-size: 1rem;
+  }
+}

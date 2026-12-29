@@ -1,0 +1,111 @@
+.mobileNavbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Fundo sólido (sem glassmorphism) */
+  background: #ff7a00;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  padding: 0.5rem 1rem;
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Garantir que o conteúdo não fique atrás da navbar */
+@media (max-width: 768px) {
+  :global(body):has(.mobileNavbar) {
+    padding-top: 50px; /* Altura reduzida da navbar mobile */
+  }
+}
+
+.container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 100%;
+}
+
+.logo {
+  text-decoration: none;
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  min-height: 36px; /* Touch target menor */
+  padding: 0.25rem 0;
+}
+
+.logoText {
+  color: white;
+}
+
+.searchButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  /* Ícone solto sem fundo (estilo iOS) */
+  background: transparent;
+  border-radius: 0;
+  color: white;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0.9;
+}
+
+.searchButton:active {
+  opacity: 0.6;
+  transform: scale(0.95);
+}
+
+.searchButton i {
+  font-size: 1.125rem;
+}
+
+.rightActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logoutButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  /* Ícone solto sem fundo (estilo iOS) */
+  background: transparent;
+  border-radius: 0;
+  border: none;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+  opacity: 0.9;
+}
+
+.logoutButton:active {
+  opacity: 0.6;
+  transform: scale(0.95);
+}
+
+.logoutButton i {
+  font-size: 1.125rem;
+}
+
+/* Ocultar em desktop */
+@media (min-width: 768px) {
+  .mobileNavbar {
+    display: none;
+  }
+}
+

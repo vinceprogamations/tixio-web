@@ -1,0 +1,166 @@
+/* Botões - Mínimo 44px de altura para touch */
+.touchButton {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.touchButton:active {
+  transform: scale(0.97);
+}
+
+.touchButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Variantes */
+.primary {
+  background: #ff7a00;
+  color: white;
+}
+
+.primary:active {
+  background: #e66a00;
+}
+
+.secondary {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.secondary:active {
+  background: #e5e7eb;
+}
+
+.outline {
+  background: transparent;
+  border: 2px solid #ff7a00;
+  color: #ff7a00;
+}
+
+.outline:active {
+  background: #fff5eb;
+}
+
+.ghost {
+  background: transparent;
+  color: #6b7280;
+}
+
+.ghost:active {
+  background: #f3f4f6;
+}
+
+/* Tamanhos */
+.sm {
+  min-height: 36px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.md {
+  min-height: 44px;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+.lg {
+  min-height: 52px;
+  padding: 1rem 2rem;
+  font-size: 1.125rem;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* Inputs */
+.inputWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.touchInput {
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.touchInput:focus {
+  outline: none;
+  border-color: #ff7a00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.1);
+}
+
+.touchInput.error {
+  border-color: #ef4444;
+}
+
+.touchInput.error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.errorText {
+  font-size: 0.875rem;
+  color: #ef4444;
+}
+
+/* Links */
+.touchLink {
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: #ff7a00;
+  font-weight: 500;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touchLink:active {
+  background: #fff5eb;
+  transform: scale(0.98);
+}
+
+/* Desktop: Ajustes menores */
+@media (min-width: 768px) {
+  .touchButton {
+    min-height: 40px;
+  }
+
+  .touchInput {
+    min-height: 40px;
+  }
+
+  .touchLink {
+    min-height: auto;
+    padding: 0.5rem 0.75rem;
+  }
+}
+

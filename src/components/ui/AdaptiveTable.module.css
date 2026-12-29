@@ -1,0 +1,79 @@
+/* Desktop: Mostra tabela */
+.desktopTable {
+  display: block;
+}
+
+.mobileCards {
+  display: none;
+}
+
+/* Mobile: Esconde tabela, mostra cards */
+@media (max-width: 768px) {
+  .desktopTable {
+    display: none;
+  }
+
+  .mobileCards {
+    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .mobileCard {
+    background: white;
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e5e7eb;
+    transition: all 0.2s ease;
+    min-height: 44px; /* Touch target */
+  }
+
+  .mobileCard:active {
+    transform: scale(0.98);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .mobileCell {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .mobileCell:last-child {
+    border-bottom: none;
+  }
+
+  .mobileLabel {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+    margin-right: 1rem;
+  }
+
+  .mobileValue {
+    font-size: 1rem;
+    color: #111827;
+    font-weight: 500;
+    text-align: right;
+    flex: 1;
+  }
+}
+
+/* Desktop: Estilos da tabela */
+.desktopRow {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.desktopRow:hover {
+  background-color: #f8f9fa;
+}
+
+.desktopCell {
+  padding: 14px 12px;
+  vertical-align: middle;
+}

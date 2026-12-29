@@ -1,0 +1,623 @@
+@import "leaflet/dist/leaflet.css";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+:root {
+	/* Paleta de Cores Principal - Conforme Prompts */
+	--primary-orange: #ff7a00;        /* Laranja Vibrante - CTAs e destaques */
+	--primary-orange-hover: #e96e00;   /* Hover do laranja */
+	--background-off-white: #fff7ef;   /* Off-White Suave - Fundo geral */
+	--text-primary: #343A40;           /* Cinza Escuro - Títulos e parágrafos */
+	--text-secondary: #6C757D;         /* Cinza Médio - Metadados e bordas */
+	--white: #FFFFFF;                  /* Branco puro - Cards e elementos */
+	--disabled-gray: #CCCCCC;          /* Cinza claro - Estados desativados */
+	
+	/* Cores de Status */
+	--status-active: #198754;          /* Verde para "Ativo" */
+	--status-ended: #6C757D;           /* Cinza para "Encerrado" */
+	--status-upcoming: #0dcaf0;        /* Azul para "Próximo" */
+	
+	/* Variáveis de Compatibilidade */
+	--brand: var(--primary-orange);
+	--brand-600: var(--primary-orange-hover);
+	--bg: var(--background-off-white);
+	--text: var(--text-primary);
+	--muted: var(--text-secondary);
+	--card: var(--white);
+	--border: color-mix(in srgb, var(--primary-orange) 20%, var(--background-off-white));
+}
+
+
+html, body {
+	background: var(--background-off-white);
+	color: var(--text-primary);
+	transition: background-color 200ms ease, color 200ms ease;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+	margin: 0;
+	padding: 0;
+}
+
+/* Garantir que não há elementos com fundo preto */
+* {
+	box-sizing: border-box;
+}
+
+/* Remover qualquer barra preta que possa aparecer */
+body::before,
+body::after,
+html::before,
+html::after {
+	display: none !important;
+	content: none !important;
+}
+
+/* ============================================
+   VIEW TRANSITIONS API (Navegação Fluida)
+   ============================================ */
+@view-transition {
+  navigation: auto;
+}
+
+/* Transição suave entre páginas */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+  animation-timing-function: ease-in-out;
+}
+
+/* Transição de imagens de eventos */
+.event-card-image {
+  view-transition-name: var(--event-image-id, none);
+}
+
+/* ============================================
+   MOBILE-FIRST: Touch Targets e UX Mobile
+   ============================================ */
+
+/* Touch Targets Mínimos (44px conforme Apple/Google Guidelines) */
+/* O dedo é "gordo" (40px), então precisamos de pelo menos 44px */
+@media (max-width: 768px) {
+  /* Botões e links clicáveis devem ter no mínimo 44px */
+  button,
+  a,
+  input[type="button"],
+  input[type="submit"],
+  .btn,
+  [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.75rem 1rem;
+    touch-action: manipulation; /* Remove delay de toque em mobile */
+    -webkit-tap-highlight-color: transparent; /* Remove highlight azul no iOS */
+  }
+
+  /* Inputs com teclado correto E font-size mínimo para evitar zoom no iOS */
+  input[type="email"],
+  input[type="text"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="search"],
+  input[type="password"],
+  textarea,
+  select {
+    font-size: 16px !important; /* Mínimo 16px evita zoom automático no iOS */
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="email"] {
+    inputmode: "email";
+    autocomplete: "email";
+  }
+
+  input[type="tel"],
+  input[type="number"] {
+    inputmode: "numeric";
+    pattern: "[0-9]*"; /* Teclado numérico grande no iOS */
+  }
+
+  input[type="search"] {
+    inputmode: "search";
+  }
+
+  /* One-Time Code (OTP) para verificação por SMS/Email */
+  input[autocomplete="one-time-code"] {
+    font-size: 16px !important;
+    letter-spacing: 0.5em;
+    text-align: center;
+  }
+
+  /* Feedback visual imediato para touch */
+  button:active,
+  a:active,
+  .btn:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+  }
+
+  /* Scroll suave no iOS */
+  * {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Classe utilitária para touch targets grandes */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================
+   GRID DE EVENTOS RESPONSIVO
+   ============================================ */
+
+/* Mobile: 1 coluna (feed estilo Instagram) */
+.events-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+/* Tablet: 2 colunas */
+@media (min-width: 768px) {
+  .events-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* Desktop: 4 colunas */
+@media (min-width: 1024px) {
+  .events-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .card {
+    margin-bottom: 1rem;
+  }
+  .table-responsive {
+    font-size: 0.875rem;
+  }
+  .btn {
+    min-height: 44px; /* Touch target size */
+  }
+
+  /* Mobile: Esconde elementos desktop */
+  .desktop-only {
+    display: none !important;
+  }
+
+  /* Mobile: Espaço para bottom bar com safe area */
+  body {
+    padding-bottom: max(80px, env(safe-area-inset-bottom, 0px) + 80px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  /* Mobile: Garantir que navbar não sobreponha conteúdo */
+  .mobileNavbar {
+    position: fixed;
+    top: 0;
+    z-index: 1000;
+  }
+
+  /* Mobile: Página de detalhes do evento */
+  .event-details-page {
+    padding-top: 50px; /* Espaço para navbar mobile (reduzido) */
+  }
+
+  .hero-section {
+    margin-top: -60px; /* Compensar padding-top */
+    height: clamp(250px, 40vh, 350px) !important;
+  }
+
+  /* Mobile: Box de compra responsivo */
+  .purchase-box {
+    margin-bottom: 2rem;
+  }
+
+  /* Mobile: Layout de duas colunas vira uma */
+  .event-details-page .col-lg-4,
+  .event-details-page .col-lg-8 {
+    width: 100% !important;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Mobile: Hero section responsivo */
+  .hero-section h1 {
+    font-size: clamp(1.5rem, 6vw, 2rem) !important;
+  }
+
+  .hero-section .d-flex {
+    flex-wrap: wrap;
+    gap: 0.5rem !important;
+    font-size: clamp(0.75rem, 3vw, 0.875rem) !important;
+  }
+}
+
+/* Desktop: Esconde elementos mobile */
+@media (min-width: 769px) {
+  .mobile-only {
+    display: none !important;
+  }
+
+  /* Desktop: Ícone de acessibilidade volta para posição padrão */
+  .accessibility-button {
+    bottom: 20px !important;
+  }
+}
+
+/* ============================================
+   CHIPS DE CATEGORIA (FILTROS) - LARANJA E REDONDOS
+   ============================================ */
+
+.chip-group {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: #ff7a00 #f5f5f7;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chip-group::-webkit-scrollbar {
+  height: 6px;
+}
+
+.chip-group::-webkit-scrollbar-track {
+  background: #f5f5f7;
+  border-radius: 10px;
+}
+
+.chip-group::-webkit-scrollbar-thumb {
+  background: #ff7a00;
+  border-radius: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.625rem 1.25rem;
+  border-radius: 999px; /* Totalmente redondo */
+  border: 2px solid #ff7a00;
+  background: #FFFFFF;
+  color: #ff7a00;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 44px;
+  position: relative;
+}
+
+.chip:hover {
+  background: #ff7a00;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 122, 0, 0.3);
+  border-color: #ff7a00;
+}
+
+.chip:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.chip.active {
+  background: linear-gradient(135deg, #ff7a00 0%, #ff9500 100%);
+  color: white;
+  border-color: #ff7a00;
+  box-shadow: 0 2px 8px rgba(255, 122, 0, 0.3);
+  animation: chipPulse 0.3s ease;
+}
+
+.chip.active:hover {
+  background: linear-gradient(135deg, #ff9500 0%, #ff7a00 100%);
+  box-shadow: 0 4px 16px rgba(255, 122, 0, 0.4);
+  transform: translateY(-2px);
+}
+
+@keyframes chipPulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ============================================
+   BOTÃO "VER DETALHES" - LARANJA E ANIMADO
+   ============================================ */
+
+.btn-brand {
+  background: linear-gradient(135deg, #ff7a00 0%, #ff9500 100%);
+  border: none;
+  color: white;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0.75rem 1.5rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(255, 122, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+}
+
+.btn-brand::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s ease, height 0.6s ease;
+  z-index: 0;
+}
+
+.btn-brand:hover {
+  background: linear-gradient(135deg, #ff9500 0%, #ff7a00 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 122, 0, 0.4);
+}
+
+.btn-brand:hover::before {
+  width: 400px;
+  height: 400px;
+}
+
+.btn-brand:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 2px 8px rgba(255, 122, 0, 0.3);
+}
+
+.btn-brand > * {
+  position: relative;
+  z-index: 1;
+}
+
+.btn-brand:disabled {
+  background: #CCCCCC;
+  color: #666;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-brand:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ============================================
+   ANIMAÇÕES PARA DESKTOP (NÃO FICA SECO)
+   ============================================ */
+
+@media (min-width: 769px) {
+  /* Animação de entrada para cards */
+  .event-card {
+    animation: fadeInUp 0.5s ease-out;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .event-card:nth-child(1) { animation-delay: 0.1s; }
+  .event-card:nth-child(2) { animation-delay: 0.2s; }
+  .event-card:nth-child(3) { animation-delay: 0.3s; }
+  .event-card:nth-child(4) { animation-delay: 0.4s; }
+  .event-card:nth-child(n+5) { animation-delay: 0.5s; }
+
+  .event-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Animação de hover suave em elementos interativos */
+  button:not(:disabled):hover,
+  .btn:not(:disabled):hover,
+  a:hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Animação de entrada para página */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Animação de shimmer para loading */
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
+
+  /* Efeito de brilho nos botões */
+  .btn-brand::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.3),
+      transparent
+    );
+    transition: left 0.5s ease;
+  }
+
+  .btn-brand:hover::after {
+    left: 100%;
+  }
+
+  /* Animação da seta no botão "Ver Detalhes" */
+  .btn-brand:hover .fa-arrow-right {
+    transform: translateX(4px);
+  }
+}
+
+/* ============================================
+   ANIMAÇÕES PARA MOBILE (SUAVES)
+   ============================================ */
+
+@media (max-width: 768px) {
+  .event-card {
+    animation: fadeInUp 0.4s ease-out;
+  }
+
+  .chip:active {
+    transform: scale(0.95);
+  }
+
+  .btn-brand:active {
+    transform: scale(0.97);
+  }
+
+  /* Mobile: Box de compra não sticky */
+  .purchase-box-sticky {
+    position: relative !important;
+    top: 0 !important;
+  }
+
+  /* Mobile: Corrigir sobreposição de conteúdo */
+  main {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* ============================================
+   CORREÇÕES DE Z-INDEX E SOBREPOSIÇÃO
+   ============================================ */
+
+/* Garantir que navbar mobile não sobreponha conteúdo */
+@media (max-width: 768px) {
+  .mobileNavbar {
+    z-index: 1000;
+  }
+
+  .bottomTabBar {
+    z-index: 1000;
+  }
+
+  /* Conteúdo principal deve estar abaixo das navbars */
+  main {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Cards e conteúdo não devem ficar atrás */
+  .card,
+  .event-card,
+  .purchase-box {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Mobile: Página de detalhes do evento */
+  .event-details-page {
+    padding-top: 50px; /* Espaço para navbar mobile (reduzido) */
+  }
+
+  .hero-section {
+    margin-top: -60px; /* Compensar padding-top */
+    height: clamp(250px, 40vh, 350px) !important;
+  }
+
+  /* Mobile: Box de compra responsivo */
+  .purchase-box {
+    margin-bottom: 2rem;
+  }
+
+  /* Mobile: Layout de duas colunas vira uma */
+  .event-details-page .col-lg-4,
+  .event-details-page .col-lg-8 {
+    width: 100% !important;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Mobile: Hero section responsivo */
+  .hero-section h1 {
+    font-size: clamp(1.5rem, 6vw, 2rem) !important;
+  }
+
+  .hero-section .d-flex {
+    flex-wrap: wrap;
+    gap: 0.5rem !important;
+    font-size: clamp(0.75rem, 3vw, 0.875rem) !important;
+  }
+
+  /* Mobile: Garantir que conteúdo não fique atrás da navbar ao scrollar */
+  .event-details-page .container {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Mobile: Check-in page responsivo */
+  .checkin-page {
+    padding-top: 50px; /* Espaço para navbar mobile (reduzido) */
+  }
+
+  .checkin-page .col-lg-7,
+  .checkin-page .col-lg-5 {
+    width: 100% !important;
+  }
+
+  /* Mobile: Perfil page responsivo */
+  .perfil-page {
+    padding-top: 50px; /* Espaço para navbar mobile (reduzido) */
+  }
+
+  .perfil-page .card {
+    border-radius: 16px !important;
+  }
+
+  .perfil-page input,
+  .perfil-page textarea,
+  .perfil-page select {
+    min-height: 44px; /* Touch target mínimo */
+    font-size: 16px !important; /* Evita zoom no iOS (mínimo obrigatório) */
+  }
+
+  /* Mobile: Botões com touch target adequado */
+  .checkin-page button,
+  .perfil-page button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
