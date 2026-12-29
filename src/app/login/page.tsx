@@ -2,13 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, setPersistence, browserLocalPersistence, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from "firebase/auth";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, setPersistence, browserLocalPersistence, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { getClientDeviceType } from "@/utils/device-detection-client";
-
-// O provedor Google precisa estar ativo no Firebase para o botão aparecer
-const googleLoginEnabled = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "true";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -59,49 +56,6 @@ export default function LoginPage() {
       setIsMobile(deviceInfo.isMobile);
     }
   }, []);
-
-  // Tratar callback do redirect do Google
-  useEffect(() => {
-    const handleRedirectResult = async () => {
-      try {
-        const result = await getRedirectResult(auth);
-        if (result) {
-          setLoading(true);
-          const user = result.user;
-          const userRef = doc(db, "users", user.uid);
-          const snap = await getDoc(userRef);
-          if (!snap.exists()) {
-            // cria doc padrão para novos usuários via Google
-            await setDoc(userRef, {
-              uid: user.uid,
-              email: user.email || "",
-              type: "person",
-              name: user.displayName || "",
-              photoURL: user.photoURL || "",
-              createdAt: serverTimestamp(),
-            });
-          }
-          const type = snap.exists() ? (snap.data() as any).type : "person";
-          // garante displayName atualizado
-          if (user.displayName) {
-            await updateProfile(user, { displayName: user.displayName, photoURL: user.photoURL || undefined });
-          }
-          // redireciona conforme tipo
-          router.replace(type === "company" ? "/dashboard" : "/evento");
-        }
-      } catch (err: any) {
-        const code = err?.code as string | undefined;
-        let message = err?.message ?? "Falha no login com Google";
-        if (code === "auth/unauthorized-domain") {
-          const currentDomain = typeof window !== "undefined" ? window.location.hostname : "desconhecido";
-          message = `Domínio não autorizado. O domínio "${currentDomain}" precisa ser adicionado nas configurações do Firebase. Acesse o Firebase Console → Authentication → Settings → Authorized domains e adicione este domínio.`;
-        }
-        setError(message);
-        setLoading(false);
-      }
-    };
-    handleRedirectResult();
-  }, [router]);
 
   // Estados de evento removidos desta página
 
@@ -1265,14 +1219,7 @@ export default function LoginPage() {
       await setPersistence(auth, browserLocalPersistence);
       const provider = new GoogleAuthProvider();
       
-      // No mobile, usa redirect em vez de popup
-      if (isMobile) {
-        await signInWithRedirect(auth, provider);
-        // O redirect vai redirecionar o usuário, então não precisa continuar
-        return;
-      }
-      
-      // No desktop, usa popup
+      // Popup também no celular: o redirect falha em navegadores que bloqueiam cookies de terceiros
       const cred = await signInWithPopup(auth, provider);
       const user = cred.user;
       const userRef = doc(db, "users", user.uid);
@@ -1309,9 +1256,7 @@ export default function LoginPage() {
       setError(message);
       setLoading(false);
     } finally {
-      if (!isMobile) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   }
 
@@ -1541,7 +1486,6 @@ export default function LoginPage() {
                   </button>
                 </form>
 
-                {googleLoginEnabled && (
                 <div className="text-center mt-3">
                   <div className="text-muted small mb-2">ou</div>
                   <button type="button" className="btn btn-outline-dark w-100 rounded-pill" onClick={handleGoogleLoginClick} disabled={loading} style={{ minHeight: 44 }}>
@@ -1554,7 +1498,6 @@ export default function LoginPage() {
                     Continuar com Google
                   </button>
                 </div>
-                )}
               </div>
             </div>
           </div>
