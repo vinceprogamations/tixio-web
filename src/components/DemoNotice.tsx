@@ -39,10 +39,11 @@ function dismiss() {
 export function DemoNotice() {
   const hidden = useSyncExternalStore(subscribe, isDismissed, () => true);
   const pathname = usePathname();
-  if (hidden) return null;
+  // O checkout já tem o próprio aviso, com o cartão de teste
+  if (hidden || /\/checkout\/?$/.test(pathname)) return null;
 
-  // Em telas de formulário o aviso entra no fim da página, para não cobrir os botões
-  const inFlow = /^\/login|\/checkout|^\/compra-aprovada/.test(pathname);
+  // Flutua só nas vitrines. Nas outras telas entra no fim da página, para não cobrir botões
+  const inFlow = !/^\/(evento\/?)?$/.test(pathname);
 
   return (
     <aside className={`${styles.notice} ${inFlow ? styles.inFlow : ""}`} aria-label="Aviso de demonstração">

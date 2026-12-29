@@ -188,3 +188,14 @@
     display: none;
   }
 }
+
+/* No celular as setas ficam dentro da tela, sem criar rolagem lateral */
+@media (max-width: 768px) {
+  .scrollButton.scrollLeft {
+    left: 0;
+  }
+
+  .scrollButton.scrollRight {
+    right: 0;
+  }
+}

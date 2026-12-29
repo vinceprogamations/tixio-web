@@ -4,7 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 /** O pagamento foi aprovado, mas os ingressos acabaram antes da confirmação. */
 export class SoldOutError extends Error {}
 
-interface Buyer {
+export interface Buyer {
   name?: string;
   email: string;
   cpf?: string;
@@ -23,7 +23,11 @@ export async function issueTicket(paymentIntentId: string, metadata: Record<stri
 
   return adminDb.runTransaction(async (trx) => {
     const existing = await trx.get(ticketRef);
-    if (existing.exists) return existing.data()!.code as string;
+    if (existing.exists) {
+      // O aviso do Stripe não traz o CPF: a confirmação da página completa o ingresso
+      if (buyer.cpf && !existing.data()!.buyerCpf) trx.update(ticketRef, { buyerCpf: buyer.cpf });
+      return existing.data()!.code as string;
+    }
 
     // Pagamentos confirmados antes desta versão usavam IDs aleatórios.
     const legacy = await trx.get(adminDb.collection("tickets").where("paymentIntentId", "==", paymentIntentId).limit(1));

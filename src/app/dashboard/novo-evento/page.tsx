@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { parseEventDate } from "@/utils/dateUtils";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -105,7 +106,7 @@ export default function NovoEventoPage() {
     if (!data) {
       newErrors.data = "Data é obrigatória";
     } else {
-      const eventDate = new Date(data);
+      const eventDate = parseEventDate(data) ?? new Date(NaN);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (eventDate < today) {
@@ -760,7 +761,7 @@ export default function NovoEventoPage() {
                   if (!data) {
                     setFieldErrors(prev => ({ ...prev, data: "Data é obrigatória" }));
                   } else {
-                    const eventDate = new Date(data);
+                    const eventDate = parseEventDate(data) ?? new Date(NaN);
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
                     if (eventDate < today) {

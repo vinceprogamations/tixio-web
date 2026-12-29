@@ -4,10 +4,15 @@ import { getRequestUid } from '@/lib/request-auth';
 import { getStripe } from '@/lib/stripe-server';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
 import { withRateLimit } from '@/utils/rateLimiter';
+import { sanitizeString, validateEmail } from '@/utils/validation';
+
+// O Stripe aceita até 500 caracteres por campo
+const text = (value: unknown) => (typeof value === 'string' ? sanitizeString(value).slice(0, 200) : '');
 
 async function handlePaymentIntent(request: Request) {
   try {
-    const order = await loadOrder(await request.json());
+    const body = await request.json();
+    const order = await loadOrder(body);
     if (order.total < 50) {
       return NextResponse.json({ error: 'Valor mínimo não atingido' }, { status: 400 });
     }
@@ -27,6 +32,10 @@ async function handlePaymentIntent(request: Request) {
         discount: String(order.discount),
         couponId: order.couponId,
         ticketTypeId: order.ticketTypeId ?? '',
+        // Usados pelo aviso do Stripe se a página fechar antes da confirmação
+        buyerEmail: validateEmail(body.buyerEmail).valid ? body.buyerEmail : '',
+        buyerName: text(body.buyerName),
+        promoterLinkCode: text(body.promoterLinkCode),
       },
     });
 

@@ -21,6 +21,7 @@ jest.mock('@/lib/request-auth', () => ({
 import { adminDb } from '@/lib/firebase-admin';
 import { POST as createPayment } from '@/app/api/create-payment-intent/route';
 import { POST as confirmPayment } from '@/app/api/confirm-payment/route';
+import { POST as stripeWebhook } from '@/app/api/stripe-webhook/route';
 import { POST as validateTicket } from '@/app/api/validate-ticket/route';
 import { GET as participants } from '@/app/api/reports/participants/route';
 
@@ -124,4 +125,37 @@ it('não junta compras de convidados só porque o e-mail é igual', async () => 
   await post(confirmPayment, await buy());
   const owners = (await adminDb.collection('tickets').get()).docs.map((doc) => doc.data().userUid);
   expect(new Set(owners).size).toBe(2);
+});
+
+describe('aviso do Stripe', () => {
+  const notify = (id: string, type = 'payment_intent.succeeded') =>
+    post(stripeWebhook, { type, data: { object: { id, status: 'succeeded', metadata: { eventId: 'forjado' } } } });
+  const buyer = { buyerEmail: 'ana@example.com', buyerName: 'Ana' };
+  const tickets = async () => (await adminDb.collection('tickets').get()).docs.map((doc) => doc.data());
+
+  it('emite o ingresso se a página fechar antes da confirmação', async () => {
+    const payment = await buy(buyer);
+    expect((await notify(payment.paymentIntentId)).status).toBe(200);
+    expect(await tickets()).toEqual([expect.objectContaining({ eventId: 'show', buyerEmail: 'ana@example.com', price: 100 })]);
+  });
+
+  it('não duplica com a confirmação da página, que completa o CPF', async () => {
+    const payment = await buy(buyer);
+    await notify(payment.paymentIntentId);
+    const reply = await post(confirmPayment, { ...payment, buyerCpf: '52998224725' });
+    await notify(payment.paymentIntentId);
+    const [ticket, ...others] = await tickets();
+    expect(others).toHaveLength(0);
+    expect(ticket.buyerCpf).toBe('52998224725');
+    expect((await reply.json()).ticketCode).toBe(ticket.code);
+    expect((await adminDb.doc('events/show').get()).data()!.tickets).toBe(4);
+  });
+
+  it('não emite nada para pagamento não aprovado ou outro tipo de aviso', async () => {
+    const payment = await buy(buyer);
+    await notify(payment.paymentIntentId, 'payment_intent.created');
+    intents[payment.paymentIntentId].status = 'requires_payment_method';
+    await notify(payment.paymentIntentId);
+    expect(await tickets()).toHaveLength(0);
+  });
 });

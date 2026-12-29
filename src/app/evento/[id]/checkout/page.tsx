@@ -9,14 +9,12 @@ import { doc, getDoc } from "firebase/firestore";
 import StripePaymentForm from "@/components/StripePaymentForm";
 import { CouponInput } from "@/components/CouponInput";
 import { useToast } from "@/components/Toast";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements } from "@stripe/react-stripe-js";
 import { validateEmail, validateCPF } from "@/utils/validation";
 import type { EventData } from "@/types/event";
 import type { User } from "firebase/auth";
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
+const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 interface FormErrors {
   fullName?: string;
@@ -244,6 +242,17 @@ export default function CheckoutPage() {
     email === emailConfirmation && 
     cpf.trim().replace(/\D/g, '').length === 11;
 
+  // Comprador fictício, para testar a compra sem digitar dados reais
+  const fillDemoBuyer = () => {
+    if (!user) {
+      setEmail("visitante.demo@example.com");
+      setEmailConfirmation("visitante.demo@example.com");
+    }
+    setFullName("Visitante Demonstração");
+    setCpf("529.982.247-25");
+    setErrors({});
+  };
+
   const selectedTicketType = ticketTypes.find(t => t.id === ticketTypeId) || ticketTypes[0];
 
   if (loading) {
@@ -287,6 +296,12 @@ export default function CheckoutPage() {
                     <span className="badge bg-warning text-dark me-2">1</span>
                     Seus Dados
                   </h5>
+                  {isDemo && (
+                    <button type="button" className="btn btn-outline-dark w-100 mb-3" onClick={fillDemoBuyer} disabled={processing}>
+                      <i className="fas fa-wand-magic-sparkles me-2" aria-hidden="true"></i>
+                      Preencher com dados fictícios
+                    </button>
+                  )}
                   
                   <div className="mb-3">
                     <label className="form-label fw-semibold">
@@ -423,7 +438,6 @@ export default function CheckoutPage() {
                   </h5>
                   
                   {publishableKey ? (
-                    <Elements stripe={stripePromise}>
                       <StripePaymentForm
                         eventId={params.id}
                         quantity={quantity}
@@ -440,7 +454,6 @@ export default function CheckoutPage() {
                         onLoading={handlePaymentLoading}
                         disabled={!isFormValid || processing}
                       />
-                    </Elements>
                   ) : (
                     <div className="alert alert-warning">
                       Configuração Stripe ausente. Contate o suporte.

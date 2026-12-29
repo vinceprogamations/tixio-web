@@ -1,6 +1,7 @@
 "use client";
 
 import { authHeader } from "@/lib/auth-header";
+import { TestCardNotice } from '@/components/TestCardNotice';
 import { useState, useEffect } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import {
@@ -13,7 +14,7 @@ import {
 } from '@stripe/react-stripe-js';
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
+const stripePromise = publishableKey ? loadStripe(publishableKey, { locale: 'pt-BR' }) : null;
 
 interface PaidIntent {
   paymentIntentId: string;
@@ -92,6 +93,26 @@ function PaymentForm({
     onLoading(true);
 
     try {
+      // Buscar código do promoter do localStorage (com verificação de expiração)
+      let promoterRef = null;
+      try {
+        if (typeof window !== 'undefined') {
+          const stored = localStorage.getItem("promoterRef");
+          if (stored) {
+            const promoterData = JSON.parse(stored);
+            // Verificar se não expirou
+            if (promoterData.expires && Date.now() < promoterData.expires) {
+              promoterRef = promoterData.code;
+            } else {
+              // Remover se expirado
+              localStorage.removeItem("promoterRef");
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao ler promoterRef:', err);
+      }
+
       // Um pagamento já aprovado e sem ingresso só repete a confirmação, sem cobrar de novo
       let payment = readPaid(eventId);
       if (!payment) {
@@ -106,6 +127,9 @@ function PaymentForm({
             quantity,
             ticketTypeId,
             couponCode: couponCode.trim() || undefined,
+            buyerName: buyerName || undefined,
+            buyerEmail: buyerEmail || undefined,
+            promoterLinkCode: promoterRef || undefined,
           }),
         });
         const data = await response.json();
@@ -130,26 +154,6 @@ function PaymentForm({
       const { clientSecret, paymentIntentId } = payment;
 
       {
-        // Buscar código do promoter do localStorage (com verificação de expiração)
-        let promoterRef = null;
-        try {
-          if (typeof window !== 'undefined') {
-            const stored = localStorage.getItem("promoterRef");
-            if (stored) {
-              const promoterData = JSON.parse(stored);
-              // Verificar se não expirou
-              if (promoterData.expires && Date.now() < promoterData.expires) {
-                promoterRef = promoterData.code;
-              } else {
-                // Remover se expirado
-                localStorage.removeItem("promoterRef");
-              }
-            }
-          }
-        } catch (err) {
-          console.error('Erro ao ler promoterRef:', err);
-        }
-
         // Confirmar no backend com dados do comprador
         const confirmResponse = await fetch('/api/confirm-payment', {
           method: 'POST',
@@ -226,13 +230,14 @@ function PaymentForm({
 
   return (
     <form onSubmit={handleSubmit}>
+      {process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && <TestCardNotice />}
       <div className="mb-3">
         <label className="form-label">Dados do Cartão</label>
         <div className="border rounded p-3" style={{ backgroundColor: '#fff', minHeight: '200px' }}>
           <div className="mb-3">
             <label className="form-label small">Número do Cartão</label>
             <div style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: '#fff' }}>
-              <CardNumberElement options={cardElementOptions} />
+              <CardNumberElement options={{ ...cardElementOptions, disableLink: true }} />
             </div>
           </div>
           <div className="row">
