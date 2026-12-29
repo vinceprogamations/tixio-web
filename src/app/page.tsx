@@ -35,6 +35,7 @@ interface TixioEvent {
   location: string;
   date: string;
   price: number;
+  feePercent?: number;
   tickets: number;
   capacity?: number;
   imageUrl?: string;

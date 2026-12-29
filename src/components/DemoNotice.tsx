@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import styles from "./DemoNotice.module.css";
 
@@ -37,10 +38,14 @@ function dismiss() {
 /** Aviso de ambiente de demonstração. O servidor não o renderiza, para não divergir da hidratação. */
 export function DemoNotice() {
   const hidden = useSyncExternalStore(subscribe, isDismissed, () => true);
+  const pathname = usePathname();
   if (hidden) return null;
 
+  // Em telas de formulário o aviso entra no fim da página, para não cobrir os botões
+  const inFlow = /^\/login|\/checkout|^\/compra-aprovada/.test(pathname);
+
   return (
-    <aside className={styles.notice} aria-label="Aviso de demonstração">
+    <aside className={`${styles.notice} ${inFlow ? styles.inFlow : ""}`} aria-label="Aviso de demonstração">
       <p className={styles.text}>
         <strong>Ambiente de demonstração.</strong> Eventos, pessoas e vendas são fictícios.
         Pagamentos em modo de teste, sem cobrança real.

@@ -75,7 +75,7 @@ export function KeyboardShortcuts({ shortcuts, showHelp = true }: KeyboardShortc
   return (
     <>
       {showHelp && (
-        <div className="position-fixed bottom-0 end-0 p-3" style={{ zIndex: 1050 }}>
+        <div className="position-fixed bottom-0 end-0 p-3 d-none d-lg-block" style={{ zIndex: 1050, marginRight: 64 }}>
           <button
             className="btn btn-outline-secondary btn-sm"
             onClick={() => setShowModal(true)}

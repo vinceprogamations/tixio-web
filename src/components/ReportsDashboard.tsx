@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
-import { collection, query, where, getDocs, getCountFromServer, limit } from "firebase/firestore";
+import { collection, query, where, getDocs, limit } from "firebase/firestore";
 import { AutomationsManager } from "./AutomationsManager";
 
 interface Event {
@@ -56,21 +56,20 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
             where("organizerUid", "==", organizerUid)
           );
           
-          const countSnapshot = await getCountFromServer(ticketsQuery);
-          const totalTickets = countSnapshot.data().count;
-          
           // Buscar TODOS os tickets para calcular receita exata (não estimar)
           // Para grandes volumes, considere usar uma coleção agregada
           const ticketsSnap = await getDocs(ticketsQuery);
           if (cancelled) return;
           
           let totalRevenue = 0;
+          let totalTickets = 0;
           
           ticketsSnap.forEach(doc => {
             const data = doc.data();
             // price já é o total pago (unitPrice * quantity - discount)
             const price = typeof data.price === 'number' ? data.price : parseFloat(data.price || '0');
             totalRevenue += price;
+            totalTickets += Number(data.quantity ?? 1);
           });
           
           const totalEvents = events.length;
@@ -100,14 +99,12 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
             where("eventId", "==", selectedEventId)
           );
           
-          const countSnapshot = await getCountFromServer(ticketsQuery);
-          const totalTickets = countSnapshot.data().count;
-          
           // Buscar TODOS os tickets para calcular receita e check-ins exatos
           const ticketsSnap = await getDocs(ticketsQuery);
           if (cancelled) return;
           
           let totalRevenue = 0;
+          let totalTickets = 0;
           let checkIns = 0;
           
           ticketsSnap.forEach(doc => {
@@ -117,6 +114,7 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
             totalRevenue += price;
             
             const quantity = typeof data.quantity === 'number' ? data.quantity : parseInt(data.quantity || '1', 10);
+            totalTickets += quantity;
             if (data.checkedIn || data.status === 'validado') {
               checkIns += quantity;
             }

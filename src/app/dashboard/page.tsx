@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventDate } from "@/utils/dateUtils";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -972,7 +973,7 @@ export default function DashboardPage() {
               const eventData = eventDoc.data();
               
               if (eventData) {
-                const revenue = ticket.quantity * (eventData.price || 0);
+                const revenue = ticket.price ?? ticket.quantity * (eventData.price || 0);
                 totalSales += revenue;
                 
                 // Calcular comissão
@@ -1458,7 +1459,7 @@ export default function DashboardPage() {
                   <small className="text-muted">Dashboard de Gestão</small>
                 </div>
               </div>
-              <div className="d-flex gap-2">
+              <div className="d-flex flex-wrap gap-2">
                 <button
                   className="btn border-0"
                   onClick={() => router.push("/dashboard/checkin")}
@@ -1648,9 +1649,9 @@ export default function DashboardPage() {
         {/* Lista de eventos da empresa */}
         <div className="card shadow-sm border-0 mt-4" style={{ borderTop: "4px solid #ff7a00" }}>
           <div className="card-body p-4">
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <h5 className="card-title m-0">Meus Eventos</h5>
-              <div className="d-flex gap-2">
+              <div className="d-flex flex-wrap gap-2">
                 <button className="btn btn-outline-danger" onClick={handleBulkDelete} disabled={Object.values(selectedIds).every(v=>!v)}>
                   Excluir selecionados
                 </button>
@@ -1758,7 +1759,7 @@ export default function DashboardPage() {
                           {editing === ev.id ? (
                             <input type="date" className="form-control" defaultValue={ev.date} onBlur={(e) => handleUpdateEvent(ev.id, { date: e.target.value })} />
                           ) : (
-                            ev.date
+                            formatEventDate(ev.date)
                           )}
                         </td>
                         <td style={{ minWidth: 120 }}>
@@ -2000,7 +2001,8 @@ export default function DashboardPage() {
                     padding: "24px",
                     height: "500px"
                   }}>
-                    <RevenueByEventChart 
+                    <RevenueByEventChart
+                      unit="tickets" 
                       labels={lotPerformance.labels} 
                       values={lotPerformance.values} 
                     />

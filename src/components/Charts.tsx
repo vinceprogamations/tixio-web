@@ -47,12 +47,13 @@ export function SalesByDayChart(props: { labels: string[]; values: number[] }) {
 	return <Line options={options} data={data} />;
 }
 
-export function RevenueByEventChart(props: { labels: string[]; values: number[] }) {
+export function RevenueByEventChart(props: { labels: string[]; values: number[]; unit?: "brl" | "tickets" }) {
+  const inTickets = props.unit === "tickets";
   const data = {
     labels: props.labels,
     datasets: [
       {
-        label: "Receita (BRL)",
+        label: inTickets ? "Ingressos vendidos" : "Receita (BRL)",
         data: props.values,
         backgroundColor: "rgba(107, 114, 128, 0.3)"
       }
@@ -68,7 +69,9 @@ export function RevenueByEventChart(props: { labels: string[]; values: number[] 
       y: {
         ticks: {
           callback: (value: any) =>
-            Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+            inTickets
+              ? value
+              : Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
         }
       }
     }

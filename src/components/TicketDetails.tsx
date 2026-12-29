@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventDate } from "@/utils/dateUtils";
 import React, { useState } from "react";
 import QRCode from "qrcode";
 import { TicketPDFGenerator } from "./TicketPDFGenerator";
@@ -146,7 +147,7 @@ export function TicketDetails({ ticket, onClose }: TicketDetailsProps) {
                       <div className="col-sm-4">
                         <strong>Data:</strong><br />
                         <span className="text-muted">
-                          {ticket.event?.date ? new Date(ticket.event.date).toLocaleString("pt-BR") : "—"}
+                          {formatEventDate(ticket.event?.date)}
                         </span>
                       </div>
                       <div className="col-sm-4">

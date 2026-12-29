@@ -22,6 +22,7 @@ export default function Navbar() {
   const [isLoading, setIsLoading] = useState(true);
   const [userType, setUserType] = useState<"person" | "company" | null>(null);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { warning } = useToast();
 
   useEffect(() => {
@@ -48,6 +49,11 @@ export default function Navbar() {
 
     return () => unsubscribe();
   }, []);
+
+  // Fecha o menu do celular ao trocar de página
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   const handleLogout = async () => {
     try {
@@ -87,7 +93,18 @@ export default function Navbar() {
           Tixio
         </Link>
 
-        <div className="navbar-collapse" id="navbarNav">
+        <button
+          type="button"
+          className="navbar-toggler border-0"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-controls="navbarNav"
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+        >
+          <span className="navbar-toggler-icon"></span>
+        </button>
+
+        <div className={`collapse navbar-collapse ${menuOpen ? 'show' : ''}`} id="navbarNav">
           <ul className="navbar-nav me-auto">
             <li className="nav-item">
               <Link 

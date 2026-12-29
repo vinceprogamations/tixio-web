@@ -1,5 +1,6 @@
 "use client";
 
+import { parseEventDate } from "@/utils/dateUtils";
 import React from "react";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
@@ -164,23 +165,19 @@ export function TicketPDFGenerator({ ticket }: TicketPDFGeneratorProps) {
       // Data e Hora (tamanho médio) com símbolo de calendário
       doc.setFontSize(12);
       doc.setFont('helvetica', 'normal');
-      const eventDate = ticket.event?.date ? new Date(ticket.event.date) : null;
+      const eventDate = parseEventDate(ticket.event?.date);
       const dateStr = eventDate ? eventDate.toLocaleDateString("pt-BR", { 
         weekday: 'long', 
         year: 'numeric', 
         month: 'long', 
         day: 'numeric'
       }) : "—";
-      const timeStr = eventDate ? eventDate.toLocaleTimeString("pt-BR", {
-        hour: '2-digit',
-        minute: '2-digit'
-      }) : "—";
       
       // Símbolo de calendário (usando caractere simples)
       doc.setFontSize(10);
       doc.text("◉", leftX, infoY);
       doc.setFontSize(12);
-      doc.text(`${dateStr} às ${timeStr}`, leftX + 5, infoY);
+      doc.text(dateStr, leftX + 5, infoY);
       infoY += 8; // Espaçamento aumentado
 
       // Local (endereço completo) - QUEBRA ANTES DO QR CODE com símbolo

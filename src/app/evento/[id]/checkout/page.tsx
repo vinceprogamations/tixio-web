@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventDate } from "@/utils/dateUtils";
 import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { auth, db } from "@/lib/firebase";
@@ -467,7 +468,7 @@ export default function CheckoutPage() {
                       <i className="fas fa-calendar-alt text-muted mt-1"></i>
                       <div>
                         <strong>{eventData.eventName || eventData.organizerName}</strong>
-                        <div className="text-muted small">{eventData.date}</div>
+                        <div className="text-muted small">{formatEventDate(eventData.date)}</div>
                         <div className="text-muted small">{eventData.location}</div>
                       </div>
                     </div>

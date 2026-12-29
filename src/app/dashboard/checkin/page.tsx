@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventDate } from "@/utils/dateUtils";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { auth, db } from "@/lib/firebase";
@@ -372,7 +373,7 @@ export default function CheckInPage() {
                   >
                     {events.map(event => (
                       <option key={event.id} value={event.id}>
-                        {event.eventName} - {new Date(event.date).toLocaleDateString("pt-BR")}
+                        {event.eventName} - {formatEventDate(event.date)}
                       </option>
                     ))}
                   </select>

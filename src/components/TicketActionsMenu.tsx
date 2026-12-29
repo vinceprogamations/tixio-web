@@ -1,5 +1,6 @@
 "use client";
 
+import { parseEventDate } from "@/utils/dateUtils";
 import { useState, useRef, useEffect } from "react";
 import { TicketDetails } from "./TicketDetails";
 import { AddToCalendar } from "./AddToCalendar";
@@ -106,7 +107,7 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
   // QOL: Adicionar lembrete (notificação)
   const handleSetReminder = () => {
     if (ticket.event?.date && typeof window !== 'undefined' && 'Notification' in window) {
-      const eventDate = new Date(ticket.event.date);
+      const eventDate = (parseEventDate(ticket.event.date) ?? new Date());
       const now = new Date();
       const timeUntilEvent = eventDate.getTime() - now.getTime();
       

@@ -1,5 +1,5 @@
-import { getAuth } from "firebase/auth";
-import { getFirestore, initializeFirestore, type Firestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore, initializeFirestore, type Firestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 
@@ -59,6 +59,12 @@ function createDb(): Firestore {
 }
 export const db = createDb();
 export const storage = getStorage(app);
+
+// Desenvolvimento local com os emuladores do Firebase (npm run emulators)
+if (process.env.NEXT_PUBLIC_USE_EMULATORS === "true" && !auth.emulatorConfig) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8085);
+}
 
 export default app;
 

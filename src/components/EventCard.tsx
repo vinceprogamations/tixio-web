@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventDate } from "@/utils/dateUtils";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -42,28 +43,8 @@ export function EventCard({ event }: EventCardProps) {
     setImageError(true);
   };
 
-  const formatDate = (dateString: string, mobile: boolean) => {
-    try {
-      const date = new Date(dateString);
-      if (mobile) {
-        // Mobile: formato compacto "11 Fev • 20:00"
-        const day = date.getDate().toString().padStart(2, '0');
-        const month = date.toLocaleDateString("pt-BR", { month: "short" });
-        const hours = date.getHours().toString().padStart(2, '0');
-        const minutes = date.getMinutes().toString().padStart(2, '0');
-        return `${day} ${month} • ${hours}:${minutes}`;
-      } else {
-        // Desktop: formato completo
-        return date.toLocaleDateString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric"
-        });
-      }
-    } catch {
-      return dateString;
-    }
-  };
+  const formatDate = (dateString: string, mobile: boolean) =>
+    formatEventDate(dateString, mobile ? { day: "2-digit", month: "short" } : undefined);
   
   // Formatar endereço: simplificado no mobile, completo no desktop
   const formattedLocation = isMobile ? formatLocation(event.location) : event.location;

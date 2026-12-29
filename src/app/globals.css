@@ -621,3 +621,19 @@ html::after {
     min-width: 44px;
   }
 }
+
+/* Selos de status dos ingressos */
+.badge-status-active {
+  background: #198754;
+  color: #fff;
+}
+
+.badge-status-upcoming {
+  background: #ffc107;
+  color: #212529;
+}
+
+.badge-status-ended {
+  background: #6c757d;
+  color: #fff;
+}

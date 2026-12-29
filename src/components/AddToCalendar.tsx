@@ -22,7 +22,7 @@ export function AddToCalendar({
   
   // Formatar data no formato necessário para os calendários
   const formatDateForCalendar = (dateStr: string, timeStr: string = "18:00") => {
-    const date = new Date(dateStr);
+    const date = parseEventDate(dateStr) ?? new Date();
     const [hours, minutes] = timeStr.split(':');
     date.setHours(parseInt(hours), parseInt(minutes), 0);
     return date;
@@ -247,4 +247,5 @@ export function AddToCalendar({
     </div>
   );
 }
+import { parseEventDate } from "@/utils/dateUtils";
 

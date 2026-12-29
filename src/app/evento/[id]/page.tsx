@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEventDate } from "@/utils/dateUtils";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -242,7 +243,7 @@ export default function EventDetailsPage() {
                   </div>
                   <div className="d-flex align-items-center gap-2">
                     <i className="fas fa-calendar"></i>
-                    <span>{eventData?.date}</span>
+                    <span>{formatEventDate(eventData?.date)}</span>
                   </div>
                   <div className="d-flex align-items-center gap-2">
                     <i className="fas fa-ticket-alt"></i>
@@ -345,7 +346,7 @@ export default function EventDetailsPage() {
                         <i className="fas fa-calendar text-primary-brand"></i>
                         <span className="fw-600">Data</span>
                       </div>
-                      <p className="text-muted mb-0">{eventData?.date}</p>
+                      <p className="text-muted mb-0">{formatEventDate(eventData?.date)}</p>
                     </div>
                     <div className="col-md-6">
                       <div className="d-flex align-items-center gap-2 mb-2">
@@ -421,7 +422,6 @@ export default function EventDetailsPage() {
                     </button>
                   </div>
                   <div id="purchaseBoxCollapse" className="collapse show">
-                  <h4 className="section-heading mb-4">Garanta seu Ingresso</h4>
                   
                   {/* Seleção de Tipo de Ingresso */}
                   {ticketTypes.length > 0 && (

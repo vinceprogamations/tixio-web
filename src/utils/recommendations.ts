@@ -10,6 +10,7 @@ interface RecommendationEvent {
   location: string;
   date: string;
   price: number;
+  feePercent?: number;
   tickets?: number;
   active?: boolean;
   imageUrl?: string;
@@ -63,6 +64,7 @@ export async function getRecommendedEvents(
               location: data.location || '',
               date: data.date || '',
               price: typeof data.price === 'number' ? data.price : Number(data.price || 0),
+              feePercent: Number(data.feePercent || 0),
               tickets: typeof data.tickets === 'number' ? data.tickets : Number(data.tickets || 0),
               active: data.active !== false,
               imageUrl: data.imageUrl,
@@ -114,6 +116,7 @@ export async function getRecommendedEvents(
             location: data.location || '',
             date: data.date || '',
             price: typeof data.price === 'number' ? data.price : Number(data.price || 0),
+            feePercent: Number(data.feePercent || 0),
             active: data.active !== false,
             imageUrl: data.imageUrl,
             ageRating: data.ageRating,
@@ -170,6 +173,7 @@ export async function getPopularEvents(maxResults: number = 8): Promise<Recommen
         location: data.location || '',
         date: data.date || '',
         price: typeof data.price === 'number' ? data.price : Number(data.price || 0),
+        feePercent: Number(data.feePercent || 0),
         tickets: typeof data.tickets === 'number' ? data.tickets : Number(data.tickets || 0),
         active: data.active !== false,
         imageUrl: data.imageUrl,

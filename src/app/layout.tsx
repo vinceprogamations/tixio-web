@@ -129,12 +129,12 @@ export default function RootLayout({
             <SkeletonStyles />
             <WebVitals />
             <AdaptiveLayout>
-              {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && <DemoNotice />}
               <div id="root" role="main">
                 <div id="main-content">
                   {children}
                 </div>
               </div>
+              {process.env.NEXT_PUBLIC_DEMO_MODE === "true" && <DemoNotice />}
             </AdaptiveLayout>
             <BackToTop />
             <AccessibilityMenu />

@@ -251,10 +251,10 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
           <div>
             <h5 className="mb-1">
               <i className="fas fa-gift me-2" style={{ color: "#ff7a00" }}></i>
-              Completa o teu perfil e ganha Tixio Points!
+              Complete seu perfil e ganhe Tixio Points!
             </h5>
             <p className="text-muted small mb-0">
-              Junta pontos e troca por descontos. (Progresso: {progress}%)
+              Junte pontos e troque por descontos. (Progresso: {progress}%)
             </p>
           </div>
           {totalPoints > 0 && (
@@ -294,7 +294,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
                 <i className="fas fa-heart me-2" style={{ color: "#ff7a00" }}></i>
-                Quais são os teus gostos?
+                Do que você gosta?
               </strong>
               <span className="badge bg-warning text-dark">
                 <i className="fas fa-coins me-1"></i>
@@ -302,7 +302,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
               </span>
             </div>
             <p className="text-muted small mb-3">
-              +{POINTS_REWARDS.interests} Pontos por nos dizeres o que curtes. Para o teu feed mostrar apenas o que te interessa.
+              +{POINTS_REWARDS.interests} pontos por contar o que você curte. Assim mostramos só o que interessa a você.
             </p>
             <div className="d-flex flex-wrap gap-2">
               {PREDEFINED_CATEGORIES.map((cat) => {
@@ -342,7 +342,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
                 <i className="fas fa-map-marker-alt me-2" style={{ color: "#ff7a00" }}></i>
-                Qual a tua cidade?
+                Qual é a sua cidade?
               </strong>
               <span className="badge bg-warning text-dark">
                 <i className="fas fa-coins me-1"></i>
@@ -350,7 +350,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
               </span>
             </div>
             <p className="text-muted small mb-3">
-              +{POINTS_REWARDS.city} Pontos para sabermos onde te recomendar eventos. Para te notificarmos primeiro sobre eventos perto de ti.
+              +{POINTS_REWARDS.city} pontos para recomendarmos eventos perto de você.
             </p>
             <div className="input-group">
               <input
@@ -386,7 +386,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
                 <i className="fas fa-birthday-cake me-2" style={{ color: "#ff7a00" }}></i>
-                Quando é o teu aniversário?
+                Quando é o seu aniversário?
               </strong>
               <span className="badge bg-warning text-dark">
                 <i className="fas fa-coins me-1"></i>
@@ -394,7 +394,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
               </span>
             </div>
             <p className="text-muted small mb-3">
-              +{POINTS_REWARDS.birthdate} Pontos. Para te enviarmos um desconto especial nesse dia!
+              +{POINTS_REWARDS.birthdate} pontos e um desconto especial no seu dia!
             </p>
             <div className="input-group">
               <input
@@ -425,7 +425,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
                 <i className="fas fa-user me-2" style={{ color: "#ff7a00" }}></i>
-                Como te identificas?
+                Como você se identifica?
               </strong>
               <span className="badge bg-warning text-dark">
                 <i className="fas fa-coins me-1"></i>
@@ -433,7 +433,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
               </span>
             </div>
             <p className="text-muted small mb-3">
-              +{POINTS_REWARDS.gender} Pontos (Estes dados são anónimos e ajudam-nos a entender o público).
+              +{POINTS_REWARDS.gender} pontos. Ajuda a entender o público dos eventos.
             </p>
             <select
               className="form-select"

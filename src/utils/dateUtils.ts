@@ -39,3 +39,10 @@ export function isEventUpcoming(dateString?: string | null): boolean {
   return eventDate >= today;
 }
 
+/** Formata a data do evento (AAAA-MM-DD) em pt-BR sem trocar o dia por causa do fuso. */
+export function formatEventDate(
+  dateString?: string | null,
+  options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" }
+): string {
+  return parseEventDate(dateString)?.toLocaleDateString("pt-BR", options) ?? "—";
+}

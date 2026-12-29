@@ -18,9 +18,9 @@ interface EventStructuredDataProps {
 
 export function EventStructuredData({ event }: EventStructuredDataProps) {
   const structuredData = useMemo(() => {
-    const eventDate = new Date(event.date);
-    const startDate = eventDate.toISOString();
-    const endDate = new Date(eventDate.getTime() + 2 * 60 * 60 * 1000).toISOString(); // +2h default
+    // Os eventos têm só o dia, sem horário: o schema.org aceita a data pura
+    const startDate = event.date;
+    const endDate = event.date;
 
     return {
       "@context": "https://schema.org",

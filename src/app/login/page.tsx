@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, setPersistence, browserLocalPersistence, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, setPersistence, browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { getClientDeviceType } from "@/utils/device-detection-client";
+import { AuthField } from "./AuthField";
+import styles from "./login.module.css";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,32 +24,9 @@ export default function LoginPage() {
   const [currentUid, setCurrentUid] = useState<string | null>(null);
   const [isCompany, setIsCompany] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isDesktop, setIsDesktop] = useState<boolean>(false);
+  const [remember, setRemember] = useState(true);
   const [showGoogleConfirmModal, setShowGoogleConfirmModal] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    const mql = window.matchMedia("(min-width: 992px)");
-    const update = () => setIsDesktop(mql.matches);
-    update();
-    try {
-      mql.addEventListener("change", update);
-    } catch {
-      // Safari fallback
-      mql.addListener(update);
-    }
-    return () => {
-      try {
-        mql.removeEventListener("change", update);
-      } catch {
-        mql.removeListener(update);
-      }
-    };
-  }, []);
 
   // Detectar se é mobile
   useEffect(() => {
@@ -1112,7 +1091,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       if (mode === "login") {
-        await setPersistence(auth, browserLocalPersistence);
+        await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
         const cred = await signInWithEmailAndPassword(auth, email, password);
         console.log("login success", cred.user.uid);
         try {
@@ -1264,266 +1243,140 @@ export default function LoginPage() {
     setShowGoogleConfirmModal(true);
   }
 
+  const isLogin = mode === "login";
+
+  const changeMode = (next: "login" | "register") => {
+    setMode(next);
+    setError(null);
+    setInfo(null);
+  };
+
   return (
-    <div className="min-vh-100 d-flex align-items-center justify-content-center position-relative" style={{ background: "#fff7ef" }}>
-      {/* Backdrop com fade para foco visual */}
-      <div aria-hidden className="position-fixed top-0 start-0 w-100 h-100" style={{
-        background: [
-          // Base quente vertical para cobrir áreas claras
-          "linear-gradient(180deg, rgba(255,160,60,0.18), rgba(255,140,30,0.12) 45%, rgba(255,130,20,0.08) 70%, rgba(255,130,20,0.02) 100%)",
-          // Realce forte à esquerda (onde o usuário percebeu branco)
-          "radial-gradient(110rem 80rem at 15% 50%, rgba(255,130,20,0.32), transparent 65%)",
-          // Realce na base
-          "radial-gradient(110rem 80rem at 50% 110%, rgba(255,120,0,0.28), transparent 60%)",
-          // Suaves nos cantos superiores
-          "radial-gradient(70rem 50rem at 0% 0%, rgba(255,180,120,0.16), transparent 60%)",
-          "radial-gradient(70rem 50rem at 100% 0%, rgba(255,170,110,0.12), transparent 60%)",
-        ].join(", "),
-        pointerEvents: "none",
-        zIndex: 0
-      }} />
+    <div className={styles.page}>
+      <span className={`${styles.shape} ${styles.shapeTop}`} aria-hidden="true" />
+      <span className={`${styles.shape} ${styles.shapeRight}`} aria-hidden="true" />
+      <span className={`${styles.shape} ${styles.shapeBottom}`} aria-hidden="true" />
 
-      <div className="container position-relative" style={{ maxWidth: 960, zIndex: 1 }}>
-        <div className="row g-4 align-items-stretch">
-          <div className="col-12 col-lg-6 order-2 order-lg-1">
-            <div className="card h-100 shadow-sm border-0" style={{ borderTop: "4px solid #ff7a00", borderRadius: 20 }}>
-              <div className="card-body p-4">
-                {/* Barra superior com voltar no registro e toggle de modo */}
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="card-title m-0">{mode === "login" ? "Entrar" : "Registrar"}</h5>
-                  <div className="d-inline-flex bg-light rounded-pill p-1" role="tablist" aria-label="Alternar modo">
-                    <button
-                      type="button"
-                      className={`btn btn-sm rounded-pill ${mode === "login" ? "btn-warning" : "btn-light"}`}
-                      style={{ minWidth: 96 }}
-                      aria-pressed={mode === "login"}
-                      onClick={() => setMode("login")}
-                    >
-                      Login
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm rounded-pill ${mode === "register" ? "btn-warning" : "btn-light"}`}
-                      style={{ minWidth: 96 }}
-                      aria-pressed={mode === "register"}
-                      onClick={() => setMode("register")}
-                    >
-                      Registrar
-                    </button>
-                  </div>
-                </div>
+      <section className={styles.card} aria-labelledby="auth-title">
+        <header className={styles.brand}>
+          <div className={styles.logo} aria-hidden="true">
+            <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+              <defs>
+                <linearGradient id="ticketFront" x1="8" y1="16" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#ff9a3d" />
+                  <stop offset="1" stopColor="#e85d00" />
+                </linearGradient>
+                <linearGradient id="ticketBack" x1="10" y1="8" x2="50" y2="40" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#ffd75e" />
+                  <stop offset="1" stopColor="#ffb300" />
+                </linearGradient>
+              </defs>
+              <path transform="rotate(-24 30 30)" fill="url(#ticketBack)" d="M10 14h40a4 4 0 0 1 4 4v6a5 5 0 0 0 0 10v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6a5 5 0 0 0 0-10v-6a4 4 0 0 1 4-4z" />
+              <path transform="rotate(-8 30 32)" fill="url(#ticketFront)" d="M10 18h40a4 4 0 0 1 4 4v6a5 5 0 0 0 0 10v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6a5 5 0 0 0 0-10v-6a4 4 0 0 1 4-4z" />
+              <path transform="rotate(-8 30 32)" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="0.1 5.4" d="M40 23v21" />
+              <path transform="rotate(-8 30 32)" stroke="#fff" strokeWidth="4" strokeLinecap="round" d="M16 27h14M23 27v13" />
+            </svg>
+          </div>
+          <h1 id="auth-title" className={styles.title}>{isLogin ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
+          <p className={styles.subtitle}>
+            {isLogin ? "Entre para ver seus ingressos e eventos" : "Compre ingressos ou venda os seus"}
+          </p>
+        </header>
 
-                {mode === "register" && (
-                  <div className="mb-2">
-                    <button
-                      type="button"
-                      className="btn btn-link px-0"
-                      onClick={() => setMode("login")}
-                      aria-label="Voltar para login"
-                    >
-                      ← Voltar para login
-                    </button>
-                  </div>
-                )}
+        <div className={styles.switch} role="group" aria-label="Entrar ou criar conta">
+          <button type="button" className={styles.option} aria-pressed={isLogin} onClick={() => changeMode("login")}>
+            Entrar
+          </button>
+          <button type="button" className={styles.option} aria-pressed={!isLogin} onClick={() => changeMode("register")}>
+            Criar conta
+          </button>
+        </div>
 
-                {mode === "register" && (
-                  <div className="mb-4">
-                    <label className="form-label fw-semibold mb-3" style={{ fontSize: "1rem" }}>
-                      Eu sou:
-                    </label>
-                    <div className="d-flex gap-2" role="tablist" aria-label="Tipo de cadastro">
-                      <button
-                        type="button"
-                        className={`btn flex-fill ${userType === "person" ? "btn-warning" : "btn-outline-secondary"}`}
-                        style={{ 
-                          minHeight: "50px",
-                          fontWeight: userType === "person" ? 600 : 400,
-                          borderRadius: "12px",
-                          transition: "all 0.2s ease"
-                        }}
-                        aria-pressed={userType === "person"}
-                        onClick={() => setUserType("person")}
-                      >
-                        <i className="fas fa-user me-2"></i>
-                        Sou Cliente
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn flex-fill ${userType === "company" ? "btn-warning" : "btn-outline-secondary"}`}
-                        style={{ 
-                          minHeight: "50px",
-                          fontWeight: userType === "company" ? 600 : 400,
-                          borderRadius: "12px",
-                          transition: "all 0.2s ease"
-                        }}
-                        aria-pressed={userType === "company"}
-                        onClick={() => setUserType("company")}
-                      >
-                        <i className="fas fa-building me-2"></i>
-                        Sou Organizador
-                      </button>
-                    </div>
-                  </div>
-                )}
+        {error && <div className={`${styles.message} ${styles.error}`} role="alert">{error}</div>}
+        {info && <div className={`${styles.message} ${styles.info}`} role="status">{info}</div>}
 
-                {error && (
-                  <div className="alert alert-danger py-2" role="alert">
-                    {error}
-                  </div>
-                )}
-                {info && (
-                  <div className="alert alert-info py-2" role="alert">
-                    {info}
-                  </div>
-                )}
+        <form onSubmit={handleSubmit} noValidate>
+          {!isLogin && (
+            <div className={styles.switch} role="group" aria-label="Tipo de conta">
+              <button type="button" className={styles.option} aria-pressed={userType === "person"} onClick={() => setUserType("person")}>
+                <i className="fas fa-user" aria-hidden="true"></i>Cliente
+              </button>
+              <button type="button" className={styles.option} aria-pressed={userType === "company"} onClick={() => setUserType("company")}>
+                <i className="fas fa-building" aria-hidden="true"></i>Organizador
+              </button>
+            </div>
+          )}
 
-                <form className="mt-3" onSubmit={handleSubmit} noValidate>
-                  {mode === "register" && userType === "company" && (
-                    <div className="mb-3">
-                      <label className="form-label">Nome da empresa</label>
-                      <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} type="text" className="form-control" placeholder="Ex: ACME Ltda" autoComplete="organization" inputMode="text" aria-label="Nome da empresa" autoFocus />
-                    </div>
-                  )}
+          {!isLogin && userType === "company" && (
+            <AuthField label="Nome da empresa" icon="fa-building" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: ACME Ltda" autoComplete="organization" required />
+          )}
 
-                  {mode === "register" && userType === "person" && (
-                    <>
-                      <div className="mb-3">
-                        <label className="form-label">Nome completo</label>
-                        <input value={name} onChange={(e) => setName(e.target.value)} type="text" className="form-control" placeholder="Seu nome" autoComplete="name" inputMode="text" aria-label="Nome completo" autoFocus required />
-                      </div>
-                      <div className="mb-3">
-                        <label className="form-label">
-                          Data de Nascimento <span className="text-danger">*</span>
-                        </label>
-                        <input 
-                          value={birthDate} 
-                          onChange={(e) => setBirthDate(e.target.value)} 
-                          type="date" 
-                          className="form-control" 
-                          aria-label="Data de nascimento"
-                          aria-required="true"
-                          required
-                          min="1900-01-01" // Permite datas antigas (ex: 1960)
-                          max={new Date().toISOString().split('T')[0]} // Não pode ser data futura
-                          style={{
-                            fontSize: '1rem',
-                            padding: '0.75rem'
-                          }}
-                        />
-                        <div className="form-text">
-                          Necessário para verificar a classificação indicativa dos eventos.
-                        </div>
-                      </div>
-                    </>
-                  )}
+          {!isLogin && userType === "person" && (
+            <>
+              <AuthField label="Nome completo" icon="fa-user" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" autoComplete="name" required />
+              <AuthField
+                label="Data de nascimento"
+                icon="fa-calendar"
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                min="1900-01-01"
+                max={new Date().toISOString().split("T")[0]}
+                autoComplete="bday"
+                hint="Usada para verificar a classificação indicativa dos eventos."
+                required
+              />
+            </>
+          )}
 
-                  <div className="mb-3">
-                    <label className="form-label">Email</label>
-                    <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className="form-control" placeholder="voce@exemplo.com" autoComplete="email" inputMode="email" aria-label="Email" aria-invalid={!!error} autoFocus={mode === "login"} />
-                    <div className="form-text">Usaremos seu email apenas para autenticação e comunicação sobre sua conta.</div>
-                  </div>
-                  <div className="mb-3">
-                    <label className="form-label">Senha</label>
-                    <div className="input-group">
-                      <input
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        type={showPassword ? "text" : "password"}
-                        className="form-control"
-                        placeholder="••••••••"
-                        autoComplete={mode === "login" ? "current-password" : "new-password"}
-                        aria-label="Senha"
-                        minLength={mode === "register" ? 6 : undefined}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary"
-                        onClick={() => setShowPassword((v) => !v)}
-                        aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                        title={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                      >
-                        <i className={`fas fa-eye${showPassword ? "-slash" : ""}`}></i>
-                      </button>
-                    </div>
-                    {mode === "login" && (
-                      <div className="form-text">
-                        <button type="button" className="btn btn-link p-0" onClick={handleForgotPassword} disabled={loading}>Esqueci minha senha</button>
-                      </div>
-                    )}
-                  </div>
+          <AuthField label="E-mail" icon="fa-envelope" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" autoComplete="email" inputMode="email" aria-invalid={!!error} required />
 
-                  {mode === "register" && (
-                    <div className="mb-3">
-                      <label className="form-label">Confirmar senha</label>
-                      <div className="input-group">
-                        <input
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          type={showConfirmPassword ? "text" : "password"}
-                          className="form-control"
-                          placeholder="••••••••"
-                          autoComplete="new-password"
-                          aria-label="Confirmar senha"
-                          minLength={6}
-                          required
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-outline-secondary"
-                          onClick={() => setShowConfirmPassword((v) => !v)}
-                          aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
-                          title={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
-                        >
-                          <i className={`fas fa-eye${showConfirmPassword ? "-slash" : ""}`}></i>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+          <AuthField
+            label="Senha"
+            icon="fa-lock"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={isLogin ? "Sua senha" : "Mínimo de 6 caracteres"}
+            autoComplete={isLogin ? "current-password" : "new-password"}
+            minLength={isLogin ? undefined : 6}
+            required
+          />
 
-                  <button type="submit" className="btn btn-warning w-100 rounded-pill" disabled={loading} style={{ minHeight: 44, fontWeight: 600 }} aria-busy={loading}>
-                    {loading ? "Carregando..." : mode === "login" ? "Entrar" : "Criar conta"}
-                  </button>
-                </form>
+          {!isLogin && (
+            <AuthField label="Confirmar senha" icon="fa-lock" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repita a senha" autoComplete="new-password" minLength={6} required />
+          )}
 
-                <div className="text-center mt-3">
-                  <div className="text-muted small mb-2">ou</div>
-                  <button type="button" className="btn btn-outline-dark w-100 rounded-pill" onClick={handleGoogleLoginClick} disabled={loading} style={{ minHeight: 44 }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" className="me-2" style={{ verticalAlign: "middle" }}>
+          {isLogin && (
+            <div className={styles.row}>
+              <label className={styles.remember}>
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                Lembrar de mim
+              </label>
+              <button type="button" className={styles.link} onClick={handleForgotPassword} disabled={loading}>
+                Esqueci minha senha
+              </button>
+            </div>
+          )}
+
+          <button type="submit" className={styles.submit} disabled={loading} aria-busy={loading}>
+            {loading ? "Carregando..." : isLogin ? "Entrar" : "Criar conta"}
+            <span className={styles.submitIcon} aria-hidden="true"><i className="fas fa-arrow-right"></i></span>
+          </button>
+        </form>
+
+        <div className={styles.divider}>ou</div>
+
+        <button type="button" className={styles.google} onClick={handleGoogleLoginClick} disabled={loading}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                     </svg>
-                    Continuar com Google
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="col-12 col-lg-6 order-1 order-lg-2">
-            <div className="h-100 p-4 rounded-4" style={{ background: "linear-gradient(135deg, rgba(255,154,61,0.95), rgba(255,122,0,0.95))", color: "#111", backdropFilter: "saturate(140%) blur(6px)", position: isDesktop ? "sticky" as const : "static", top: isDesktop ? 100 : undefined, maxHeight: isDesktop ? "calc(100vh - 120px)" : undefined, overflow: isDesktop ? "auto" : "visible" }}>
-              <h3 className="fw-bold mb-3" style={{ fontSize: "clamp(1.25rem, 4vw, 1.5rem)" }}>Bem-vindo à Tixio</h3>
-              <p className="mb-4" style={{ fontSize: "clamp(0.875rem, 3vw, 1rem)" }}>Gerencie ingressos e eventos com praticidade.</p>
-              
-              {/* Versão simplificada - apenas informações essenciais */}
-              <div className="d-flex flex-column gap-2" style={{ fontSize: "clamp(0.875rem, 3vw, 0.9375rem)" }}>
-                <div className="d-flex align-items-center gap-2">
-                  <span>🏷️</span>
-                  <span>Para pessoas e empresas</span>
-                </div>
-                <div className="d-flex align-items-center gap-2">
-                  <span>⚡</span>
-                  <span>Rápido e intuitivo</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Seção de eventos removida desta página */}
-      </div>
+          Continuar com Google
+        </button>
+      </section>
 
       {/* Modal de confirmação do Google Login */}
       {showGoogleConfirmModal && (

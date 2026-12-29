@@ -158,7 +158,7 @@ export function NPSDashboard({ organizerUid }: { organizerUid: string }) {
             {npsLabel}
           </div>
           <div className="small text-muted">
-            {stats.total} avaliação{stats.total !== 1 ? 'ões' : ''} recebida{stats.total !== 1 ? 's' : ''}
+            {stats.total} {stats.total !== 1 ? 'avaliações recebidas' : 'avaliação recebida'}
           </div>
         </div>
 

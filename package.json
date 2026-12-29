@@ -10,7 +10,8 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-tixio \"jest --forceExit --config jest.emulator.config.js\""
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-tixio \"jest --forceExit --config jest.emulator.config.js\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-tixio"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^5.0.0",

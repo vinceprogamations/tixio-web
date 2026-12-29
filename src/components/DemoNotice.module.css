@@ -57,6 +57,14 @@
   }
 }
 
+@media (max-width: 991px) {
+  .inFlow {
+    position: static;
+    max-width: none;
+    margin: 16px 20px;
+  }
+}
+
 @media print {
   .notice {
     display: none;

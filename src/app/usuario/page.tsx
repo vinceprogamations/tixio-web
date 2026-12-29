@@ -1,5 +1,6 @@
 "use client";
 
+import { parseEventDate, isEventUpcoming, formatEventDate } from "@/utils/dateUtils";
 import { PushNotifications } from "@/components/PushNotifications";
 
 import { useEffect, useMemo, useState, useRef, Suspense } from "react";
@@ -24,6 +25,7 @@ import { EventData } from "@/types/event";
 import { Timestamp } from "firebase/firestore";
 
 interface TicketRow {
+  price?: number;
   id: string;
   eventId: string;
   quantity: number;
@@ -253,7 +255,7 @@ function UserDashboardContent() {
 
     return rows.map((r) => {
       const rawDate = r.event?.date as string | undefined;
-      const eventDate = rawDate ? new Date(rawDate) : null;
+      const eventDate = parseEventDate(rawDate);
       const activeFlag = r.event?.active !== false; // default true se não especificado
 
       let status: "past" | "soon" | "active" = "active";
@@ -263,7 +265,7 @@ function UserDashboardContent() {
         // sem data, manter como ativo por padrão
         status = activeFlag ? "active" : "past";
         tooltip = activeFlag ? "Evento ativo" : "Evento indisponível";
-      } else if (eventDate.getTime() < now.getTime()) {
+      } else if (!isEventUpcoming(rawDate)) {
         status = "past";
         tooltip = "Este evento já acabou";
       } else if (eventDate.getTime() - now.getTime() <= soonThresholdMs) {
@@ -332,10 +334,10 @@ function UserDashboardContent() {
   const kpis = useMemo(() => {
     const activeTickets = currentRows.length;
     const totalTickets = enriched.length;
-    const upcomingEvents = currentRows.filter((r: any) => r.__status === "soon").length;
+    const upcomingEvents = new Set(currentRows.filter((r: any) => r.__eventDate).map((r) => r.eventId)).size;
     const totalSpent = enriched.reduce((sum, r) => {
-      const price = r.event?.price || 0;
-      return sum + (price * r.quantity);
+      // price do ingresso é o total pago; o preço do evento só serve para ingressos antigos
+      return sum + (r.price ?? (r.event?.price || 0) * r.quantity);
     }, 0);
 
     return {
@@ -660,11 +662,7 @@ function UserDashboardContent() {
                           <TruncatedTableCell text={r.event?.location || "—"} maxLength={25} />
                         </td>
                         <td style={{ padding: "1rem 1.5rem" }}>
-                          {r.event?.date ? new Date(r.event.date).toLocaleDateString("pt-BR", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric"
-                          }) : "—"}
+                          {formatEventDate(r.event?.date)}
                         </td>
                         <td style={{ padding: "1rem 1.5rem" }}>
                           <span className="fw-600">{r.quantity}</span>

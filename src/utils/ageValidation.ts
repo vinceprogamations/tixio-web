@@ -2,6 +2,7 @@
  * Utilitários para validação de idade e classificação indicativa
  */
 
+import { parseEventDate } from "@/utils/dateUtils";
 import { AgeRating } from "@/components/AgeRatingBadge";
 
 export interface AgeValidationResult {
@@ -15,7 +16,7 @@ export interface AgeValidationResult {
  * Calcula a idade do usuário baseado na data de nascimento
  */
 export function calculateAge(birthDate: Date | string): number {
-  const birth = typeof birthDate === 'string' ? new Date(birthDate) : birthDate;
+  const birth = typeof birthDate === 'string' ? (parseEventDate(birthDate) ?? new Date(birthDate)) : birthDate;
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
   const monthDiff = today.getMonth() - birth.getMonth();
