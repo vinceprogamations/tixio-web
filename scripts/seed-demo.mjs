@@ -127,11 +127,11 @@ const add = (collection, id, data) => {
 
 const organizers = [
   { uid: ORGANIZER.uid, email: ORGANIZER.email, name: "Benedet Eventos Ltda.", description: "Festivais, shows e encontros de tecnologia, gastronomia e negócios. Perfil de demonstração." },
-  { uid: "demo-organizador-2", email: "meteoro@example.com", name: "Meteoro Studio", description: "Shows e cultura geek no sul de Santa Catarina. Perfil de demonstração." },
-  { uid: "demo-organizador-3", email: "magnus@example.com", name: "Magnus Eventos", description: "Festivais, congressos e grandes shows. Perfil de demonstração." },
-  { uid: "demo-organizador-4", email: "bell@example.com", name: "Bell Studios", description: "Encontros de tecnologia e negócios. Perfil de demonstração." },
-  { uid: "demo-organizador-5", email: "davincci@example.com", name: "DaVincci Pictures", description: "Feiras de arte, oficinas e cinema. Perfil de demonstração." },
-  { uid: "demo-organizador-6", email: "saoroque@example.com", name: "São Roque Eventos", description: "Feiras e simpósios do agronegócio. Perfil de demonstração." },
+  { uid: "demo-organizador-2", email: "palcosul@example.com", name: "Palco Demo Sul", description: "Shows e cultura geek no sul de Santa Catarina. Perfil de demonstração." },
+  { uid: "demo-organizador-3", email: "festivais@example.com", name: "Festivais Exemplo", description: "Festivais, congressos e grandes shows. Perfil de demonstração." },
+  { uid: "demo-organizador-4", email: "encontrostech@example.com", name: "Encontros Tech Demo", description: "Encontros de tecnologia e negócios. Perfil de demonstração." },
+  { uid: "demo-organizador-5", email: "atelie@example.com", name: "Ateliê Amostra", description: "Feiras de arte, oficinas e cinema. Perfil de demonstração." },
+  { uid: "demo-organizador-6", email: "campomodelo@example.com", name: "Campo Modelo Feiras", description: "Feiras e simpósios do agronegócio. Perfil de demonstração." },
 ];
 organizers.forEach((o, i) => add("users", o.uid, {
   uid: o.uid,
@@ -190,9 +190,7 @@ const customers = people.map(([name, city, gender, birth], i) => {
     name,
     city,
     gender,
-    // O cadastro grava birthDate; o cartão de perfil e o dashboard leem birthdate.
     birthDate: birth,
-    birthdate: birth,
     interests,
     status: "member",
     tixioPoints: i === 0 ? 180 : 60 + int(0, 8) * 10,
@@ -237,8 +235,8 @@ const eventPlans = [
 // [organizador, código, tipo, valor]
 const coupons = [
   [0, "INFLUENCER10", "percent", 10],
-  [1, "METEORO15", "percent", 15],
-  [2, "MAGNUS20", "fixed", 20],
+  [1, "PALCO15", "percent", 15],
+  [2, "FESTIVAL20", "fixed", 20],
   [3, "BELL50", "fixed", 50],
   [4, "ARTE5", "fixed", 5],
   [5, "CAMPO10", "percent", 10],

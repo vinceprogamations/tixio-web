@@ -7,6 +7,9 @@ import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { getClientDeviceType } from "@/utils/device-detection-client";
 
+// O provedor Google precisa estar ativo no Firebase para o botão aparecer
+const googleLoginEnabled = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "true";
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -1538,6 +1541,7 @@ export default function LoginPage() {
                   </button>
                 </form>
 
+                {googleLoginEnabled && (
                 <div className="text-center mt-3">
                   <div className="text-muted small mb-2">ou</div>
                   <button type="button" className="btn btn-outline-dark w-100 rounded-pill" onClick={handleGoogleLoginClick} disabled={loading} style={{ minHeight: 44 }}>
@@ -1550,6 +1554,7 @@ export default function LoginPage() {
                     Continuar com Google
                   </button>
                 </div>
+                )}
               </div>
             </div>
           </div>
