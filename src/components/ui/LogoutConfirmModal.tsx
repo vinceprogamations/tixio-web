@@ -70,7 +70,7 @@ export function LogoutConfirmModal({ isOpen, onClose }: LogoutConfirmModalProps)
       >
         <div className="modal-content" style={{ borderRadius: "16px", border: "none", boxShadow: "0 8px 24px rgba(0,0,0,0.2)" }}>
           <div className="modal-header border-0 pb-0" style={{ padding: "24px 24px 16px" }}>
-            <h5 className="modal-title fw-bold" id="logoutModalLabel" style={{ fontSize: "1.25rem", color: "#1d1d1f" }}>
+            <h5 className="modal-title fw-bold" id="logoutModalLabel" style={{ fontSize: "1.25rem", color: "var(--text-primary)" }}>
               Sair da Conta
             </h5>
             <button
@@ -82,7 +82,7 @@ export function LogoutConfirmModal({ isOpen, onClose }: LogoutConfirmModalProps)
             />
           </div>
           <div className="modal-body pt-0" style={{ padding: "0 24px 24px" }}>
-            <p className="mb-0" style={{ color: "#6b7280", fontSize: "1rem", lineHeight: "1.5" }}>
+            <p className="mb-0" style={{ color: "var(--text-secondary)", fontSize: "1rem", lineHeight: "1.5" }}>
               Você realmente deseja sair da sua conta?
             </p>
           </div>
@@ -93,9 +93,6 @@ export function LogoutConfirmModal({ isOpen, onClose }: LogoutConfirmModalProps)
               onClick={onClose}
               disabled={loggingOut}
               style={{
-                minHeight: "44px",
-                borderRadius: "12px",
-                fontWeight: "600",
                 flex: 1,
               }}
             >
@@ -107,11 +104,7 @@ export function LogoutConfirmModal({ isOpen, onClose }: LogoutConfirmModalProps)
               onClick={handleLogout}
               disabled={loggingOut}
               style={{
-                minHeight: "44px",
-                borderRadius: "12px",
-                fontWeight: "600",
                 flex: 1,
-                background: loggingOut ? "#dc3545" : "#dc3545",
               }}
             >
               {loggingOut ? (

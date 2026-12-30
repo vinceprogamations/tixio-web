@@ -1,0 +1,65 @@
+/* Movimento do Tixio. Molas no estilo iOS: passam um pouco do ponto e assentam. */
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.057, 0.199, 0.385, 0.581, 0.763, 0.915, 1.031, 1.108, 1.15, 1.163, 1.154, 1.132, 1.102, 1.07, 1.04, 1.015, 0.996, 0.983, 0.976, 0.973, 0.975, 0.978, 0.983, 0.988, 0.993, 0.997, 1.001, 1.003, 1.004, 1.004, 1.004, 1.004, 1.003, 1.002, 1.001, 1);
+    --spring-soft: linear(0, 0.04, 0.138, 0.266, 0.403, 0.536, 0.657, 0.76, 0.844, 0.911, 0.96, 0.995, 1.017, 1.031, 1.037, 1.038, 1.036, 1.032, 1.027, 1.022, 1.017, 1.012, 1.009, 1.005, 1.003, 1.001, 1, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 1);
+  }
+}
+
+@keyframes tx-rise { from { translate: 0 28px; } }
+@keyframes tx-fade { from { opacity: 0; } }
+@keyframes tx-zoom { from { scale: 1; } to { scale: 1.08; } }
+@keyframes tx-grow { from { scale: 0.92; } }
+@keyframes tx-pop { 40% { scale: 1.06; } }
+
+/* Trocas de cor valem para todos; só o deslocamento depende da preferência */
+.btn, .chip { transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, box-shadow 250ms ease-out; }
+
+@media (hover: hover) {
+  :is(.btn-brand, .btn-primary, .btn-warning, .btn-info, .btn-success):hover:not(:disabled) { box-shadow: 0 6px 20px rgba(255, 122, 0, 0.42); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .chip {
+    transition: translate 550ms var(--spring), scale 450ms var(--spring), background-color 150ms ease-out,
+      border-color 150ms ease-out, color 150ms ease-out, box-shadow 250ms ease-out;
+  }
+  .tx-arrow { transition: translate 550ms var(--spring); }
+
+  /* Brilho que atravessa o botão laranja */
+  :is(.btn-brand, .btn-primary, .btn-warning, .btn-info, .btn-success)::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.4) 50%, transparent 80%);
+    translate: -101% 0;
+    pointer-events: none;
+    content: "";
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled), .chip:hover { translate: 0 -2px; }
+    .btn:hover .tx-arrow { translate: 5px 0; }
+    :is(.btn-brand, .btn-primary, .btn-warning, .btn-info, .btn-success):hover:not(:disabled)::after { translate: 101% 0; transition: translate 650ms ease-out; }
+    .tx-logo:hover .tx-logo-mark { rotate: -8deg; scale: 1.1; }
+  }
+
+  .btn:active:not(:disabled), .chip:active { translate: 0 0; scale: 0.94; transition-duration: 120ms; }
+  .chip.active { animation: tx-pop 350ms ease-out; }
+
+  /* Coração do favorito */
+  .btn[aria-pressed] svg { transition: scale 500ms var(--spring); }
+  .btn[aria-pressed]:active svg { scale: 0.65; transition-duration: 100ms; }
+
+  .tx-navbar .nav-link { transition: background-color 150ms ease-out, scale 450ms var(--spring); }
+  .tx-navbar .nav-link:active { scale: 0.94; }
+  .tx-logo-mark { transition: rotate 700ms var(--spring), scale 700ms var(--spring); }
+
+  /* Janelas e menus crescem a partir de onde abriram */
+  dialog[open] { animation: tx-grow 450ms var(--spring-soft), tx-fade 150ms ease-out; }
+  .dropdown-menu.show { transform-origin: top right; animation: tx-grow 400ms var(--spring-soft), tx-fade 120ms ease-out; }
+}

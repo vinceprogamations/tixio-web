@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 
 export default function MapaSitePage() {
@@ -16,22 +17,22 @@ export default function MapaSitePage() {
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/" className="text-decoration-none text-muted">
-                      <i className="fas fa-home me-2" style={{ color: "var(--primary-orange)" }}></i>Início
+                      <Icon name="house" className="me-2" />Início
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/evento" className="text-decoration-none text-muted">
-                      <i className="fas fa-calendar me-2" style={{ color: "var(--primary-orange)" }}></i>Eventos
+                      <Icon name="calendar-days" className="me-2" />Eventos
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/login" className="text-decoration-none text-muted">
-                      <i className="fas fa-sign-in-alt me-2" style={{ color: "var(--primary-orange)" }}></i>Entrar
+                      <Icon name="log-in" className="me-2" />Entrar
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/dashboard" className="text-decoration-none text-muted">
-                      <i className="fas fa-chart-line me-2" style={{ color: "var(--primary-orange)" }}></i>Dashboard
+                      <Icon name="trending-up" className="me-2" />Dashboard
                     </Link>
                   </li>
                 </ul>
@@ -42,17 +43,17 @@ export default function MapaSitePage() {
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/sobre" className="text-decoration-none text-muted">
-                      <i className="fas fa-info-circle me-2" style={{ color: "var(--primary-orange)" }}></i>Quem Somos
+                      <Icon name="info" className="me-2" />Quem Somos
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/termos" className="text-decoration-none text-muted">
-                      <i className="fas fa-file-contract me-2" style={{ color: "var(--primary-orange)" }}></i>Termos e Condições
+                      <Icon name="file-text" className="me-2" />Termos e Condições
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/privacidade" className="text-decoration-none text-muted">
-                      <i className="fas fa-shield-alt me-2" style={{ color: "var(--primary-orange)" }}></i>Política de Privacidade
+                      <Icon name="shield-check" className="me-2" />Política de Privacidade
                     </Link>
                   </li>
                 </ul>
@@ -63,22 +64,22 @@ export default function MapaSitePage() {
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/atendimento" className="text-decoration-none text-muted">
-                      <i className="fas fa-headset me-2" style={{ color: "var(--primary-orange)" }}></i>Atendimento ao Cliente
+                      <Icon name="headset" className="me-2" />Atendimento ao Cliente
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/pontos-venda" className="text-decoration-none text-muted">
-                      <i className="fas fa-map-marker-alt me-2" style={{ color: "var(--primary-orange)" }}></i>Pontos de Venda
+                      <Icon name="map-pin" className="me-2" />Pontos de Venda
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/formas-pagamento" className="text-decoration-none text-muted">
-                      <i className="fas fa-credit-card me-2" style={{ color: "var(--primary-orange)" }}></i>Formas de Pagamento
+                      <Icon name="credit-card" className="me-2" />Formas de Pagamento
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/retirada-terceiros" className="text-decoration-none text-muted">
-                      <i className="fas fa-user-friends me-2" style={{ color: "var(--primary-orange)" }}></i>Retirada por Terceiros
+                      <Icon name="users" className="me-2" />Retirada por Terceiros
                     </Link>
                   </li>
                 </ul>
@@ -89,12 +90,12 @@ export default function MapaSitePage() {
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/meia-entrada" className="text-decoration-none text-muted">
-                      <i className="fas fa-ticket-alt me-2" style={{ color: "var(--primary-orange)" }}></i>Meia-Entrada
+                      <Icon name="ticket" className="me-2" />Meia-Entrada
                     </Link>
                   </li>
                   <li className="mb-2">
                     <Link href="/definicao-privacidade" className="text-decoration-none text-muted">
-                      <i className="fas fa-lock me-2" style={{ color: "var(--primary-orange)" }}></i>Definição de Privacidade
+                      <Icon name="lock" className="me-2" />Definição de Privacidade
                     </Link>
                   </li>
                 </ul>

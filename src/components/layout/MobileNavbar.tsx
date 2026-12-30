@@ -1,7 +1,8 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+import { TixioLogo } from "@/components/TixioLogo";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { auth } from "@/lib/firebase";
 import { User } from "firebase/auth";
@@ -14,7 +15,6 @@ import styles from "./MobileNavbar.module.css";
  * O resto da navegação fica no BottomTabBar
  */
 export function MobileNavbar() {
-  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -25,19 +25,11 @@ export function MobileNavbar() {
     return () => unsubscribe();
   }, []);
 
-  // Esconde em rotas específicas (ex: checkout, dashboard complexo)
-  const hideNavbarRoutes = ["/dashboard/checkin", "/evento/[id]/checkout"];
-  const shouldHide = hideNavbarRoutes.some((route) => pathname?.includes(route));
-
-  if (shouldHide) {
-    return null;
-  }
-
   return (
     <nav className={styles.mobileNavbar} role="navigation" aria-label="Navegação mobile">
       <div className={styles.container}>
         <Link href="/" className={styles.logo} aria-label="Tixio - Página inicial">
-          <span className={styles.logoText}>Tixio</span>
+          <TixioLogo size={34} />
         </Link>
         
         <div className={styles.rightActions}>
@@ -47,7 +39,7 @@ export function MobileNavbar() {
             className={styles.searchButton}
             aria-label="Buscar eventos"
           >
-            <i className="fas fa-search" />
+            <Icon name="search" />
           </Link>
           
           {/* Botão de Logout (só aparece se estiver logado) */}
@@ -57,7 +49,7 @@ export function MobileNavbar() {
               className={styles.logoutButton}
               aria-label="Sair da conta"
             >
-              <i className="fas fa-sign-out-alt" />
+              <Icon name="log-out" />
             </button>
           )}
         </div>

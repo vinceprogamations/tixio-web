@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 export default function BackToTop() {
   const [visible, setVisible] = useState(false);
@@ -15,12 +16,11 @@ export default function BackToTop() {
   if (!visible) return null;
   return (
     <button
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className="btn btn-brand"
-      style={{ position: "fixed", right: 16, bottom: 16, borderRadius: 9999, padding: "10px 14px", boxShadow: "0 4px 12px rgba(0,0,0,0.2)" }}
+      onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
+      className="btn btn-brand tx-top"
       aria-label="Voltar ao topo"
     >
-      ↑
+      <Icon name="arrow-up" size={20} />
     </button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useState } from "react";
 
 const TEST_CARD = "4242 4242 4242 4242";
@@ -25,7 +26,7 @@ export function TestCardNotice() {
       aria-label="Como pagar na demonstração"
     >
       <p className="fw-bold mb-1">
-        <i className="fas fa-flask me-2" aria-hidden="true"></i>
+        <Icon name="flask-conical" className="me-2" />
         Pagamento de teste: nada é cobrado
       </p>
       <p className="small mb-2">Não use um cartão real. Pague com o cartão de teste do Stripe:</p>

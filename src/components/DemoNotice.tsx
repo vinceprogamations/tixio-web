@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import styles from "./DemoNotice.module.css";
@@ -57,7 +58,7 @@ export function DemoNotice() {
         onClick={dismiss}
         aria-label="Fechar aviso de demonstração"
       >
-        <i className="fas fa-times" aria-hidden="true"></i>
+        <Icon name="x" />
       </button>
     </aside>
   );

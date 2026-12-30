@@ -24,7 +24,7 @@ export async function AdaptiveLayout({ children }: AdaptiveLayoutProps) {
       <main 
         className={isMobile ? "mobile-layout" : "desktop-layout"}
         style={{
-          paddingBottom: isMobile ? "80px" : "0", // Espaço para bottom bar no mobile
+          paddingBottom: isMobile ? "24px" : "0", // O body já reserva o espaço da barra de baixo
         }}
       >
         {children}

@@ -20,7 +20,7 @@ const RATING_CONFIG: Record<AgeRating, {
 }> = {
   "L": {
     color: "#00C853",
-    textColor: "#FFFFFF",
+    textColor: "#000000",
     label: "L",
     description: "Livre para todos os públicos"
   },
@@ -38,7 +38,7 @@ const RATING_CONFIG: Record<AgeRating, {
   },
   "14": {
     color: "#FF6D00",
-    textColor: "#FFFFFF",
+    textColor: "#000000",
     label: "14",
     description: "Não recomendado para menores de 14 anos"
   },
@@ -81,9 +81,7 @@ export function AgeRatingBadge({
           className="position-relative"
           onMouseEnter={() => showTooltip && setShowTooltipState(true)}
           onMouseLeave={() => setShowTooltipState(false)}
-          onClick={() => showTooltip && setShowTooltipState(!showTooltipState)}
-          role="button"
-          tabIndex={0}
+          role="img"
           aria-label={`Classificação indicativa: ${config.description}`}
         >
           <div
@@ -100,16 +98,8 @@ export function AgeRatingBadge({
               fontSize: "14px",
               boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
               border: "2px solid rgba(255,255,255,0.9)",
-              cursor: showTooltip ? "pointer" : "default",
+              cursor: "default",
               transition: "transform 0.2s ease",
-            }}
-            onMouseEnter={(e) => {
-              if (showTooltip) {
-                e.currentTarget.style.transform = "scale(1.1)";
-              }
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = "scale(1)";
             }}
           >
             {config.label}
@@ -121,12 +111,12 @@ export function AgeRatingBadge({
               className="position-absolute"
               style={{
                 top: "100%",
-                right: 0,
+                left: 0,
                 marginTop: "8px",
-                backgroundColor: "#343A40",
+                backgroundColor: "var(--text-primary)",
                 color: "#FFFFFF",
                 padding: "8px 12px",
-                borderRadius: "6px",
+                borderRadius: "8px",
                 fontSize: "12px",
                 whiteSpace: "nowrap",
                 boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
@@ -172,7 +162,7 @@ export function AgeRatingBadge({
         style={{
           backgroundColor: "#F8F9FA",
           fontSize: "14px",
-          color: "#495057",
+          color: "var(--text-secondary)",
         }}
       >
         {config.description}

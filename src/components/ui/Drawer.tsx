@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useEffect, useRef, ReactNode } from "react";
 import styles from "./Drawer.module.css";
 
@@ -95,7 +96,7 @@ export function Drawer({ isOpen, onClose, title, children, className = "" }: Dra
               onClick={onClose}
               aria-label="Fechar"
             >
-              <i className="fas fa-times" />
+              <Icon name="x" />
             </button>
           </div>
         )}

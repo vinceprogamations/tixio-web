@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { db } from "@/lib/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import Link from "next/link";
+import { Avatar } from "@/components/Avatar";
+import { BackLink } from "@/components/BackLink";
+import { EmptyState } from "@/components/EmptyState";
 import { EventCard } from "@/components/EventCard";
+import { EventGridSkeleton } from "@/components/EventCardSkeleton";
+import { Icon } from "@/components/Icon";
+import { ReviewList } from "@/components/ReviewList";
+import { Skeleton } from "@/components/Skeleton";
+import { isEventUpcoming } from "@/utils/dateUtils";
 
 export default function OrganizerProfilePage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [organizerData, setOrganizerData] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
@@ -19,7 +26,7 @@ export default function OrganizerProfilePage() {
     async function loadData() {
       try {
         // Buscar dados do organizador
-        const response = await fetch(`/api/organizers/${encodeURIComponent(params.id)}`);
+        const response = await fetch(`/api/organizers/${encodeURIComponent(params.id)}/?reviews=1`);
         if (!response.ok) {
           setError("Organizador não encontrado");
           setLoading(false);
@@ -53,133 +60,56 @@ export default function OrganizerProfilePage() {
     loadData();
   }, [params.id]);
 
-  if (loading) {
+  if (error || (!loading && !organizerData)) {
     return (
-      <div className="min-vh-100 d-flex align-items-center justify-content-center" style={{ background: "#fff7ef", paddingTop: "100px" }}>
-        <div className="d-flex align-items-center gap-2 text-muted">
-          <span className="me-2">Carregando...</span>
-          <div className="spinner-border text-primary" role="status"></div>
-        </div>
+      <div className="tx-page">
+        <EmptyState icon="circle-alert" title={error || "Organizador não encontrado"} text="Confira o link ou veja a lista de eventos.">
+          <Link href="/evento" className="btn btn-brand">Ver todos os eventos</Link>
+        </EmptyState>
       </div>
     );
   }
 
-  if (error || !organizerData) {
-    return (
-      <div className="min-vh-100 d-flex align-items-center justify-content-center" style={{ background: "#fff7ef", paddingTop: "100px" }}>
-        <div className="text-center">
-          <div className="text-danger mb-3">
-            <i className="fas fa-exclamation-triangle fa-3x"></i>
-          </div>
-          <h5 className="text-danger mb-3">{error || "Organizador não encontrado"}</h5>
-          <button className="btn btn-brand" onClick={() => router.push("/evento")}>
-            Voltar aos Eventos
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const upcoming = events.filter((event) => isEventUpcoming(event.date));
 
   return (
-    <div className="min-vh-100" style={{ background: "#fff7ef", paddingTop: "100px", paddingBottom: "50px" }}>
+    <div className="tx-page">
       <div className="container" style={{ maxWidth: 1200 }}>
-        <div className="mb-4">
-          <button 
-            className="btn btn-link text-decoration-none p-0 mb-2 d-inline-flex align-items-center" 
-            onClick={() => router.push("/evento")}
-            style={{ 
-              color: "#ff7a00",
-              fontWeight: "500",
-              transition: "all 0.2s ease"
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = "#e96e00";
-              e.currentTarget.style.transform = "translateX(-4px)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = "#ff7a00";
-              e.currentTarget.style.transform = "translateX(0)";
-            }}
-          >
-            <i className="fas fa-arrow-left me-2"></i>
-            Voltar aos Eventos
-          </button>
-        </div>
-
-        {/* Perfil do Organizador */}
-        <div className="card shadow-sm border-0 mb-4 fade-in" style={{ 
-          borderTop: "4px solid #ff7a00",
-          borderRadius: "12px",
-          overflow: "hidden"
-        }}>
-          <div className="card-body p-5">
-            <div className="d-flex align-items-center gap-4 flex-wrap">
-              <div className="position-relative">
-                <img
-                  src={organizerData.photoURL || "https://via.placeholder.com/120x120.png?text=Logo"}
-                  alt={organizerData.name || "Organizador"}
-                  width={140}
-                  height={140}
-                  className="rounded-circle shadow"
-                  style={{ 
-                    objectFit: 'cover', 
-                    border: '4px solid #fff',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-                  }}
-                />
-              </div>
-              <div className="flex-grow-1">
-                <h2 className="mb-3 fw-bold" style={{ color: "#343a40" }}>
-                  <i className="fas fa-building me-2" style={{ color: "#ff7a00" }}></i>
-                  {organizerData.name || "Organizador"}
-                </h2>
-                {organizerData.description && (
-                  <p className="text-muted mb-0 fs-6" style={{ maxWidth: "700px", lineHeight: "1.6" }}>
-                    {organizerData.description}
-                  </p>
-                )}
-              </div>
+        <BackLink href="/evento">Ver todos os eventos</BackLink>
+        <div className="card p-4 mb-4">
+          <div className="d-flex align-items-center gap-3 gap-md-4">
+            {loading ? <Skeleton width={96} height={96} style={{ borderRadius: 16, flex: "none" }} /> : <Avatar src={organizerData.photoURL} name={organizerData.name} size={96} />}
+            <div className="flex-grow-1" style={{ minWidth: 0 }}>
+              {loading ? <><Skeleton width="50%" height={32} className="mb-2" /><Skeleton width="80%" /></> : (
+                <>
+                  <h1 className="tx-page-title">{organizerData.name || "Organizador"}</h1>
+                  {organizerData.description && <p className="text-muted mt-2 mb-0" style={{ maxWidth: "68ch" }}>{organizerData.description}</p>}
+                  {organizerData.email && <a className="d-inline-flex align-items-center gap-2 mt-2" href={`mailto:${organizerData.email}`}><Icon name="mail" size={16} />{organizerData.email}</a>}
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Outros Eventos */}
-        <div className="mb-4 fade-in" style={{ animationDelay: '0.2s' }}>
-          <div className="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
-            <h4 className="section-heading mb-0">
-              <i className="fas fa-calendar-alt me-2" style={{ color: "#ff7a00" }}></i>
-              Outros Eventos deste Organizador
-            </h4>
-            {events.length > 0 && (
-              <span className="badge bg-warning text-dark px-3 py-2 fw-semibold" style={{ fontSize: "0.9rem" }}>
-                <i className="fas fa-calendar-check me-1"></i>
-                {events.length} {events.length === 1 ? 'evento' : 'eventos'} disponível{events.length !== 1 ? 'eis' : ''}
-              </span>
-            )}
+        <h2 className="tx-heading mb-3">Próximos eventos</h2>
+        {loading ? (
+          <EventGridSkeleton count={4} />
+        ) : upcoming.length === 0 ? (
+          <EmptyState icon="calendar-x" title="Nenhum evento marcado" text="Este organizador não tem eventos à venda agora.">
+            <Link href="/evento" className="btn btn-brand">Ver outros eventos</Link>
+          </EmptyState>
+        ) : (
+          <div className="events-grid">
+            {upcoming.map((event) => <EventCard key={event.id} event={event} />)}
           </div>
-          
-          {events.length === 0 ? (
-            <div className="card border-0 shadow-sm" style={{ borderRadius: "12px" }}>
-              <div className="card-body text-center py-5">
-                <div className="mb-3" style={{ opacity: 0.5 }}>
-                  <i className="fas fa-calendar-times fa-4x text-muted"></i>
-                </div>
-                <h5 className="text-muted mb-2">Nenhum evento ativo no momento</h5>
-                <p className="text-muted small mb-0">Este organizador ainda não possui eventos disponíveis.</p>
-              </div>
-            </div>
-          ) : (
-            <div className="row g-4">
-              {events.map((event) => (
-                <div key={event.id} className="col-12 col-md-6 col-lg-4">
-                  <EventCard event={event} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
+        {organizerData?.reviews?.length > 0 && (
+          <section className="mt-5">
+            <h2 className="tx-heading mb-3">O que o público achou</h2>
+            <ReviewList reviews={organizerData.reviews} />
+          </section>
+        )}
       </div>
     </div>
   );
 }
-

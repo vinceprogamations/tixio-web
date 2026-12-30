@@ -1,0 +1,49 @@
+.dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text-primary);
+}
+
+.dialog::backdrop { background: rgba(20, 20, 22, 0.64); }
+
+.head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e9ecef;
+  background: #fff;
+}
+
+.head h2 { margin: 0 0 8px; font-size: 1.375rem; font-weight: 600; line-height: 1.25; }
+.close { flex: none; width: 44px; height: 44px; padding: 0; }
+
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 32px; padding: 24px; }
+
+.qr { display: grid; align-content: start; gap: 12px; text-align: center; }
+.qr img, .qrEmpty { width: 100%; aspect-ratio: 1; border: 1px solid var(--line-strong); border-radius: 12px; }
+.qrEmpty { display: grid; place-items: center; padding: 24px; color: var(--text-secondary); }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 0 24px; }
+.facts dt { color: var(--text-secondary); font-size: 0.875rem; font-weight: 400; }
+.facts dd { margin: 0; font-weight: 600; }
+.wide { grid-column: 1 / -1; }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem; font-weight: 400 !important; word-break: break-all; }
+
+@media (max-width: 767px) {
+  .body { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px; }
+  .head { padding: 16px; }
+  /* Na portaria o que importa é o QR */
+  .qr { order: -1; }
+  .qr img, .qrEmpty { width: min(280px, 100%); margin: 0 auto; }
+}

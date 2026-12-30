@@ -1,5 +1,9 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+import { SkeletonRows, SkeletonStats } from "@/components/Skeleton";
+import { MetricGrid, type Metric } from "@/components/MetricGrid";
+import { useToast } from "@/components/Toast";
 import { useState, useEffect, useMemo } from "react";
 import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
@@ -150,111 +154,37 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
     };
   }, [selectedEventId, organizerUid, events.length]); // Removido selectedEvent das dependências
 
+  const all = selectedEventId === "all";
+  const metrics: Metric[] = [
+    { icon: "banknote", label: "Receita", value: kpis.totalRevenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
+    {
+      icon: "ticket",
+      label: "Ingressos vendidos",
+      value: String(kpis.totalTickets),
+      hint: all ? undefined : `Capacidade de ${selectedEvent?.capacity || selectedEvent?.tickets || 0}`,
+    },
+    ...(all
+      ? [
+          { icon: "calendar-days", label: "Eventos criados", value: String(kpis.totalEvents) },
+          { icon: "users", label: "Público médio", value: String(kpis.avgAudience), hint: "Por evento" },
+        ] satisfies Metric[]
+      : [
+          { icon: "scan-line", label: "Check-ins", value: `${kpis.checkIns} de ${kpis.totalTickets}` },
+          { icon: "trending-up", label: "Conversão", value: `${kpis.conversionRate}%` },
+        ] satisfies Metric[]),
+  ];
+
   return (
-    <div className="py-4" style={{ maxWidth: 1400, margin: '0 auto', padding: '0 1rem', overflow: 'visible' }}>
-      {/* Seletor de Evento */}
-      <div className="card shadow-sm border-0 mb-4">
-        <div className="card-body p-4">
-          <label className="form-label fw-bold mb-3" style={{ color: '#ff7a00' }}>
-            <i className="fas fa-chart-line me-2" style={{ color: '#ff7a00' }}></i>
-            Ver Relatório Para:
-          </label>
-          <select
-            className="form-select form-select-lg"
-            value={selectedEventId}
-            onChange={(e) => setSelectedEventId(e.target.value)}
-            style={{ fontSize: "1.1rem" }}
-          >
-            <option value="all">Visão Geral (Todos os Eventos)</option>
-            {events.map(event => (
-              <option key={event.id} value={event.id}>
-                {event.eventName || "Evento sem nome"}
-              </option>
-            ))}
-          </select>
-        </div>
+    <div>
+      <div className="mb-4" style={{ maxWidth: 480 }}>
+        <label className="form-label fw-semibold" htmlFor="relatorio-evento">Relatório de</label>
+        <select id="relatorio-evento" className="form-select" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>
+          <option value="all">Todos os eventos</option>
+          {events.map((event) => <option key={event.id} value={event.id}>{event.eventName || "Evento sem nome"}</option>)}
+        </select>
       </div>
 
-      {/* Card 1: KPIs */}
-      <div className="card shadow-sm border-0 mb-4">
-        <div className="card-header bg-white border-bottom">
-          <h5 className="mb-0" style={{ color: '#ff7a00' }}>
-            <i className="fas fa-tachometer-alt me-2" style={{ color: '#ff7a00' }}></i>
-            Resumo Rápido
-          </h5>
-        </div>
-        <div className="card-body p-4">
-          {loading ? (
-            <div className="text-center py-4">
-              <div className="spinner-border" role="status" style={{ color: '#ff7a00' }}>
-                <span className="visually-hidden">Carregando...</span>
-              </div>
-            </div>
-          ) : (
-            <div className="row g-4">
-              <div className="col-md-3">
-                <div className="text-center p-3 rounded" style={{ background: "rgba(255, 122, 0, 0.1)" }}>
-                  <div className="h3 mb-1" style={{ color: '#ff7a00' }}>
-                    {kpis.totalRevenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </div>
-                  <div className="text-muted small">
-                    {selectedEventId === "all" ? "Receita Total" : "Receita do Evento"}
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-3">
-                <div className="text-center p-3 rounded" style={{ background: "rgba(40, 167, 69, 0.1)" }}>
-                  <div className="h3 mb-1 text-success">
-                    {kpis.totalTickets}
-                  </div>
-                  <div className="text-muted small">
-                    {selectedEventId === "all" ? "Total de Ingressos Vendidos" : `Ingressos Vendidos (${selectedEvent?.capacity || selectedEvent?.tickets || 0} disponíveis)`}
-                  </div>
-                </div>
-              </div>
-              {selectedEventId === "all" ? (
-                <>
-                  <div className="col-md-3">
-                    <div className="text-center p-3 rounded" style={{ background: "rgba(255, 122, 0, 0.1)" }}>
-                      <div className="h3 mb-1" style={{ color: '#ff7a00' }}>
-                        {kpis.totalEvents}
-                      </div>
-                      <div className="text-muted small">Total de Eventos Criados</div>
-                    </div>
-                  </div>
-                  <div className="col-md-3">
-                    <div className="text-center p-3 rounded" style={{ background: "rgba(255, 193, 7, 0.1)" }}>
-                      <div className="h3 mb-1 text-warning">
-                        {kpis.avgAudience}
-                      </div>
-                      <div className="text-muted small">Média de Público por Evento</div>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="col-md-3">
-                    <div className="text-center p-3 rounded" style={{ background: "rgba(255, 122, 0, 0.1)" }}>
-                      <div className="h3 mb-1" style={{ color: '#ff7a00' }}>
-                        {kpis.checkIns} / {kpis.totalTickets}
-                      </div>
-                      <div className="text-muted small">Total de Check-ins</div>
-                    </div>
-                  </div>
-                  <div className="col-md-3">
-                    <div className="text-center p-3 rounded" style={{ background: "rgba(255, 193, 7, 0.1)" }}>
-                      <div className="h3 mb-1 text-warning">
-                        {kpis.conversionRate}%
-                      </div>
-                      <div className="text-muted small">Taxa de Conversão</div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      {loading ? <SkeletonStats /> : <div className="mb-4"><MetricGrid metrics={metrics} /></div>}
 
       {/* Card: Automações (só para evento específico) */}
       {selectedEventId !== "all" && (
@@ -268,6 +198,7 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
       {selectedEventId !== "all" && (
         <ParticipantsListCard
           eventId={selectedEventId}
+          event={events.find((item) => item.id === selectedEventId)}
           organizerUid={organizerUid}
         />
       )}
@@ -278,9 +209,11 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
 // Card completo de Lista de Participantes
 function ParticipantsListCard({ 
   eventId, 
+  event,
   organizerUid
 }: { 
   eventId: string; 
+  event?: Event;
   organizerUid: string;
 }) {
   const [totalParticipants, setTotalParticipants] = useState(0);
@@ -290,12 +223,10 @@ function ParticipantsListCard({
   return (
     <div className="card shadow-sm border-0">
       <div className="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
-        <h5 className="mb-0" style={{ color: '#ff7a00' }}>
-          <i className="fas fa-users me-2" style={{ color: '#ff7a00' }}></i>
-          Lista de Participantes
-        </h5>
+        <h2 className="tx-section-title"><Icon name="users" size={20} />Participantes</h2>
         <ExportButton 
           eventId={eventId}
+          event={event}
           organizerUid={organizerUid}
           totalParticipants={totalParticipants}
           currentPageCount={currentPageCount}
@@ -318,18 +249,21 @@ function ParticipantsListCard({
 // Componente de Botão de Exportação
 function ExportButton({ 
   eventId, 
+  event,
   organizerUid, 
   totalParticipants,
   currentPageCount = 50,
   currentPage = 1
 }: { 
   eventId: string; 
+  event?: Event;
   organizerUid: string; 
   totalParticipants: number;
   currentPageCount?: number;
   currentPage?: number;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const toast = useToast();
   const [exporting, setExporting] = useState(false);
 
   const handleExport = async (format: 'csv' | 'pdf', scope: 'page' | 'all', pageNum?: number) => {
@@ -363,15 +297,20 @@ function ExportButton({
           link.click();
           document.body.removeChild(link);
         } else {
-          alert('Erro ao exportar. Tente novamente.');
+          toast.error("Não foi possível exportar", "Tente de novo.");
         }
-      } else if (format === 'pdf') {
-        // TODO: Implementar exportação PDF (Lista de Porta)
-        alert('Exportação PDF em desenvolvimento');
+      } else {
+        const params = new URLSearchParams({ eventId, organizerUid, limit: String(Math.max(totalParticipants, 1)), sortBy: 'name', sortOrder: 'asc' });
+        const response = await fetch(`/api/reports/participants?${params}`, { headers: await authHeader() });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Falha ao buscar participantes');
+        const { createDoorListPdf } = await import('@/utils/doorListPdf');
+        createDoorListPdf({ name: event?.eventName || 'Evento', date: event?.date, location: event?.location }, data.participants)
+          .save(`lista-de-porta-${eventId}.pdf`);
       }
     } catch (error) {
       console.error('Erro ao exportar:', error);
-      alert('Erro ao exportar. Tente novamente.');
+      toast.error("Não foi possível exportar", "Tente de novo.");
     } finally {
       setExporting(false);
     }
@@ -387,7 +326,7 @@ function ExportButton({
         aria-expanded="false"
         disabled={exporting}
       >
-        <i className="fas fa-download me-2"></i>
+        <Icon name="download" className="me-2" />
         {exporting ? 'Exportando...' : 'Exportar'}
       </button>
       <ul className="dropdown-menu dropdown-menu-end" aria-labelledby="exportDropdown">
@@ -400,7 +339,7 @@ function ExportButton({
             onClick={() => handleExport('csv', 'page', currentPage)}
             disabled={exporting}
           >
-            <i className="fas fa-file-csv me-2 text-success"></i>
+            <Icon name="file-spreadsheet" className="me-2" />
             Como CSV
           </button>
         </li>
@@ -414,7 +353,7 @@ function ExportButton({
             onClick={() => handleExport('csv', 'all')}
             disabled={exporting}
           >
-            <i className="fas fa-file-csv me-2 text-success"></i>
+            <Icon name="file-spreadsheet" className="me-2" />
             Como CSV
           </button>
         </li>
@@ -424,7 +363,7 @@ function ExportButton({
             onClick={() => handleExport('pdf', 'all')}
             disabled={exporting}
           >
-            <i className="fas fa-file-pdf me-2 text-danger"></i>
+            <Icon name="file-text" className="me-2" />
             Como PDF (Lista de Porta)
           </button>
         </li>
@@ -562,7 +501,7 @@ function ParticipantsList({
         <input
           type="text"
           className="form-control"
-          placeholder="Buscar por nome, email ou código..."
+          placeholder="Buscar por nome, e-mail ou código"
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
@@ -573,11 +512,7 @@ function ParticipantsList({
 
       {/* Tabela */}
       {loading ? (
-        <div className="text-center py-4">
-          <div className="spinner-border" role="status" style={{ color: '#ff7a00' }}>
-            <span className="visually-hidden">Carregando...</span>
-          </div>
-        </div>
+        <SkeletonRows rows={5} />
       ) : (
         <>
           <div className="table-responsive">

@@ -1,100 +1,74 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
+import { categoryIcon } from "@/constants";
 import styles from "./CategoryPills.module.css";
 
 interface CategoryPillsProps {
   categories: readonly string[];
   selectedCategories: string[];
   onCategoryToggle: (category: string) => void;
-  className?: string;
 }
 
-export function CategoryPills({ 
-  categories, 
-  selectedCategories, 
-  onCategoryToggle,
-  className = ""
-}: CategoryPillsProps) {
-  const [showScrollLeft, setShowScrollLeft] = useState(false);
-  const [showScrollRight, setShowScrollRight] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  const checkScrollButtons = () => {
-    if (scrollContainerRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
-      setShowScrollLeft(scrollLeft > 0);
-      setShowScrollRight(scrollLeft < scrollWidth - clientWidth - 1);
-    }
-  };
+/** Faixa de categorias, a mesma no início e na lista. Rola de lado quando não cabe. */
+export function CategoryPills({ categories, selectedCategories, onCategoryToggle }: CategoryPillsProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
 
   useEffect(() => {
-    checkScrollButtons();
-    const container = scrollContainerRef.current;
-    if (container) {
-      container.addEventListener('scroll', checkScrollButtons);
-      return () => container.removeEventListener('scroll', checkScrollButtons);
-    }
+    const el = ref.current;
+    if (!el) return;
+    const update = () =>
+      setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft < el.scrollWidth - el.clientWidth - 4 });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
   }, []);
 
-  const scrollLeft = () => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: -200, behavior: 'smooth' });
-    }
-  };
-
-  const scrollRight = () => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: 200, behavior: 'smooth' });
-    }
-  };
+  const scroll = (direction: 1 | -1) => ref.current?.scrollBy({ left: direction * 240, behavior: "smooth" });
 
   return (
-    <div className={`${styles.categoryPillsContainer} ${className}`}>
-      <div className={styles.pillsWrapper}>
-        {/* Scroll Left Button */}
-        {showScrollLeft && (
-          <button 
-            className={`${styles.scrollButton} ${styles.scrollLeft}`}
-            onClick={scrollLeft}
-            aria-label="Rolar para esquerda"
-          >
-            <i className="fas fa-chevron-left"></i>
-          </button>
-        )}
-
-        {/* Pills Container */}
-        <div 
-          ref={scrollContainerRef}
-          className={styles.pillsContainer}
-        >
-          {categories.map((category) => {
-            const isSelected = selectedCategories.includes(category);
-            return (
-              <button
-                key={category}
-                className={`${styles.categoryPill} ${isSelected ? styles.active : ''}`}
-                onClick={() => onCategoryToggle(category)}
-                aria-pressed={isSelected}
-                aria-label={`Filtrar por ${category}`}
-              >
-                {category}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Scroll Right Button */}
-        {showScrollRight && (
-          <button 
-            className={`${styles.scrollButton} ${styles.scrollRight}`}
-            onClick={scrollRight}
-            aria-label="Rolar para direita"
-          >
-            <i className="fas fa-chevron-right"></i>
-          </button>
-        )}
+    <div className={styles.wrapper}>
+      <div
+        ref={ref}
+        className={`chip-group ${styles.track}`}
+        data-left={edges.left || undefined}
+        data-right={edges.right || undefined}
+        role="group"
+        aria-label="Filtrar por categoria"
+      >
+        {categories.map((category) => {
+          const active = selectedCategories.includes(category);
+          return (
+            <button
+              key={category}
+              type="button"
+              className={`chip ${active ? "active" : ""}`}
+              onClick={() => onCategoryToggle(category)}
+              aria-pressed={active}
+            >
+              <Icon name={categoryIcon(category)} size={16} />
+              {category}
+            </button>
+          );
+        })}
       </div>
+      {edges.left && (
+        <button type="button" className={`${styles.arrow} ${styles.left}`} onClick={() => scroll(-1)} aria-label="Ver categorias anteriores">
+          <Icon name="chevron-left" size={20} />
+        </button>
+      )}
+      {edges.right && (
+        <button type="button" className={`${styles.arrow} ${styles.right}`} onClick={() => scroll(1)} aria-label="Ver mais categorias">
+          <Icon name="chevron-right" size={20} />
+        </button>
+      )}
     </div>
   );
 }

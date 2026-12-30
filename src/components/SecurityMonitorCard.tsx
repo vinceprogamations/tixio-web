@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { authHeader } from "@/lib/auth-header";
 import { useEffect, useState } from "react";
 
@@ -53,7 +54,7 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
   if (loading) {
     return (
       <div className="card border-0 shadow-sm" style={{ 
-        borderRadius: "24px",
+        borderRadius: "16px",
         background: "#ffffff",
       }}>
         <div className="card-body p-4">
@@ -69,18 +70,18 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
 
   return (
     <div className="card border-0 shadow-sm" style={{ 
-      borderRadius: "24px",
+      borderRadius: "16px",
       background: "#ffffff",
     }}>
       <div className="card-body p-4">
-        <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-          <i className="fas fa-shield-alt me-2" style={{ color: "#ff7a00" }}></i>
-          Monitoramento de Segurança
+        <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
+          <Icon name="shield-check" className="me-2" />
+          Tentativas com falha
         </h5>
 
         {securityStats.totalFailedAttempts === 0 ? (
           <div className="text-center py-3">
-            <i className="fas fa-check-circle fa-2x mb-2" style={{ color: "#28a745" }}></i>
+            <Icon name="circle-check" size={28} className="mb-2" style={{ color: "var(--success)" }} />
             <p className="small text-muted mb-0">Nenhuma tentativa suspeita nas últimas 24h</p>
           </div>
         ) : (
@@ -91,20 +92,20 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
             }}>
               <div className="d-flex justify-content-between align-items-center">
                 <div>
-                  <div className="fw-semibold" style={{ color: "#1f2937" }}>
+                  <div className="fw-semibold" style={{ color: "var(--text-primary)" }}>
                     {securityStats.totalFailedAttempts} tentativa{securityStats.totalFailedAttempts !== 1 ? 's' : ''} falha{securityStats.totalFailedAttempts !== 1 ? 's' : ''}
                   </div>
                   <div className="small text-muted">Últimas 24 horas</div>
                 </div>
                 {securityStats.suspiciousAttempts > 0 && (
                   <div className="badge" style={{
-                    background: "#dc3545",
+                    background: "var(--danger)",
                     color: "#fff",
                     padding: "6px 10px",
                     borderRadius: "8px",
                     fontSize: "0.75rem"
                   }}>
-                    <i className="fas fa-exclamation-triangle me-1"></i>
+                    <Icon name="triangle-alert" className="me-1" />
                     {securityStats.suspiciousAttempts} suspeita{securityStats.suspiciousAttempts !== 1 ? 's' : ''}
                   </div>
                 )}
@@ -113,8 +114,8 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
 
             {securityStats.repeatedAttempts.length > 0 && (
               <div>
-                <h6 className="fw-semibold mb-2" style={{ fontSize: "0.9rem", color: "#495057" }}>
-                  Tentativas Repetidas
+                <h6 className="fw-semibold mb-2" style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+                  Códigos repetidos
                 </h6>
                 <div style={{ maxHeight: "200px", overflowY: "auto" }}>
                   {securityStats.repeatedAttempts.map((item, index) => (
@@ -126,11 +127,11 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
                         fontSize: "0.85rem"
                       }}
                     >
-                      <code style={{ color: "#6b7280", fontSize: "0.8rem" }}>
+                      <code style={{ color: "var(--text-secondary)", fontSize: "0.8rem" }}>
                         {item.ticketCode.substring(0, 12)}...
                       </code>
                       <span className="badge" style={{
-                        background: "#dc3545",
+                        background: "var(--danger)",
                         color: "#fff",
                         fontSize: "0.75rem",
                         padding: "4px 8px"

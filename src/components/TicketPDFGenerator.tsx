@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+import { useToast } from "@/components/Toast";
 import { parseEventDate } from "@/utils/dateUtils";
 import React from "react";
 import jsPDF from "jspdf";
@@ -136,24 +138,25 @@ async function buildTicketPDF(ticket: Ticket) {
 }
 
 export function TicketPDFGenerator({ ticket }: TicketPDFGeneratorProps) {
+  const toast = useToast();
+
   const generatePDF = async () => {
     try {
       const doc = await buildTicketPDF(ticket);
       doc.save(`ingresso-${ticket.code || ticket.id}.pdf`);
     } catch (error) {
       console.error("Erro ao gerar PDF:", error);
-      alert("Erro ao gerar o PDF do ingresso. Tente novamente.");
+      toast.error("Não foi possível gerar o PDF", "Tente de novo.");
     }
   };
 
   return (
     <button
       type="button"
-      className="btn btn-sm"
+      className="btn btn-brand w-100"
       onClick={generatePDF}
-      style={{ background: "linear-gradient(135deg, #ee6a00 0%, #cf4f00 100%)", color: "white", fontWeight: 600 }}
     >
-      <i className="fas fa-file-pdf me-2" aria-hidden="true"></i>
+      <Icon name="file-down" className="me-2" />
       Baixar PDF
     </button>
   );

@@ -30,76 +30,62 @@ export function ChartFilters({
     switch (p) {
       case "7days": return "Últimos 7 dias";
       case "30days": return "Últimos 30 dias";
-      case "thismonth": return "Este Mês";
-      case "lastmonth": return "Mês Passado";
-      case "custom": return "Período Personalizado";
+      case "thismonth": return "Este mês";
+      case "lastmonth": return "Mês passado";
+      case "custom": return "Escolher datas";
       default: return p;
     }
   };
 
   const getGroupingLabel = (g: GroupingFilter) => {
     switch (g) {
-      case "daily": return "Diário";
-      case "weekly": return "Semanal";
-      case "monthly": return "Mensal";
+      case "daily": return "Por dia";
+      case "weekly": return "Por semana";
+      case "monthly": return "Por mês";
       default: return g;
     }
   };
 
   return (
-    <div className="row g-3 mb-3">
-      <div className="col-12 col-md-6">
-        <label className="form-label small">Período</label>
-        <div className="btn-group w-100" role="group">
+    <div className="mb-3">
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <div className="chip-group flex-grow-1" role="group" aria-label="Período" style={{ minWidth: 0, flexBasis: 320 }}>
           {(["7days", "30days", "thismonth", "lastmonth", "custom"] as PeriodFilter[]).map((p) => (
             <button
               key={p}
               type="button"
-              className={`btn btn-sm ${period === p ? "btn-warning" : "btn-outline-warning"}`}
+              className={`chip ${period === p ? "active" : ""}`}
+              aria-pressed={period === p}
               onClick={() => onPeriodChange(p)}
             >
               {getPeriodLabel(p)}
             </button>
           ))}
         </div>
-        {period === "custom" && onCustomDateChange && (
-          <div className="row g-2 mt-2">
-            <div className="col-6">
-              <input
-                type="date"
-                className="form-control form-control-sm"
-                value={customStartDate || ""}
-                onChange={(e) => onCustomDateChange(e.target.value, customEndDate || "")}
-                placeholder="Data início"
-              />
-            </div>
-            <div className="col-6">
-              <input
-                type="date"
-                className="form-control form-control-sm"
-                value={customEndDate || ""}
-                onChange={(e) => onCustomDateChange(customStartDate || "", e.target.value)}
-                placeholder="Data fim"
-              />
-            </div>
-          </div>
-        )}
-      </div>
-      
-      {showGrouping && (
-        <div className="col-12 col-md-6">
-          <label className="form-label small">Agrupamento</label>
+        {showGrouping && (
           <select
-            className="form-select form-select-sm"
+            className="form-select"
+            style={{ width: "auto" }}
+            aria-label="Agrupar por"
             value={grouping}
             onChange={(e) => onGroupingChange(e.target.value as GroupingFilter)}
           >
             {(["daily", "weekly", "monthly"] as GroupingFilter[]).map((g) => (
-              <option key={g} value={g}>
-                {getGroupingLabel(g)}
-              </option>
+              <option key={g} value={g}>{getGroupingLabel(g)}</option>
             ))}
           </select>
+        )}
+      </div>
+      {period === "custom" && onCustomDateChange && (
+        <div className="row g-2 mt-1" style={{ maxWidth: 440 }}>
+          <label className="col-6 small">
+            De
+            <input type="date" className="form-control" value={customStartDate || ""} onChange={(e) => onCustomDateChange(e.target.value, customEndDate || "")} />
+          </label>
+          <label className="col-6 small">
+            Até
+            <input type="date" className="form-control" value={customEndDate || ""} onChange={(e) => onCustomDateChange(customStartDate || "", e.target.value)} />
+          </label>
         </div>
       )}
     </div>

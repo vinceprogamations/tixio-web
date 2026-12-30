@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { parseEventDate } from "@/utils/dateUtils";
 import { useState, useRef, useEffect } from "react";
 import { TicketDetails } from "./TicketDetails";
@@ -69,7 +70,7 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
   // QOL: Compartilhar ingresso
   const handleShare = async () => {
     const eventName = ticket.event?.eventName || ticket.event?.organizerName || "Evento";
-    const shareText = `Comprei ingressos para ${eventName}! 🎫`;
+    const shareText = `Comprei ingressos para ${eventName}!`;
     const shareUrl = typeof window !== 'undefined' ? window.location.origin + `/evento/${ticket.eventId}` : '';
 
     if (navigator.share) {
@@ -147,14 +148,9 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
         <button
           className="btn btn-sm btn-outline-primary"
           onClick={() => onViewDetails(ticket)}
-          title="Ver detalhes do ingresso"
-          style={{
-            borderRadius: "6px",
-            minWidth: "36px",
-            padding: "6px 10px",
-          }}
-        >
-          <i className="fas fa-eye"></i>
+          >
+          <Icon name="ticket" size={16} className="me-2" />
+          Ver ingresso
         </button>
 
         {/* Menu Kebab (3 pontos) */}
@@ -163,14 +159,12 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
             className="btn btn-sm btn-outline-secondary"
             onClick={() => setIsOpen(!isOpen)}
             style={{
-              borderRadius: "6px",
-              minWidth: "36px",
-              padding: "6px 10px",
+              width: "44px", padding: 0,
             }}
             aria-label="Mais ações"
             aria-expanded={isOpen}
           >
-            <i className="fas fa-ellipsis-v"></i>
+            <Icon name="ellipsis-vertical" />
           </button>
 
         {isOpen && (
@@ -196,11 +190,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                   }}
                   style={{
                     padding: "0.75rem 1rem",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     margin: "0 0.5rem",
                   }}
                 >
-                  <i className="fas fa-file-pdf me-2" style={{ color: "#dc3545", width: "20px" }}></i>
+                  <Icon name="file-down" className="me-2" style={{ width: "20px" }} />
                   Gerar PDF
                 </button>
                 {ticket.code && (
@@ -209,11 +203,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                     onClick={handleCopyCode}
                     style={{
                       padding: "0.75rem 1rem",
-                      borderRadius: "6px",
+                      borderRadius: "8px",
                       margin: "0 0.5rem",
                     }}
                   >
-                    <i className="fas fa-copy me-2" style={{ color: "#6c757d", width: "20px" }}></i>
+                    <Icon name="copy" className="me-2" style={{ width: "20px" }} />
                     Copiar Código
                   </button>
                 )}
@@ -222,11 +216,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                   onClick={handleShare}
                   style={{
                     padding: "0.75rem 1rem",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     margin: "0 0.5rem",
                   }}
                 >
-                  <i className="fas fa-share-alt me-2" style={{ color: "#28a745", width: "20px" }}></i>
+                  <Icon name="share-2" className="me-2" style={{ width: "20px" }} />
                   Compartilhar
                 </button>
                 {ticket.event?.date && (
@@ -246,11 +240,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                     onClick={handleSetReminder}
                     style={{
                       padding: "0.75rem 1rem",
-                      borderRadius: "6px",
+                      borderRadius: "8px",
                       margin: "0 0.5rem",
                     }}
                   >
-                    <i className="fas fa-bell me-2" style={{ color: "#ffc107", width: "20px" }}></i>
+                    <Icon name="bell" className="me-2" style={{ width: "20px" }} />
                     Definir Lembrete
                   </button>
                 )}
@@ -259,11 +253,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                   onClick={handleViewEvent}
                   style={{
                     padding: "0.75rem 1rem",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     margin: "0 0.5rem",
                   }}
                 >
-                  <i className="fas fa-info-circle me-2" style={{ color: "#17a2b8", width: "20px" }}></i>
+                  <Icon name="info" className="me-2" style={{ width: "20px" }} />
                   Ver Informações do Evento
                 </button>
                 <hr className="dropdown-divider my-2" style={{ margin: "0.5rem 0" }} />
@@ -281,11 +275,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                   }}
                   style={{
                     padding: "0.75rem 1rem",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     margin: "0 0.5rem",
                   }}
                 >
-                  <i className="fas fa-star me-2" style={{ color: "#ffc107", width: "20px" }}></i>
+                  <Icon name="star" className="me-2" style={{ width: "20px" }} />
                   Avaliar Evento
                 </button>
                 <button
@@ -296,11 +290,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                   }}
                   style={{
                     padding: "0.75rem 1rem",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     margin: "0 0.5rem",
                   }}
                 >
-                  <i className="fas fa-comment-dots me-2" style={{ color: "#ff7a00", width: "20px" }}></i>
+                  <Icon name="message-circle" className="me-2" style={{ width: "20px" }} />
                   Enviar Feedback (NPS)
                 </button>
                 {ticket.code && (
@@ -309,11 +303,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                     onClick={handleCopyCode}
                     style={{
                       padding: "0.75rem 1rem",
-                      borderRadius: "6px",
+                      borderRadius: "8px",
                       margin: "0 0.5rem",
                     }}
                   >
-                    <i className="fas fa-copy me-2" style={{ color: "#6c757d", width: "20px" }}></i>
+                    <Icon name="copy" className="me-2" style={{ width: "20px" }} />
                     Copiar Código
                   </button>
                 )}
@@ -322,11 +316,11 @@ export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback 
                   onClick={handleViewEvent}
                   style={{
                     padding: "0.75rem 1rem",
-                    borderRadius: "6px",
+                    borderRadius: "8px",
                     margin: "0 0.5rem",
                   }}
                 >
-                  <i className="fas fa-info-circle me-2" style={{ color: "#17a2b8", width: "20px" }}></i>
+                  <Icon name="info" className="me-2" style={{ width: "20px" }} />
                   Ver Informações do Evento
                 </button>
                 <hr className="dropdown-divider my-2" style={{ margin: "0.5rem 0" }} />

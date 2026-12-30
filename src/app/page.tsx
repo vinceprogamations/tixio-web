@@ -1,31 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Carousel } from "@/components/Carousel";
-import { SearchBox } from "@/components/SearchBox";
+import { Carousel, type CarouselSlide } from "@/components/Carousel";
+import { SmartSearch, useSearchSuggestions } from "@/components/SmartSearch";
 import { CategoryPills } from "@/components/CategoryPills";
 import { EventCard } from "@/components/EventCard";
-import { EventCardSkeleton } from "@/components/EventCardSkeleton";
+import { EventGridSkeleton } from "@/components/EventCardSkeleton";
 import { TrustSection } from "@/components/TrustSection";
 import { CompanyCTA } from "@/components/CompanyCTA";
 import { Footer } from "@/components/Footer";
-import { Skeleton } from "@/components/Skeleton";
+import { EmptyState } from "@/components/EmptyState";
+import { Icon } from "@/components/Icon";
 import { auth, db } from "@/lib/firebase";
-import { collection, onSnapshot, query, orderBy, limit, doc, getDoc, getDocs, where } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { isEventUpcoming } from "@/utils/dateUtils";
 import { getRecommendedEvents, getPopularEvents } from "@/utils/recommendations";
 import { PREDEFINED_CATEGORIES } from "@/constants";
-
-interface CarouselSlide {
-  id: string;
-  title: string;
-  description: string;
-  imageUrl: string;
-  ctaText: string;
-  ctaLink: string;
-}
 
 import { AgeRating } from "@/components/AgeRatingBadge";
 
@@ -40,57 +33,84 @@ interface TixioEvent {
   capacity?: number;
   imageUrl?: string;
   category?: string;
+  categories?: string[];
   description?: string;
   organizerName?: string;
   ageRating?: AgeRating;
   ageRatingReason?: string;
 }
 
+const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1920&q=80`;
+
+const HIGHLIGHTS: CarouselSlide[] = [
+  {
+    id: "1",
+    title: "Descubra seu próximo evento inesquecível",
+    description: "Busque por shows, esportes, conferências e mais perto de você.",
+    imageUrl: photo("photo-1470229722913-7c0e2dbbafd3"),
+    ctaText: "Explorar Eventos",
+    ctaLink: "/evento",
+  },
+  {
+    id: "2",
+    title: "Eventos de Música ao Vivo",
+    description: "Os melhores shows e festivais de música do país.",
+    imageUrl: photo("photo-1493225457124-a3eb161ffa5f"),
+    ctaText: "Ver Shows",
+    ctaLink: "/evento?category=Música",
+  },
+  {
+    id: "3",
+    title: "Esportes e Atividades",
+    description: "Participe de eventos esportivos e atividades físicas.",
+    imageUrl: photo("photo-1571019613454-1cb2f99b2d8b"),
+    ctaText: "Ver Esportes",
+    ctaLink: "/evento?category=Esportes",
+  },
+];
+
+const plain = (text = "") => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** De segunda a domingo da semana que vem, em AAAA-MM-DD. */
+function nextWeek() {
+  const day = (offset: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + ((8 - date.getDay()) % 7 || 7) + offset);
+    return date.toLocaleDateString("sv-SE");
+  };
+  return { start: day(0), end: day(6) };
+}
+
+const categoriesOf = (event: TixioEvent) => event.categories?.length ? event.categories : [event.category ?? ""];
+
+const SHORTCUTS: Array<{ label: string; matches: (event: TixioEvent) => boolean }> = [
+  { label: "Pop", matches: (event) => plain([event.eventName, ...categoriesOf(event)].join(" ")).split(/\W+/).includes("pop") },
+  { label: "Gratuitos", matches: (event) => !Number(event.price) },
+  {
+    label: "Próxima semana",
+    matches: (event) => {
+      const { start, end } = nextWeek();
+      const date = event.date.slice(0, 10);
+      return date >= start && date <= end;
+    },
+  },
+];
 
 export default function Home() {
   const router = useRouter();
-  const [carouselData, setCarouselData] = useState<CarouselSlide[]>([]);
   const [events, setEvents] = useState<TixioEvent[]>([]);
+  const [searchable, setSearchable] = useState<TixioEvent[]>([]);
   const [cityEvents, setCityEvents] = useState<TixioEvent[]>([]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   const [userCity, setUserCity] = useState<string | null>(null);
   const [isPersonalized, setIsPersonalized] = useState(false);
   const [hasCity, setHasCity] = useState(false);
-
-  // Carousel data - Imagens de alta qualidade otimizadas
-  const defaultCarouselData: CarouselSlide[] = [
-    {
-      id: "1",
-      title: "Descubra seu próximo evento inesquecível",
-      description: "Busque por shows, esportes, conferências e mais perto de você.",
-      // Alta qualidade: w=3840 (4K), q=100 (qualidade máxima), auto=format (formato otimizado)
-      imageUrl: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?ixlib=rb-4.0.3&auto=format&fit=crop&w=3840&q=100",
-      ctaText: "Explorar Eventos",
-      ctaLink: "/evento"
-    },
-    {
-      id: "2", 
-      title: "Eventos de Música ao Vivo",
-      description: "Os melhores shows e festivais de música do país.",
-      imageUrl: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=3840&q=100",
-      ctaText: "Ver Shows",
-      ctaLink: "/evento?category=Música"
-    },
-    {
-      id: "3",
-      title: "Esportes e Atividades",
-      description: "Participe de eventos esportivos e atividades físicas.",
-      imageUrl: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=3840&q=100",
-      ctaText: "Ver Esportes",
-      ctaLink: "/evento?category=Esportes"
-    }
-  ];
+  const [categories, setCategories] = useState<string[]>([]);
+  const [shortcut, setShortcut] = useState<string | null>(null);
 
   useEffect(() => {
-    setCarouselData(defaultCarouselData);
-    
     // FASE 4: Verificar se usuário está logado e buscar recomendações personalizadas
     const unsubAuth = onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -108,6 +128,8 @@ export default function Home() {
             // Verificar se tem perfil completo (interesses ou cidade)
             if (userData.status === 'member' && (userData.interests || userData.city)) {
               setIsPersonalized(true);
+              const popular = await getPopularEvents(100);
+              setSearchable(popular.filter((event) => isEventUpcoming(event.date)).map(e => ({ ...e, tickets: e.tickets || 0 })));
               
               // Buscar recomendações por interesses
               if (userData.interests && userData.interests.length > 0) {
@@ -119,7 +141,6 @@ export default function Home() {
                 setEvents(upcomingRecommended.map(e => ({ ...e, tickets: e.tickets || 0 })));
               } else {
                 // Se não tiver interesses, buscar eventos populares
-                const popular = await getPopularEvents(8);
                 const upcomingPopular = popular.filter((event) => isEventUpcoming(event.date));
                 setEvents(upcomingPopular.map(e => ({ ...e, tickets: e.tickets || 0 })));
               }
@@ -128,7 +149,6 @@ export default function Home() {
               if (userData.city) {
                 try {
                   // Buscar eventos populares e filtrar por cidade (mais eficiente)
-                  const popular = await getPopularEvents(30);
                   const cityFiltered = popular
                     .filter((event) => {
                       // Verificar se a cidade está no location (case-insensitive)
@@ -157,161 +177,121 @@ export default function Home() {
       
       // Se não estiver logado ou não tiver perfil: buscar eventos populares
       setIsPersonalized(false);
-      const popular = await getPopularEvents(8);
-      const upcomingPopular = popular.filter((event) => isEventUpcoming(event.date));
-      setEvents(upcomingPopular.map(e => ({ ...e, tickets: e.tickets || 0 })));
+      try {
+        // Busca mais do que mostra: a caixa de busca sugere todos
+        const popular = await getPopularEvents(100);
+        const upcoming = popular.filter((event) => isEventUpcoming(event.date)).map(e => ({ ...e, tickets: e.tickets || 0 }));
+        setEvents(upcoming);
+        setSearchable(upcoming);
+      } catch (error) {
+        console.error('Erro ao buscar eventos:', error);
+        setFailed(true);
+      }
       setLoading(false);
     });
 
     return () => unsubAuth();
   }, []);
 
+  const suggestions = useSearchSuggestions(searchable);
+
   const handleSearch = (query: string) => {
-    if (query.trim()) {
-      router.push(`/evento?search=${encodeURIComponent(query)}`);
-    }
+    if (query) router.push(`/evento?search=${encodeURIComponent(query)}`);
   };
 
-  const handleCategoryToggle = (category: string) => {
-    setSelectedCategories(prev => 
-      prev.includes(category) 
-        ? prev.filter(c => c !== category)
-        : [...prev, category]
-    );
+  const filtering = categories.length > 0 || shortcut !== null;
+  const activeShortcut = SHORTCUTS.find((item) => item.label === shortcut);
+  // Sem filtro, mostra os recomendados; com filtro, procura em todos
+  const shown = (filtering ? searchable : events)
+    .filter((event) => categories.length === 0 || categories.some((category) => categoriesOf(event).some((own) => plain(own) === plain(category))))
+    .filter((event) => !activeShortcut || activeShortcut.matches(event))
+    .slice(0, 8);
+
+  const clearFilters = () => {
+    setCategories([]);
+    setShortcut(null);
   };
-
-  const filteredEvents = events.filter(event => {
-    if (selectedCategories.length === 0) return true;
-    return selectedCategories.some(cat => 
-      event.category?.toLowerCase().includes(cat.toLowerCase())
-    );
-  });
-
-  if (loading) {
-    return (
-      <div className="min-vh-100" style={{ background: "#fff7ef", padding: "2rem 1rem" }}>
-        <div className="container">
-          <div className="row mb-4">
-            <div className="col-12">
-              <Skeleton width="300px" height="3rem" className="mb-3" />
-              <Skeleton width="200px" height="1.5rem" />
-            </div>
-          </div>
-          <div className="row g-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="col-12 col-md-6 col-lg-4">
-                <EventCardSkeleton />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div style={{ background: "#fff7ef", minHeight: "100vh" }}>
-      {/* Hero Section with Carousel */}
-      <section style={{ position: "relative" }}>
-        <Carousel data={carouselData} />
-      </section>
-      
-      {/* Search Box - Integrada ao layout (não flutuante) */}
-      <section className="container py-3" style={{ maxWidth: 1200 }}>
-        <SearchBox 
-          placeholder="Buscar eventos, locais ou categorias..."
-          onSearch={handleSearch}
-        />
+    <div style={{ background: "var(--background-off-white)" }}>
+      <Carousel data={HIGHLIGHTS} />
+
+      <section className="container py-4" style={{ maxWidth: 1200 }}>
+        <SmartSearch placeholder="Busque por evento, cidade ou categoria" onSearch={handleSearch} suggestions={suggestions} />
+        <div className="chip-group mt-3" role="group" aria-label="Atalhos de busca">
+          {SHORTCUTS.map(({ label }) => (
+            <button
+              key={label}
+              type="button"
+              className={`chip ${shortcut === label ? "active" : ""}`}
+              aria-pressed={shortcut === label}
+              onClick={() => setShortcut(shortcut === label ? null : label)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </section>
 
-      {/* Events Section */}
-      <section className="container py-4 py-md-5" style={{ maxWidth: 1200, paddingTop: '2rem', paddingBottom: '2rem' }}>
-        <div className="row">
-          <div className="col-12">
-            <h2 className="section-heading mb-3 mb-md-4" style={{ color: 'var(--text-primary)', fontSize: 'clamp(1.25rem, 5vw, 1.5rem)' }}>
-              {isPersonalized && userName 
-                ? `Recomendado para você, ${userName.split(' ')[0]}!` 
-                : "Eventos em Destaque"}
+      <section className="container pb-5" style={{ maxWidth: 1200 }}>
+        <div className="d-flex align-items-end justify-content-between gap-3 mb-3">
+          <div>
+            <h2 className="tx-heading">
+              {isPersonalized && userName ? `Recomendado para você, ${userName.split(" ")[0]}!` : "Eventos em Destaque"}
             </h2>
-            {isPersonalized && (
-              <p className="text-muted mb-3">
-                <i className="fas fa-magic me-2"></i>
-                Eventos selecionados especialmente para você com base nos seus interesses
-              </p>
-            )}
-            
-            {/* Category Pills */}
-            <CategoryPills
-              categories={PREDEFINED_CATEGORIES}
-              selectedCategories={selectedCategories}
-              onCategoryToggle={handleCategoryToggle}
-            />
-            
-            {/* Events Grid */}
-            <div className="events-grid mt-4">
-              {filteredEvents.length === 0 ? (
-                <div className="col-12">
-                  <div className="empty-state text-center py-5">
-                    <i className="fas fa-calendar-alt fa-3x mb-3" style={{ color: 'var(--primary-orange)' }}></i>
-                    <h5 style={{ color: 'var(--text-primary)' }}>Nenhum evento encontrado</h5>
-                    <p className="text-muted">Tente ajustar os filtros ou explore todas as categorias</p>
-                    <button 
-                      className="btn btn-brand"
-                      onClick={() => setSelectedCategories([])}
-                    >
-                      Ver Todos os Eventos
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                filteredEvents.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))
-              )}
-            </div>
-            
-            {/* View All Events Button */}
-            {filteredEvents.length > 0 && (
-              <div className="text-center mt-4">
-                <button 
-                  className="btn btn-secondary-brand"
-                  onClick={() => router.push('/evento')}
-                >
-                  Ver Todos os Eventos
-                </button>
-              </div>
-            )}
+            {isPersonalized && <p className="text-muted mb-0">Eventos selecionados especialmente para você com base nos seus interesses</p>}
           </div>
         </div>
 
-        {/* Seção de Eventos na Cidade do Usuário */}
+        <div className="mb-3">
+          <CategoryPills
+            categories={PREDEFINED_CATEGORIES}
+            selectedCategories={categories}
+            onCategoryToggle={(category) =>
+              setCategories((current) => (current.includes(category) ? current.filter((c) => c !== category) : [...current, category]))
+            }
+          />
+        </div>
+
+        {loading ? (
+          <EventGridSkeleton />
+        ) : failed ? (
+          <EmptyState icon="circle-alert" title="Não conseguimos carregar os eventos" text="Verifique sua conexão e tente de novo.">
+            <button className="btn btn-brand" onClick={() => window.location.reload()}>Tentar de novo</button>
+          </EmptyState>
+        ) : shown.length === 0 ? (
+          <EmptyState icon="calendar-days" title={shortcut === "Gratuitos" ? "Nenhum evento gratuito no momento" : "Nenhum evento encontrado"} text="Tente ajustar os filtros ou explore todas as categorias.">
+            {filtering
+              ? <button className="btn btn-brand" onClick={clearFilters}>Ver Todos os Eventos</button>
+              : <Link href="/evento" className="btn btn-brand">Ver Todos os Eventos</Link>}
+          </EmptyState>
+        ) : (
+          <>
+            <div className="events-grid">
+              {shown.map((event) => <EventCard key={event.id} event={event} />)}
+            </div>
+            <div className="text-center mt-4">
+              <Link href="/evento" className="btn btn-secondary btn-lg gap-2">
+                Ver Todos os Eventos
+                <Icon name="arrow-right" size={18} className="tx-arrow" />
+              </Link>
+            </div>
+          </>
+        )}
+
         {hasCity && cityEvents.length > 0 && (
-          <div className="row mt-4 mt-md-5">
-            <div className="col-12">
-              <h2 className="section-heading mb-3 mb-md-4" style={{ color: 'var(--text-primary)', fontSize: 'clamp(1.25rem, 5vw, 1.5rem)' }}>
-                <i className="fas fa-map-marker-alt me-2" style={{ color: "#ff7a00" }}></i>
-                Acontecer em {userCity}
-              </h2>
-              <p className="text-muted mb-3">
-                Eventos imperdíveis perto de você
-              </p>
-              <div className="events-grid">
-                {cityEvents.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))}
-              </div>
+          <div className="mt-5">
+            <h2 className="tx-heading mb-1">Acontece em {userCity}</h2>
+            <p className="text-muted mb-3">Eventos imperdíveis perto de você</p>
+            <div className="events-grid">
+              {cityEvents.map((event) => <EventCard key={event.id} event={event} />)}
             </div>
           </div>
         )}
       </section>
 
-      {/* Trust Section */}
       <TrustSection />
-
-      {/* Company CTA Section */}
       <CompanyCTA />
-
-      {/* Footer */}
       <Footer />
     </div>
   );

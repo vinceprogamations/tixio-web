@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function RetiradaTerceirosPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -63,7 +64,7 @@ export default function RetiradaTerceirosPage() {
             </div>
 
             <div className="alert alert-info border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-shield-alt me-2"></i>
+              <Icon name="shield-check" className="me-2" />
               <strong>Segurança em Primeiro Lugar</strong>
               <p className="mb-0 mt-2">Todas as medidas de segurança são tomadas para proteger seus ingressos. Em caso de dúvidas, entre em contato conosco.</p>
             </div>

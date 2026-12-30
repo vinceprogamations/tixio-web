@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function SobrePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -42,7 +43,7 @@ export default function SobrePage() {
               <div className="row g-3">
                 <div className="col-md-6">
                   <div className="d-flex align-items-start gap-2">
-                    <i className="fas fa-check-circle mt-1" style={{ color: "var(--primary-orange)" }}></i>
+                    <Icon name="circle-check" className="mt-1" />
                     <div>
                       <strong>Venda de Ingressos Online</strong>
                       <p className="text-muted small mb-0">Sistema completo de vendas com múltiplas formas de pagamento</p>
@@ -51,7 +52,7 @@ export default function SobrePage() {
                 </div>
                 <div className="col-md-6">
                   <div className="d-flex align-items-start gap-2">
-                    <i className="fas fa-check-circle mt-1" style={{ color: "var(--primary-orange)" }}></i>
+                    <Icon name="circle-check" className="mt-1" />
                     <div>
                       <strong>Gestão de Eventos</strong>
                       <p className="text-muted small mb-0">Dashboard completo para organizadores</p>
@@ -60,7 +61,7 @@ export default function SobrePage() {
                 </div>
                 <div className="col-md-6">
                   <div className="d-flex align-items-start gap-2">
-                    <i className="fas fa-check-circle mt-1" style={{ color: "var(--primary-orange)" }}></i>
+                    <Icon name="circle-check" className="mt-1" />
                     <div>
                       <strong>Check-in Digital</strong>
                       <p className="text-muted small mb-0">Sistema de validação com QR Code</p>
@@ -69,7 +70,7 @@ export default function SobrePage() {
                 </div>
                 <div className="col-md-6">
                   <div className="d-flex align-items-start gap-2">
-                    <i className="fas fa-check-circle mt-1" style={{ color: "var(--primary-orange)" }}></i>
+                    <Icon name="circle-check" className="mt-1" />
                     <div>
                       <strong>Relatórios e Analytics</strong>
                       <p className="text-muted small mb-0">Dados detalhados sobre seus eventos</p>
@@ -80,7 +81,7 @@ export default function SobrePage() {
             </div>
 
             <div className="alert alert-info border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-info-circle me-2"></i>
+              <Icon name="info" className="me-2" />
               <strong>Entre em Contato</strong>
               <p className="mb-0 mt-2">Tem dúvidas ou sugestões? Entre em contato conosco através do nosso atendimento ao cliente.</p>
             </div>

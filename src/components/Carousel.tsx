@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import styles from "./Carousel.module.css";
 
-interface CarouselSlide {
+export interface CarouselSlide {
   id: string;
   title: string;
   description: string;
@@ -12,171 +15,76 @@ interface CarouselSlide {
   ctaLink: string;
 }
 
-interface CarouselProps {
-  data: CarouselSlide[];
-  autoPlay?: boolean;
-  interval?: number;
-}
+export function Carousel({ data, interval = 7000 }: { data: CarouselSlide[]; interval?: number }) {
+  const [current, setCurrent] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [hovered, setHovered] = useState(false);
 
-export function Carousel({ data, autoPlay = true, interval = 5000 }: CarouselProps) {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [imagesLoaded, setImagesLoaded] = useState<Set<number>>(new Set());
-
-  // Pré-carregar imagens para garantir alta qualidade
+  // Quem pediu menos movimento no sistema troca os slides na mão
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    const preloadImages = () => {
-      data.forEach((slide, index) => {
-        const img = new Image();
-        img.src = slide.imageUrl;
-        img.onload = () => {
-          setImagesLoaded(prev => new Set([...prev, index]));
-        };
-        img.onerror = () => {
-          // Se falhar, ainda marca como carregado para não ficar preso no loading
-          setImagesLoaded(prev => new Set([...prev, index]));
-        };
-      });
-    };
-    preloadImages();
-  }, [data]);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+  }, []);
 
   useEffect(() => {
-    if (!autoPlay || data.length <= 1) return;
-
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % data.length);
-    }, interval);
-
+    if (!playing || hovered || data.length < 2) return;
+    const timer = setInterval(() => setCurrent((i) => (i + 1) % data.length), interval);
     return () => clearInterval(timer);
-  }, [autoPlay, interval, data.length]);
-
-  const goToSlide = (index: number) => {
-    if (isTransitioning || index === currentSlide) return;
-    
-    setIsTransitioning(true);
-    setCurrentSlide(index);
-    
-    setTimeout(() => {
-      setIsTransitioning(false);
-    }, 300);
-  };
-
-  const goToPrevious = () => {
-    const newIndex = currentSlide === 0 ? data.length - 1 : currentSlide - 1;
-    goToSlide(newIndex);
-  };
-
-  const goToNext = () => {
-    const newIndex = (currentSlide + 1) % data.length;
-    goToSlide(newIndex);
-  };
-
-  if (!data || data.length === 0) {
-    return (
-      <div className={styles.carouselContainer}>
-        <div className={styles.placeholderSlide}>
-          <div className={styles.placeholderContent}>
-            <h1 className={styles.heroTitle}>Descubra seu próximo evento inesquecível</h1>
-            <p className={styles.heroDescription}>
-              Busque por shows, esportes, conferências e mais perto de você.
-            </p>
-            <button className={styles.heroCTA}>
-              Explorar Eventos
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  }, [playing, hovered, interval, data.length]);
 
   return (
-    <div className={styles.carouselContainer}>
-      {/* Slides */}
-      <div className={styles.slidesContainer}>
-        {data.map((slide, index) => (
-          <div
-            key={slide.id}
-            className={`${styles.slide} ${index === currentSlide ? styles.active : ''}`}
-            style={{
-              transform: `translateX(${(index - currentSlide) * 100}%)`
-            }}
-          >
-            {/* Imagem de alta qualidade com otimização */}
-            <div 
-              className={styles.slideImage}
-              style={{
-                backgroundImage: `url(${slide.imageUrl})`,
-                opacity: imagesLoaded.has(index) ? 1 : 0,
-                transition: 'opacity 0.5s ease-in-out'
-              }}
-            />
-            
-            {/* Placeholder enquanto carrega */}
-            {!imagesLoaded.has(index) && (
-              <div className={styles.imagePlaceholder}>
-                <div className="spinner-border text-light" role="status">
-                  <span className="visually-hidden">Carregando...</span>
-                </div>
-              </div>
-            )}
-
-            {/* Overlay */}
-            <div className={styles.overlay}></div>
-            
-            {/* Content */}
-            <div className={styles.slideContent}>
-              <div className={styles.contentWrapper}>
-                <h1 className={styles.heroTitle}>{slide.title}</h1>
-                <p className={styles.heroDescription}>{slide.description}</p>
-                <button 
-                  className={styles.heroCTA}
-                  onClick={() => window.location.href = slide.ctaLink}
-                >
-                  {slide.ctaText}
-                </button>
-              </div>
+    <section
+      className={styles.carousel}
+      aria-roledescription="carrossel"
+      aria-label="Destaques"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+    >
+      {data.map((slide, index) => {
+        const active = index === current;
+        const Title = index === 0 ? "h1" : "h2";
+        return (
+          <div key={slide.id} className={styles.slide} data-active={active || undefined} inert={!active}>
+            <Image src={slide.imageUrl} alt="" fill sizes="100vw" priority={index === 0} className={styles.image} />
+            <div className={styles.overlay} />
+            <div className={`container ${styles.content}`}>
+              <Title className={styles.title}>{slide.title}</Title>
+              <p className={styles.description}>{slide.description}</p>
+              <Link href={slide.ctaLink} className="btn btn-brand btn-lg">{slide.ctaText}</Link>
             </div>
           </div>
-        ))}
-      </div>
+        );
+      })}
 
-      {/* Navigation Arrows - Removidos no mobile (usuários sabem deslizar) */}
-      {data.length > 1 && typeof window !== 'undefined' && window.innerWidth > 768 && (
+      {data.length > 1 && (
         <>
-          <button 
-            className={`${styles.navButton} ${styles.navButtonLeft}`}
-            onClick={goToPrevious}
-            aria-label="Slide anterior"
-          >
-            <i className="fas fa-chevron-left"></i>
+          <button type="button" className={`${styles.arrow} ${styles.previous}`} onClick={() => setCurrent((i) => (i - 1 + data.length) % data.length)} aria-label="Destaque anterior">
+            <Icon name="chevron-left" size={24} />
           </button>
-          
-          <button 
-            className={`${styles.navButton} ${styles.navButtonRight}`}
-            onClick={goToNext}
-            aria-label="Próximo slide"
-          >
-            <i className="fas fa-chevron-right"></i>
+          <button type="button" className={`${styles.arrow} ${styles.next}`} onClick={() => setCurrent((i) => (i + 1) % data.length)} aria-label="Próximo destaque">
+            <Icon name="chevron-right" size={24} />
           </button>
         </>
       )}
 
-      {/* Dots Indicator */}
       {data.length > 1 && (
-        <div className={styles.dotsContainer}>
-          {data.map((_, index) => (
+        <div className={styles.controls}>
+          <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pausar destaques" : "Passar destaques sozinho"}>
+            <Icon name={playing ? "pause" : "play"} size={16} />
+          </button>
+          {data.map((slide, index) => (
             <button
-              key={index}
-              className={`${styles.dot} ${index === currentSlide ? styles.activeDot : ''}`}
-              onClick={() => goToSlide(index)}
-              aria-label={`Ir para slide ${index + 1}`}
+              key={slide.id}
+              type="button"
+              className={styles.dot}
+              onClick={() => setCurrent(index)}
+              aria-label={`Destaque ${index + 1}: ${slide.title}`}
+              aria-current={index === current || undefined}
             />
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

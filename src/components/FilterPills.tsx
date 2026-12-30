@@ -13,7 +13,7 @@ export function FilterPills({ categories, selectedCategory, onCategoryChange }: 
         className={`btn btn-pill ${selectedCategory === null ? 'btn-pill-active' : 'btn-pill-inactive'}`}
         onClick={() => onCategoryChange(null)}
         style={{
-          borderRadius: "20px",
+          borderRadius: "16px",
           padding: "8px 16px",
           fontSize: "0.9rem",
           fontWeight: "500",
@@ -30,7 +30,7 @@ export function FilterPills({ categories, selectedCategory, onCategoryChange }: 
           className={`btn btn-pill ${selectedCategory === category ? 'btn-pill-active' : 'btn-pill-inactive'}`}
           onClick={() => onCategoryChange(category)}
           style={{
-            borderRadius: "20px",
+            borderRadius: "16px",
             padding: "8px 16px",
             fontSize: "0.9rem",
             fontWeight: "500",

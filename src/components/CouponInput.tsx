@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useState } from "react";
 
 interface CouponInputProps {
@@ -54,7 +55,7 @@ export function CouponInput({ onApply, disabled = false }: CouponInputProps) {
   return (
     <div className="mb-3">
       <label className="form-label fw-semibold mb-2">
-        <i className="fas fa-tag me-2"></i>
+        <Icon name="tag" className="me-2" />
         Cupom de Desconto
       </label>
       {!applied ? (
@@ -96,7 +97,7 @@ export function CouponInput({ onApply, disabled = false }: CouponInputProps) {
               </>
             ) : (
               <>
-                <i className="fas fa-check me-2"></i>
+                <Icon name="check" className="me-2" />
                 Aplicar
               </>
             )}
@@ -110,7 +111,7 @@ export function CouponInput({ onApply, disabled = false }: CouponInputProps) {
       ) : (
         <div className="alert alert-success d-flex align-items-center justify-content-between">
           <div>
-            <i className="fas fa-check-circle me-2"></i>
+            <Icon name="circle-check" className="me-2" />
             <strong>Cupom aplicado!</strong>
             {discount && (
               <span className="ms-2">
@@ -124,7 +125,7 @@ export function CouponInput({ onApply, disabled = false }: CouponInputProps) {
             type="button"
             aria-label="Remover cupom aplicado"
           >
-            <i className="fas fa-times me-1" aria-hidden="true"></i>
+            <Icon name="x" className="me-1" />
             Remover
           </button>
         </div>

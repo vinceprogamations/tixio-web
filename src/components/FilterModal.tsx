@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PriceRangeSlider } from "./PriceRangeSlider";
 import { QuickDateFilters } from "./QuickDateFilters";
@@ -180,9 +181,9 @@ export function FilterModal({
                 left: 0,
                 right: 0,
                 maxHeight: "90vh",
-                borderTopLeftRadius: "20px",
-                borderTopRightRadius: "20px",
-                animation: "drawerSlideUp 0.3s ease-out",
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                animation: "drawerSlideUp 200ms ease-out",
                 WebkitOverflowScrolling: "touch",
                 paddingBottom: `max(1rem, env(safe-area-inset-bottom, 0px))`, // Espaço para barra do Android
               }
@@ -193,26 +194,25 @@ export function FilterModal({
                 width: "90%",
                 maxWidth: "500px",
                 maxHeight: "90vh",
-                borderRadius: "24px",
-                animation: "modalSlideIn 0.3s ease-out",
+                borderRadius: "16px",
+                animation: "modalSlideIn 200ms ease-out",
               }),
           backgroundColor: "#fff",
           zIndex: 1101, // Acima de tudo, inclusive backdrop (1100)
-          boxShadow: "0 10px 40px rgba(0, 0, 0, 0.2)",
+          boxShadow: "var(--shadow-raised)",
           overflowY: "auto",
         }}
       >
         <div className={isMobile ? "p-3" : "p-4"}>
           {/* Cabeçalho */}
           <div className={`d-flex justify-content-between align-items-center ${isMobile ? "mb-3" : "mb-4"}`}>
-            <h5
+            <h2
               id="filter-modal-title"
-              className="mb-0 fw-semibold"
-              style={{ color: "#1d1d1f" }}
+              className="tx-section-title"
             >
-              <i className="fas fa-filter me-2" style={{ color: "#ff7a00" }}></i>
+              <Icon name="sliders-horizontal" className="me-2" />
               Filtros
-            </h5>
+            </h2>
             <button
               ref={closeButtonRef}
               type="button"
@@ -226,51 +226,24 @@ export function FilterModal({
           <div className="mb-4">
             {/* Ordenação */}
             <div className="mb-4">
-              <h6 className="text-muted mb-3 fw-600">Ordenar por:</h6>
-              <div className="d-flex flex-column gap-2" role="radiogroup" aria-label="Opções de ordenação">
-                {[
-                  { value: "recent", label: "Recentes", icon: "fa-clock" },
-                  { value: "priceAsc", label: "Preço: Menor para Maior", icon: "fa-arrow-up" },
-                  { value: "priceDesc", label: "Preço: Maior para Menor", icon: "fa-arrow-down" },
-                  { value: "dateAsc", label: "Data: Mais Próxima", icon: "fa-calendar-alt" },
-                  { value: "dateDesc", label: "Data: Mais Distante", icon: "fa-calendar" },
-                ].map((option) => (
-                  <label
-                    key={option.value}
-                    className={`d-flex align-items-center p-3 rounded border cursor-pointer ${
-                      tempFilters.sort === option.value
-                        ? "border-brand bg-light"
-                        : "border-secondary"
-                    }`}
-                    style={{
-                      cursor: "pointer",
-                      transition: "all 0.2s ease",
-                      backgroundColor: tempFilters.sort === option.value ? "rgba(255, 122, 0, 0.1)" : "transparent",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="sort"
-                      value={option.value}
-                      checked={tempFilters.sort === option.value}
-                      onChange={() =>
-                        setTempFilters((prev) => ({ ...prev, sort: option.value }))
-                      }
-                      className="me-3"
-                      style={{ cursor: "pointer" }}
-                    />
-                    <i className={`fas ${option.icon} me-2`} style={{ color: tempFilters.sort === option.value ? "#ff7a00" : "#6c757d" }}></i>
-                    <span style={{ color: tempFilters.sort === option.value ? "#ff7a00" : "#212529", fontWeight: tempFilters.sort === option.value ? "600" : "normal" }}>
-                      {option.label}
-                    </span>
-                  </label>
-                ))}
-              </div>
+              <h3 className="h6 fw-semibold mb-2">Ordenar por</h3>
+              <select
+                className="form-select"
+                aria-label="Ordenar por"
+                value={tempFilters.sort}
+                onChange={(e) => setTempFilters((prev) => ({ ...prev, sort: e.target.value }))}
+              >
+                <option value="recent">Mais recentes</option>
+                <option value="dateAsc">Data mais próxima</option>
+                <option value="dateDesc">Data mais distante</option>
+                <option value="priceAsc">Menor preço</option>
+                <option value="priceDesc">Maior preço</option>
+              </select>
             </div>
 
             {/* Faixa de Preço */}
             <div className="mb-4">
-              <h6 className="text-muted mb-3 fw-600">Faixa de Preço:</h6>
+              <h3 className="h6 fw-semibold mb-2">Faixa de preço</h3>
               <PriceRangeSlider
                 min={priceRange.min}
                 max={priceRange.max}
@@ -281,7 +254,7 @@ export function FilterModal({
 
             {/* Data */}
             <div className="mb-4">
-              <h6 className="text-muted mb-3 fw-600">Data:</h6>
+              <h3 className="h6 fw-semibold mb-2">Data</h3>
               <QuickDateFilters
                 onSelect={(date) =>
                   setTempFilters((prev) => ({ ...prev, date: date || "" }))
@@ -303,7 +276,7 @@ export function FilterModal({
 
             {/* Classificação Indicativa */}
             <div className="mb-4">
-              <h6 className="text-muted mb-3 fw-600">Classificação Indicativa:</h6>
+              <h3 className="h6 fw-semibold mb-2">Classificação indicativa</h3>
               <select
                 className="form-select"
                 value={tempFilters.ageRating || ""}
@@ -329,16 +302,14 @@ export function FilterModal({
               className="btn btn-outline-secondary flex-fill"
               onClick={handleClear}
             >
-              <i className="fas fa-times me-2"></i>
-              Limpar Filtros
+              Limpar
             </button>
             <button
               type="button"
               className="btn btn-brand flex-fill"
               onClick={handleApply}
             >
-              <i className="fas fa-check me-2"></i>
-              Aplicar
+              Ver eventos
             </button>
           </div>
         </div>

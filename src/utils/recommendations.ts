@@ -158,6 +158,8 @@ export async function getPopularEvents(maxResults: number = 8): Promise<Recommen
 
   try {
     const snapshot = await getDocs(eventsQuery);
+    // Sem internet o Firestore devolve o cache vazio em vez de dar erro
+    if (snapshot.empty && snapshot.metadata.fromCache) throw new Error('Sem conexão com o banco');
     return snapshot.docs
       .filter((doc) => {
         const data = doc.data();
@@ -182,8 +184,9 @@ export async function getPopularEvents(maxResults: number = 8): Promise<Recommen
       };
     });
   } catch (error) {
+    // Quem chama mostra o aviso com "Tentar de novo"
     console.error('Erro ao buscar eventos populares:', error);
-    return [];
+    throw error;
   }
 }
 

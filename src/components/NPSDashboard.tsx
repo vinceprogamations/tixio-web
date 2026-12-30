@@ -1,26 +1,12 @@
 "use client";
 
+import { EmptyState } from "@/components/EmptyState";
+import { Icon } from "@/components/Icon";
+import { Skeleton } from "@/components/Skeleton";
 import { authHeader } from "@/lib/auth-header";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-} from "chart.js";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-);
 
 const Bar = dynamic(() => import("react-chartjs-2").then(m => m.Bar), { ssr: false });
 
@@ -62,165 +48,73 @@ export function NPSDashboard({ organizerUid }: { organizerUid: string }) {
     return () => clearInterval(interval);
   }, [organizerUid]);
 
+  const title = <h2 className="tx-section-title mb-3"><Icon name="message-circle" size={20} />O que o público achou</h2>;
+
   if (loading) {
     return (
-      <div className="card border-0 shadow-sm" style={{ borderRadius: "24px" }}>
-        <div className="card-body p-4">
-          <div className="text-center py-4">
-            <div className="spinner-border text-primary" role="status">
-              <span className="visually-hidden">Carregando...</span>
-            </div>
-          </div>
+      <section className="card border-0" aria-busy="true">
+        <div className="card-body p-3 p-md-4">
+          {title}
+          <Skeleton width={120} height={64} className="mb-3" />
+          <Skeleton height={16} />
         </div>
-      </div>
+      </section>
     );
   }
 
   if (!stats || stats.total === 0) {
     return (
-      <div className="card border-0 shadow-sm" style={{ borderRadius: "24px" }}>
-        <div className="card-body p-4">
-          <h5 className="mb-3 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-            <i className="fas fa-chart-line me-2" style={{ color: "#ff7a00" }}></i>
-            NPS (Net Promoter Score)
-          </h5>
-          <div className="text-center py-5 text-muted">
-            <i className="fas fa-star fa-3x mb-3 opacity-25"></i>
-            <p className="small">Sem feedback disponível ainda</p>
-          </div>
+      <section className="card border-0">
+        <div className="card-body p-3 p-md-4">
+          {title}
+          <EmptyState icon="message-circle" title="Nenhuma avaliação ainda" text="Quem foi ao evento pode avaliar em Meus ingressos." />
         </div>
-      </div>
+      </section>
     );
   }
 
-  // Determinar cor do NPS
-  const npsColor = stats.nps >= 50 ? "#28a745" : stats.nps >= 0 ? "#ffc107" : "#dc3545";
-  const npsLabel = stats.nps >= 50 ? "Excelente" : stats.nps >= 0 ? "Bom" : "Precisa Melhorar";
-
-  // Gráfico de distribuição NPS
-  const npsDistribution = {
-    labels: ["Detratores (0-6)", "Passivos (7-8)", "Promotores (9-10)"],
-    datasets: [
-      {
-        label: "Participantes",
-        data: [stats.detractors, stats.passives, stats.promoters],
-        backgroundColor: ["#dc3545", "#ffc107", "#28a745"],
-        borderColor: ["#c82333", "#e0a800", "#218838"],
-        borderWidth: 1,
-      },
-    ],
-  };
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false,
-      },
-      tooltip: {
-        callbacks: {
-          label: (context: any) => {
-            const total = stats.total;
-            const percentage = total > 0 ? ((context.parsed.y / total) * 100).toFixed(1) : 0;
-            return `${context.parsed.y} participantes (${percentage}%)`;
-          },
-        },
-      },
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        ticks: {
-          stepSize: 1,
-        },
-      },
-    },
-  };
+  const label = stats.nps >= 50 ? "Excelente" : stats.nps >= 0 ? "Bom" : "Precisa melhorar";
+  const groups = [
+    { label: "Recomendam (9 e 10)", count: stats.promoters, color: "var(--success)" },
+    { label: "Neutros (7 e 8)", count: stats.passives, color: "#adb5bd" },
+    { label: "Não recomendam (0 a 6)", count: stats.detractors, color: "var(--danger)" },
+  ];
 
   return (
-    <div className="card border-0 shadow-sm" style={{ borderRadius: "24px" }}>
-      <div className="card-body p-4">
-        <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-          <i className="fas fa-chart-line me-2" style={{ color: "#ff7a00" }}></i>
-          NPS (Net Promoter Score)
-        </h5>
-
-        {/* Score Principal */}
-        <div className="text-center mb-4 p-4 rounded" style={{
-          background: `linear-gradient(135deg, ${npsColor}15 0%, ${npsColor}05 100%)`,
-          border: `2px solid ${npsColor}40`,
-        }}>
-          <div className="h1 mb-2 fw-bold" style={{ color: npsColor, fontSize: "3.5rem" }}>
-            {stats.nps}
+    <section className="card border-0">
+      <div className="card-body p-3 p-md-4">
+        {title}
+        <div className="row g-4 align-items-center">
+          <div className="col-md-4">
+            <p className="mb-0 d-flex align-items-baseline gap-2">
+              <strong className="tx-num" style={{ fontFamily: "Poppins, sans-serif", fontSize: 56, lineHeight: 1 }}>{stats.nps}</strong>
+              <span className="fw-semibold">{label}</span>
+            </p>
+            <p className="text-muted small mb-0 mt-2">
+              Nota NPS, de -100 a 100, com {stats.total} {stats.total === 1 ? "avaliação" : "avaliações"}
+            </p>
           </div>
-          <div className="fw-semibold mb-1" style={{ color: "#495057", fontSize: "1.1rem" }}>
-            {npsLabel}
-          </div>
-          <div className="small text-muted">
-            {stats.total} {stats.total !== 1 ? 'avaliações recebidas' : 'avaliação recebida'}
+          <div className="col-md-8">
+            <div className="d-flex gap-1 mb-3" aria-hidden="true" style={{ height: 16 }}>
+              {groups.filter((group) => group.count > 0).map((group) => (
+                <span key={group.label} style={{ flex: group.count, background: group.color, borderRadius: 4 }} />
+              ))}
+            </div>
+            <ul className="list-unstyled d-flex flex-wrap gap-3 mb-0 small">
+              {groups.map((group) => (
+                <li key={group.label} className="d-flex align-items-center gap-2">
+                  <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 999, background: group.color }} />
+                  {group.label}: <strong className="tx-num">{group.count}</strong>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-
-        {/* Métricas */}
-        <div className="row g-3 mb-4">
-          <div className="col-4">
-            <div className="text-center p-3 rounded" style={{ background: "#f8f9fa" }}>
-              <div className="h4 mb-1 fw-bold" style={{ color: "#28a745" }}>
-                {stats.promoters}
-              </div>
-              <div className="small text-muted">Promotores</div>
-            </div>
-          </div>
-          <div className="col-4">
-            <div className="text-center p-3 rounded" style={{ background: "#f8f9fa" }}>
-              <div className="h4 mb-1 fw-bold" style={{ color: "#ffc107" }}>
-                {stats.passives}
-              </div>
-              <div className="small text-muted">Passivos</div>
-            </div>
-          </div>
-          <div className="col-4">
-            <div className="text-center p-3 rounded" style={{ background: "#f8f9fa" }}>
-              <div className="h4 mb-1 fw-bold" style={{ color: "#dc3545" }}>
-                {stats.detractors}
-              </div>
-              <div className="small text-muted">Detratores</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Gráfico de Distribuição */}
-        <div className="mb-3">
-          <h6 className="fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "#495057" }}>
-            Distribuição NPS
-          </h6>
-          <div style={{ height: "200px" }}>
-            <Bar data={npsDistribution} options={chartOptions} />
-          </div>
-        </div>
-
-        {/* Médias */}
-        <div className="row g-3 mt-3">
-          <div className="col-6">
-            <div className="p-3 rounded" style={{ background: "#f8f9fa" }}>
-              <div className="small text-muted mb-1">NPS Médio</div>
-              <div className="h5 mb-0 fw-bold" style={{ color: "#495057" }}>
-                {stats.averageNPS.toFixed(1)}/10
-              </div>
-            </div>
-          </div>
-          <div className="col-6">
-            <div className="p-3 rounded" style={{ background: "#f8f9fa" }}>
-              <div className="small text-muted mb-1">Avaliação Média</div>
-              <div className="h5 mb-0 fw-bold" style={{ color: "#495057" }}>
-                {stats.averageRating.toFixed(1)}/5
-              </div>
-            </div>
-          </div>
-        </div>
+        <dl className="d-flex flex-wrap gap-4 border-top mt-4 pt-3 mb-0">
+          <div><dt className="text-muted small fw-normal">Nota média de recomendação</dt><dd className="mb-0 fw-semibold tx-num">{stats.averageNPS.toFixed(1).replace(".", ",")} de 10</dd></div>
+          <div><dt className="text-muted small fw-normal">Estrelas em média</dt><dd className="mb-0 fw-semibold tx-num">{stats.averageRating.toFixed(1).replace(".", ",")} de 5</dd></div>
+        </dl>
       </div>
-    </div>
+    </section>
   );
 }
-

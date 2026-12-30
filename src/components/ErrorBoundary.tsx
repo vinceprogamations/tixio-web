@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import React, { Component, ErrorInfo, ReactNode } from "react";
 
 interface Props {
@@ -38,14 +39,14 @@ export class ErrorBoundary extends Component<Props, State> {
           padding: "24px"
         }}>
           <div className="card border-0 shadow-sm text-center" style={{ 
-            borderRadius: "24px",
+            borderRadius: "16px",
             maxWidth: "500px",
             padding: "40px"
           }}>
             <div className="mb-4">
-              <i className="fas fa-exclamation-triangle fa-4x" style={{ color: "#dc3545" }}></i>
+              <Icon name="triangle-alert" size={48} style={{ color: "var(--danger)" }} />
             </div>
-            <h4 className="mb-3 fw-bold" style={{ color: "#1d1d1f" }}>
+            <h4 className="mb-3 fw-bold" style={{ color: "var(--text-primary)" }}>
               Ops! Algo deu errado
             </h4>
             <p className="text-muted mb-4">
@@ -60,22 +61,12 @@ export class ErrorBoundary extends Component<Props, State> {
               </details>
             )}
             <button
-              className="btn"
+              className="btn btn-brand"
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
-              }}
-              style={{
-                borderRadius: "16px",
-                padding: "12px 24px",
-                fontWeight: "600",
-                background: "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
-                color: "#fff",
-                border: "none",
-                boxShadow: "0 4px 12px rgba(255, 122, 0, 0.3)",
-              }}
-            >
-              <i className="fas fa-redo me-2"></i>
+              }}>
+              <Icon name="redo-2" className="me-2" />
               Recarregar Página
             </button>
           </div>

@@ -29,7 +29,7 @@ export function PriceRangeFilter({ minPrice, maxPrice, onPriceChange }: PriceRan
             className={`btn btn-sm ${isActive(range) ? 'btn-pill-active' : 'btn-pill-inactive'}`}
             onClick={() => onPriceChange(range.min, range.max)}
             style={{
-              borderRadius: "20px",
+              borderRadius: "16px",
               padding: "6px 12px",
               fontSize: "0.85rem",
               fontWeight: "500",

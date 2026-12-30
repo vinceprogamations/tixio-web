@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function DefinicaoPrivacidadePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -36,7 +37,7 @@ export default function DefinicaoPrivacidadePage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-lock fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="lock" size={28} className="mb-2" />
                       <h6 className="fw-bold mb-2">Criptografia</h6>
                       <p className="mb-0 small text-muted">Todos os dados são transmitidos e armazenados com criptografia SSL</p>
                     </div>
@@ -45,7 +46,7 @@ export default function DefinicaoPrivacidadePage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-shield-alt fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="shield-check" size={28} className="mb-2" />
                       <h6 className="fw-bold mb-2">Segurança</h6>
                       <p className="mb-0 small text-muted">Sistemas protegidos contra acessos não autorizados</p>
                     </div>
@@ -54,7 +55,7 @@ export default function DefinicaoPrivacidadePage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-user-shield fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="shield-check" size={28} className="mb-2" />
                       <h6 className="fw-bold mb-2">Controle</h6>
                       <p className="mb-0 small text-muted">Você pode acessar, editar ou excluir seus dados a qualquer momento</p>
                     </div>
@@ -63,7 +64,7 @@ export default function DefinicaoPrivacidadePage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-eye-slash fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="eye-off" size={28} className="mb-2" />
                       <h6 className="fw-bold mb-2">Não Vendemos Dados</h6>
                       <p className="mb-0 small text-muted">Nunca vendemos suas informações pessoais a terceiros</p>
                     </div>
@@ -88,7 +89,7 @@ export default function DefinicaoPrivacidadePage() {
             </div>
 
             <div className="alert alert-success border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-check-circle me-2"></i>
+              <Icon name="circle-check" className="me-2" />
               <strong>Compromisso com sua Privacidade</strong>
               <p className="mb-0 mt-2">Estamos comprometidos em proteger sua privacidade e garantir que você tenha controle total sobre suas informações pessoais.</p>
             </div>

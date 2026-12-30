@@ -1,7 +1,10 @@
 "use client";
 
+import { ApproxPrice } from "@/components/ApproxPrice";
+import { Icon, iconTone, type IconName } from "@/components/Icon";
+import { TrustBadges } from "@/components/TrustBadges";
 import { formatEventDate } from "@/utils/dateUtils";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -18,7 +21,22 @@ import { AddToCalendar } from "@/components/AddToCalendar";
 import { AgeRatingBadge } from "@/components/AgeRatingBadge";
 import { AgeRestrictionModal } from "@/components/AgeRestrictionModal";
 import { validateAgeAccess } from "@/utils/ageValidation";
+import { OrganizerAvatar } from "@/components/OrganizerAvatar";
+import { EmptyState } from "@/components/EmptyState";
+import { Skeleton } from "@/components/Skeleton";
+import { categoryIcon } from "@/constants";
 import type { EventData } from "@/types/event";
+import styles from "./evento.module.css";
+
+function Fact({ icon, label, children }: { icon: IconName; label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <span data-tone={iconTone(icon)} aria-hidden="true"><Icon name={icon} size={22} /></span>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
 
 const MapContainer = dynamic(() => import("react-leaflet").then(m => m.MapContainer), { ssr: false }) as any;
 const TileLayer = dynamic(() => import("react-leaflet").then(m => m.TileLayer), { ssr: false }) as any;
@@ -28,9 +46,7 @@ export default function EventDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [saving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [msg] = useState<string | null>(null);
   const [eventData, setEventData] = useState<EventData | null>(null);
   const [qty, setQty] = useState(1);
   const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
@@ -38,6 +54,8 @@ export default function EventDetailsPage() {
   const [userBirthDate, setUserBirthDate] = useState<string | null>(null);
   const [showAgeRestrictionModal, setShowAgeRestrictionModal] = useState(false);
   const { error: toastError } = useToast();
+  const boxRef = useRef<HTMLElement>(null);
+  const [boxVisible, setBoxVisible] = useState(true);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
@@ -55,8 +73,15 @@ export default function EventDetailsPage() {
         console.error("Erro ao buscar data de nascimento:", err);
       }
       
-      const ref = doc(db, "events", params.id);
-      const snap = await getDoc(ref);
+      const snap = await getDoc(doc(db, "events", params.id)).catch((err) => {
+        console.error("Erro ao carregar evento:", err);
+        return null;
+      });
+      if (!snap) {
+        setError("offline");
+        setLoading(false);
+        return;
+      }
       if (!snap.exists()) {
         setError("Evento não encontrado");
         setLoading(false);
@@ -64,6 +89,7 @@ export default function EventDetailsPage() {
       }
       const payload = { id: snap.id, ...snap.data() } as EventData;
       setEventData(payload);
+      setLoading(false);
       // Se tiver coordenadas, buscar endereço resumido
       if (payload?.latitude && payload?.longitude) {
         try {
@@ -76,7 +102,6 @@ export default function EventDetailsPage() {
           }
         } catch {}
       }
-      setLoading(false);
     });
     return () => unsub();
   }, [params.id, router]);
@@ -147,40 +172,59 @@ export default function EventDetailsPage() {
 
   const availableTickets = getAvailableTicketsForSelection();
   const isSoldOut = availableTickets <= 0;
-  const isDisabled = saving || isSoldOut || eventData?.active === false;
+  const isDisabled = isSoldOut || eventData?.active === false;
+
+  // A barra de compra do celular some quando a caixa de compra está na tela
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new IntersectionObserver(([entry]) => setBoxVisible(entry.isIntersecting), { threshold: 0.2 });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [loading]);
 
   if (loading) {
     return (
-      <div className="min-vh-100 d-flex align-items-center justify-content-center" style={{ background: "#fff7ef" }}>
-        <div className="d-flex align-items-center gap-2 text-muted">
-          <span className="me-2">Carregando evento...</span>
-          <div className="spinner-border text-primary" role="status" aria-label="Carregando"></div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error && !eventData) {
-    return (
-      <div className="min-vh-100 d-flex align-items-center justify-content-center" style={{ background: "#fff7ef" }}>
-        <div className="text-center">
-          <div className="text-danger mb-3">
-            <i className="fas fa-exclamation-triangle fa-3x"></i>
+      <div aria-busy="true">
+        <p role="status" className="visually-hidden">Carregando evento</p>
+        <Skeleton height="clamp(320px, 48vh, 420px)" rounded={false} />
+        <div className={`container ${styles.layout}`}>
+          <div className="d-grid gap-4">
+            <Skeleton height={220} style={{ borderRadius: 16 }} />
+            <Skeleton height={140} style={{ borderRadius: 16 }} />
           </div>
-          <h5 className="text-danger">{error}</h5>
-          <button className="btn btn-brand" onClick={() => router.push("/evento")}>
-            Voltar aos Eventos
-          </button>
+          <div className={styles.aside}><Skeleton height={420} style={{ borderRadius: 16 }} /></div>
         </div>
       </div>
     );
   }
 
-  if (!eventData) return null;
+  if (!eventData) {
+    const offline = error === "offline";
+    return (
+      <div className="tx-page">
+        <EmptyState
+          icon={offline ? "circle-alert" : "calendar-x"}
+          title={offline ? "Não conseguimos carregar o evento" : "Evento não encontrado"}
+          text={offline ? "Verifique sua conexão e tente de novo." : "Ele pode ter sido encerrado ou o link está incompleto."}
+        >
+          {offline
+            ? <button className="btn btn-brand" onClick={() => window.location.reload()}>Tentar de novo</button>
+            : <Link href="/evento" className="btn btn-brand">Ver todos os eventos</Link>}
+        </EmptyState>
+      </div>
+    );
+  }
+
+  const name = eventData.eventName || eventData.organizerName || "Evento";
+  const place = shortAddress || eventData.location;
+  const date = formatEventDate(eventData.date, { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const activeType = selectedTypeId ?? ticketTypes[0]?.id;
+  const buyLabel = isSoldOut ? "Ingressos esgotados" : eventData.active === false ? "Vendas encerradas" : "Comprar ingresso";
 
   return (
-    <div className="min-vh-100 event-details-page" style={{ background: "#fff7ef", paddingTop: 'clamp(60px, 10vw, 80px)' }}>
-      {/* Structured Data para SEO */}
+    <div className="event-details-page">
       <EventStructuredData event={{
         id: eventData.id,
         eventName: eventData.eventName || "Evento",
@@ -192,462 +236,162 @@ export default function EventDetailsPage() {
         organizerName: eventData.organizerName,
         category: eventData.category,
       }} />
-      
-      {/* Seção Herói - Conforme Prompt 3 */}
-      <div className="hero-section" style={{ 
-        height: 'clamp(300px, 50vh, 400px)', 
-        background: `linear-gradient(135deg, #ff7a00 0%, #e96e00 100%)`,
-        position: 'relative',
-        overflow: 'hidden',
-        marginTop: '-clamp(60px, 10vw, 80px)' // Compensar padding-top
-      }}>
-        {eventData?.imageUrl ? (
-          <Image 
-            src={eventData.imageUrl} 
-            alt={eventData?.eventName || "Evento"} 
-            fill
-            style={{ 
-              objectFit: 'cover',
-              opacity: 0.8
-            }} 
-          />
-        ) : (
-          <div className="d-flex align-items-center justify-content-center h-100 text-white">
-            <i className="fas fa-calendar-alt fa-5x opacity-50"></i>
-          </div>
-        )}
-        
-        {/* Overlay com informações do evento */}
-        <div className="position-absolute bottom-0 start-0 end-0 p-4" style={{
-          background: 'linear-gradient(transparent, rgba(0,0,0,0.8))'
-        }}>
-          <div className="container" style={{ maxWidth: 1200 }}>
-            <div className="row">
-              <div className="col-lg-8">
-                <div className="d-flex align-items-center gap-3 mb-2 flex-wrap">
-                  <h1 className="text-white mb-0" style={{ fontSize: 'clamp(1.5rem, 6vw, 2.5rem)', fontWeight: '700' }}>
-                    {eventData?.eventName || eventData?.organizerName || "Evento"}
-                  </h1>
-                  {eventData?.ageRating && (
-                    <AgeRatingBadge 
-                      rating={eventData.ageRating} 
-                      position="detail"
-                      reason={eventData.ageRatingReason}
+
+      <header className={styles.hero}>
+        {eventData.imageUrl && <Image src={eventData.imageUrl} alt="" fill priority sizes="100vw" className={styles.photo} />}
+        <div className={styles.shade} />
+        <div className={styles.actions}>
+          <FavoriteButton eventId={params.id} eventName={name} />
+          <ShareButton event={{ id: params.id, eventName: name, description: eventData.description, imageUrl: eventData.imageUrl }} />
+        </div>
+        <div className={`container ${styles.heroContent}`}>
+          {eventData.category && (
+            <span className="badge badge-status-upcoming d-inline-flex align-items-center gap-2">
+              <Icon name={categoryIcon(eventData.category)} size={16} />
+              {eventData.category}
+            </span>
+          )}
+          <h1 className={styles.title}>{name}</h1>
+          <ul className={styles.meta}>
+            <li><Icon name="calendar-days" size={20} />{date}</li>
+            <li><Icon name="map-pin" size={20} />{place}</li>
+            {!isSoldOut && <li><Icon name="ticket" size={20} />{availableTickets} {availableTickets === 1 ? "ingresso disponível" : "ingressos disponíveis"}</li>}
+          </ul>
+        </div>
+      </header>
+
+      <div className={`container ${styles.layout}`}>
+        <div style={{ minWidth: 0 }}>
+          <section className={`card ${styles.section}`}>
+            <h2>Sobre o evento</h2>
+            <p className={styles.text}>{eventData.description || "O organizador ainda não escreveu a descrição deste evento."}</p>
+            <dl className={styles.facts}>
+              <Fact icon="calendar-days" label="Data">{date}</Fact>
+              <Fact icon="map-pin" label="Local">{place}</Fact>
+              <Fact icon="ticket" label="Ingressos disponíveis">{isSoldOut ? "Esgotado" : availableTickets}</Fact>
+              <Fact icon="tag" label="Categoria">{eventData.category || "Não especificada"}</Fact>
+            </dl>
+            {eventData.ageRating && (
+              <div className="mt-4">
+                <AgeRatingBadge rating={eventData.ageRating} position="detail" reason={eventData.ageRatingReason} />
+              </div>
+            )}
+            <div className="mt-4">
+              <AddToCalendar
+                eventName={name}
+                date={eventData.date || ""}
+                location={eventData.location || ""}
+                description={eventData.description}
+              />
+            </div>
+          </section>
+
+          {eventData.organizerName && eventData.organizerUid && (
+            <section className={`card ${styles.section}`}>
+              <h2>Quem organiza</h2>
+              <div className={styles.organizer}>
+                <OrganizerAvatar organizerUid={eventData.organizerUid} name={eventData.organizerName} size={56} />
+                <div style={{ minWidth: 0 }}>
+                  <strong className="d-block">{eventData.organizerName}</strong>
+                  <OrganizerRating organizerUid={eventData.organizerUid} />
+                </div>
+                <Link href={`/organizador/${eventData.organizerUid}`} className="btn btn-secondary ms-auto flex-shrink-0">Ver perfil</Link>
+              </div>
+            </section>
+          )}
+
+          {eventData.latitude && eventData.longitude && (
+            <section className={`card ${styles.section}`}>
+              <h2>Como chegar</h2>
+              <p className="d-flex align-items-center gap-2 mb-3"><Icon name="map-pin" size={20} />{place}</p>
+              <MapContainer
+                center={[Number(eventData.latitude), Number(eventData.longitude)] as [number, number]}
+                zoom={13}
+                style={{ height: 300, width: "100%", borderRadius: 12, zIndex: 0 }}
+                scrollWheelZoom={false}
+                dragging={true}
+                touchZoom={true}
+                doubleClickZoom={false}
+                boxZoom={false}
+                keyboard={false}
+                key={`map-${eventData.id}`}
+              >
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>' />
+                <AsyncMarker lat={Number(eventData.latitude)} lon={Number(eventData.longitude)} />
+              </MapContainer>
+            </section>
+          )}
+        </div>
+
+        <aside className={styles.aside}>
+          <section ref={boxRef} id="comprar" className={`card ${styles.box}`} aria-labelledby="comprar-titulo">
+            <h2 id="comprar-titulo">Garanta seu ingresso</h2>
+
+            {ticketTypes.length > 0 && (
+              <fieldset className={styles.types} disabled={eventData.active === false}>
+                <legend className="visually-hidden">Tipo de ingresso</legend>
+                {ticketTypes.map((type) => (
+                  <label key={type.id} className={styles.type}>
+                    <input
+                      type="radio"
+                      name="ticketType"
+                      value={type.id}
+                      checked={activeType === type.id}
+                      onChange={() => {
+                        setSelectedTypeId(type.id);
+                        setQty(1);
+                      }}
                     />
-                  )}
-                </div>
-                <div className="d-flex align-items-center gap-4 text-white flex-wrap" style={{ fontSize: 'clamp(0.875rem, 3vw, 1rem)' }}>
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="fas fa-map-marker-alt"></i>
-                    <span>{shortAddress || eventData?.location}</span>
-                  </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="fas fa-calendar"></i>
-                    <span>{formatEventDate(eventData?.date)}</span>
-                  </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <i className="fas fa-ticket-alt"></i>
-                    <span>{availableTickets} ingresso{availableTickets !== 1 ? 's' : ''} disponível{availableTickets !== 1 ? 'is' : ''}</span>
-                  </div>
-                </div>
+                    <span>{type.label}</span>
+                    <strong>{brl(type.price)}</strong>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+
+            <div className={styles.qty}>
+              <div>
+                <span id="qtd" className="fw-semibold d-block">Quantidade</span>
+                <small className="text-muted">
+                  {isSoldOut ? "Esgotado" : `${availableTickets} ${availableTickets === 1 ? "disponível" : "disponíveis"}`}
+                </small>
+              </div>
+              <div className={styles.stepper} role="group" aria-labelledby="qtd">
+                <button type="button" className="btn btn-secondary" onClick={() => setQty(Math.max(1, qty - 1))} disabled={isDisabled || qty <= 1} aria-label="Tirar um ingresso">
+                  <Icon name="minus" size={16} />
+                </button>
+                <output aria-live="polite">{qty}</output>
+                <button type="button" className="btn btn-secondary" onClick={() => setQty(Math.min(availableTickets, qty + 1))} disabled={isDisabled || qty >= availableTickets} aria-label="Pôr mais um ingresso">
+                  <Icon name="plus" size={16} />
+                </button>
               </div>
             </div>
-          </div>
-        </div>
-        
-        {/* Botões de Ação */}
-        <div className="position-absolute top-0 end-0 m-4 d-flex flex-column gap-2" style={{ zIndex: 10 }}>
-          <FavoriteButton 
-            eventId={params.id} 
-            eventName={eventData?.eventName || eventData?.organizerName || "Evento"}
-            size="lg"
-          />
-          <ShareButton 
-            event={{
-              id: params.id,
-              eventName: eventData?.eventName || "Evento",
-              description: eventData?.description,
-              imageUrl: eventData?.imageUrl,
-            }}
-          />
-        </div>
+
+            <dl className={styles.lines}>
+              <div><dt>{qty} {qty === 1 ? "ingresso" : "ingressos"}</dt><dd>{brl(unitPrice * qty)}</dd></div>
+              {feePercent > 0 && <div><dt>Taxa de serviço ({feePercent}%)</dt><dd>{brl(total - unitPrice * qty)}</dd></div>}
+              <div className={styles.total}><dt>Total a pagar</dt><dd>{brl(total)}<ApproxPrice value={total} /></dd></div>
+            </dl>
+
+            {feePercent > 0 && <p className="tx-allin"><Icon name="circle-check" size={20} /><span><strong>Preço final já inclui todas as taxas.</strong> Sem surpresas!</span></p>}
+
+            {error && <p className="alert alert-danger py-2" role="alert">{error}</p>}
+
+            <button type="button" className="btn btn-brand btn-lg w-100" onClick={handleOpenPayment} disabled={isDisabled}>{buyLabel}</button>
+            <p className={styles.note}><Icon name="lock" size={16} />Pagamento 100% seguro via Stripe</p>
+            <TrustBadges />
+            <p className="text-center mb-0"><Link href="/meia-entrada" className="btn btn-link">Quem tem direito à meia-entrada</Link></p>
+          </section>
+        </aside>
       </div>
 
-      {/* Layout de Duas Colunas - Conforme Prompt 3 */}
-      <div className="container py-4 event-details-container" style={{ maxWidth: 1200, position: 'relative', zIndex: 1 }}>
-        <div className="row g-4">
-          
-          {/* Coluna Esquerda - Informação */}
-          <div className="col-lg-8">
-            <div className="fade-in">
-              
-              {/* Sobre o Evento */}
-              <div className="card mb-4">
-                <div className="card-body p-4">
-                  <h4 className="section-heading mb-3">Sobre o Evento</h4>
-                  <p className="text-muted mb-3">
-                    {eventData?.description || "Descrição não disponível para este evento."}
-                  </p>
-                  
-                  {/* Informações do Organizador */}
-                  {eventData?.organizerName && eventData?.organizerUid && (
-                    <div className="mb-4 p-3 rounded" style={{ 
-                      background: "linear-gradient(135deg, rgba(255, 122, 0, 0.05) 0%, rgba(255, 193, 7, 0.05) 100%)",
-                      border: "1px solid rgba(255, 122, 0, 0.15)"
-                    }}>
-                      <h6 className="fw-bold mb-3" style={{ color: "#343a40" }}>
-                        <i className="fas fa-building me-2" style={{ color: "#ff7a00" }}></i>
-                        Organizador
-                      </h6>
-                      <div className="mb-3">
-                        <Link 
-                          href={`/organizador/${eventData.organizerUid}`}
-                          className="text-decoration-none d-inline-flex align-items-center gap-2"
-                          style={{ 
-                            color: "#ff7a00",
-                            fontSize: "1.1rem",
-                            fontWeight: "600",
-                            transition: "all 0.2s ease"
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.color = "#e96e00";
-                            e.currentTarget.style.transform = "translateX(4px)";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.color = "#ff7a00";
-                            e.currentTarget.style.transform = "translateX(0)";
-                          }}
-                        >
-                          <span>{eventData.organizerName}</span>
-                          <i className="fas fa-arrow-right small"></i>
-                        </Link>
-                      </div>
-                      <div className="mb-2">
-                        <OrganizerRating organizerUid={eventData.organizerUid} />
-                      </div>
-                      <div className="form-text small mt-2">
-                        <i className="fas fa-info-circle me-1"></i>
-                        Clique para ver outros eventos deste organizador
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Detalhes do Evento */}
-                  <div className="row g-3">
-                    <div className="col-md-6">
-                      <div className="d-flex align-items-center gap-2 mb-2">
-                        <i className="fas fa-map-marker-alt text-primary-brand"></i>
-                        <span className="fw-600">Local</span>
-                      </div>
-                      <p className="text-muted mb-0">{shortAddress || eventData?.location}</p>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="d-flex align-items-center gap-2 mb-2">
-                        <i className="fas fa-calendar text-primary-brand"></i>
-                        <span className="fw-600">Data</span>
-                      </div>
-                      <p className="text-muted mb-0">{formatEventDate(eventData?.date)}</p>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="d-flex align-items-center gap-2 mb-2">
-                        <i className="fas fa-ticket-alt text-primary-brand"></i>
-                        <span className="fw-600">Capacidade</span>
-                      </div>
-                      <p className="text-muted mb-0">{eventData?.tickets} ingressos</p>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="d-flex align-items-center gap-2 mb-2">
-                        <i className="fas fa-tag text-primary-brand"></i>
-                        <span className="fw-600">Categoria</span>
-                      </div>
-                      <p className="text-muted mb-0">{eventData?.category || "Não especificada"}</p>
-                    </div>
-                  </div>
-
-                  {/* Adicionar ao Calendário */}
-                  <div className="mt-4">
-                    <AddToCalendar
-                      eventName={eventData?.eventName || "Evento"}
-                      date={eventData?.date || ""}
-                      location={eventData?.location || ""}
-                      description={eventData?.description}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Mapa Interativo */}
-              {eventData?.latitude && eventData?.longitude && (
-                <div className="card mb-4">
-                  <div className="card-body p-4">
-                    <h4 className="section-heading mb-3">Localização</h4>
-                    <MapContainer
-                      center={[Number(eventData.latitude), Number(eventData.longitude)] as [number, number]}
-                      zoom={13}
-                      style={{ height: 300, width: "100%", borderRadius: 12 }}
-                      scrollWheelZoom={false}
-                      dragging={true}
-                      touchZoom={true}
-                      doubleClickZoom={false}
-                      boxZoom={false}
-                      keyboard={false}
-                      key={`map-${eventData.id}`}
-                    >
-                      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>' />
-                      <AsyncMarker lat={Number(eventData.latitude)} lon={Number(eventData.longitude)} />
-                    </MapContainer>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Coluna Direita - Box de Compra Sticky - Conforme Prompt 3 */}
-          <div className="col-lg-4">
-            <div className="sticky-top purchase-box-sticky" style={{ top: '100px' }}>
-              <div className="card purchase-box fade-in" style={{ animationDelay: '0.1s' }}>
-                <div className="card-body p-4">
-                  {/* Collapse toggle */}
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h4 className="section-heading m-0">Garanta seu Ingresso</h4>
-                    <button
-                      className="btn btn-sm btn-outline-secondary"
-                      type="button"
-                      data-bs-toggle="collapse"
-                      data-bs-target="#purchaseBoxCollapse"
-                      aria-expanded="true"
-                      aria-controls="purchaseBoxCollapse"
-                    >
-                      Mostrar/Ocultar
-                    </button>
-                  </div>
-                  <div id="purchaseBoxCollapse" className="collapse show">
-                  
-                  {/* Seleção de Tipo de Ingresso */}
-                  {ticketTypes.length > 0 && (
-                    <div className="mb-4">
-                      <label className="form-label fw-600">Tipo de ingresso</label>
-                      <select 
-                        className="form-select" 
-                        value={selectedTypeId ?? (ticketTypes[0]?.id || "")} 
-                        onChange={(e)=> setSelectedTypeId(e.target.value)}
-                        disabled={isDisabled}
-                      >
-                        {ticketTypes.map(tt => (
-                          <option key={tt.id} value={tt.id}>
-                            {tt.label} — {tt.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  {/* Seleção de Quantidade */}
-                  <div className="mb-4">
-                    <label className="form-label fw-600">Quantidade</label>
-                    <div className="d-flex align-items-center gap-2">
-                      <button 
-                        className="btn btn-outline-secondary"
-                        onClick={() => setQty(Math.max(1, qty - 1))}
-                        disabled={isDisabled || qty <= 1}
-                        style={{ width: '40px', height: '40px' }}
-                      >
-                        <i className="fas fa-minus"></i>
-                      </button>
-                      <input 
-                        type="number" 
-                        min={1} 
-                        max={availableTickets}
-                        className="form-control text-center" 
-                        style={{ maxWidth: '80px' }}
-                        value={qty} 
-                        onChange={(e)=>setQty(Number(e.target.value))}
-                        disabled={isDisabled}
-                      />
-                      <button 
-                        className="btn btn-outline-secondary"
-                        onClick={() => setQty(Math.min(availableTickets, qty + 1))}
-                        disabled={isDisabled || qty >= availableTickets}
-                        style={{ width: '40px', height: '40px' }}
-                      >
-                        <i className="fas fa-plus"></i>
-                      </button>
-                    </div>
-                    <small className="text-muted">
-                      {availableTickets} ingresso{availableTickets !== 1 ? 's' : ''} disponível{availableTickets !== 1 ? 'is' : ''}
-                    </small>
-                  </div>
-
-                  {/* Feedback de Preço em Tempo Real - Transparência Total (Grid System + Psicologia das Cores) */}
-                  <div className="mb-4 price-summary" style={{ 
-                    background: "linear-gradient(135deg, rgba(255, 122, 0, 0.08) 0%, rgba(255, 193, 7, 0.05) 100%)",
-                    borderRadius: "12px",
-                    border: "2px solid rgba(255, 122, 0, 0.2)",
-                    padding: "20px",
-                    boxShadow: "0 2px 8px rgba(255, 122, 0, 0.1)"
-                  }}>
-                    {/* Header - Hierarquia Visual */}
-                    <div className="mb-3 pb-2" style={{ borderBottom: "1px solid rgba(255, 122, 0, 0.15)" }}>
-                      <h6 className="mb-0 fw-bold" style={{ color: "#343a40", fontSize: "0.95rem" }}>
-                        <i className="fas fa-receipt me-2" style={{ color: "#ff7a00" }}></i>
-                        Resumo do Pedido
-                      </h6>
-                    </div>
-                    
-                    {/* Grid System: 2 colunas (Label | Valor) */}
-                    <div className="row g-2 mb-2">
-                      <div className="col-7">
-                        <span className="text-muted small" style={{ fontSize: "0.875rem" }}>
-                          Preço base ({qty} ingresso{qty > 1 ? 's' : ''})
-                        </span>
-                      </div>
-                      <div className="col-5 text-end">
-                        <span className="fw-semibold" style={{ 
-                          color: "#495057", 
-                          fontSize: "0.875rem",
-                          whiteSpace: "nowrap",
-                          display: "inline-block"
-                        }}>
-                          {(unitPrice * qty).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {feePercent > 0 && (
-                      <>
-                        <div className="row g-2 mb-2">
-                          <div className="col-7">
-                            <span className="text-muted small d-flex align-items-center gap-1" style={{ fontSize: "0.875rem" }}>
-                              Taxa de serviço ({feePercent}%)
-                              <i 
-                                className="fas fa-info-circle" 
-                                style={{ fontSize: "0.75rem", color: "#6c757d", cursor: "help" }}
-                                title="Taxa que cobre os custos operacionais da plataforma (processamento de pagamento, segurança e manutenção do sistema)"
-                              ></i>
-                            </span>
-                          </div>
-                          <div className="col-5 text-end">
-                            <span className="fw-semibold" style={{ 
-                              color: "#495057", 
-                              fontSize: "0.875rem",
-                              whiteSpace: "nowrap",
-                              display: "inline-block"
-                            }}>
-                              {(unitPrice * qty * (feePercent/100)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                            </span>
-                          </div>
-                        </div>
-                        {/* Feedback Positivo - Cor Verde (Confiança) */}
-                        <div className="alert alert-success py-2 px-3 mb-3" style={{ 
-                          fontSize: "0.8rem", 
-                          borderRadius: "6px",
-                          border: "1px solid rgba(40, 167, 69, 0.2)",
-                          background: "rgba(40, 167, 69, 0.1)"
-                        }}>
-                          <i className="fas fa-check-circle me-2"></i>
-                          <strong>Preço final já inclui todas as taxas.</strong> Sem surpresas!
-                        </div>
-                      </>
-                    )}
-                    
-                    {/* Divisor Visual - Hierarquia */}
-                    <hr className="my-3" style={{ borderColor: "rgba(255, 122, 0, 0.25)", borderWidth: "1px" }} />
-                    
-                    {/* Total - Destaque Visual (Hierarquia Máxima) */}
-                    <div className="row g-2 align-items-center">
-                      <div className="col-7">
-                        <span className="fw-bold" style={{ fontSize: "1rem", color: "#212529" }}>
-                          Total a pagar:
-                        </span>
-                      </div>
-                      <div className="col-5 text-end">
-                        <span className="fw-bold" style={{ 
-                          fontSize: "1.5rem", 
-                          color: "#ff7a00",
-                          textShadow: "0 1px 2px rgba(255, 122, 0, 0.1)",
-                          whiteSpace: "nowrap",
-                          display: "inline-block"
-                        }}>
-                          {total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Badge de Confiança - Cor Laranja (Segurança) */}
-                    <div className="mt-3 pt-2" style={{ borderTop: "1px solid rgba(255, 122, 0, 0.1)" }}>
-                      <div className="d-flex align-items-center justify-content-center gap-2">
-                        <i className="fas fa-shield-alt" style={{ color: "#ff7a00", fontSize: "0.9rem" }}></i>
-                        <span className="small text-muted" style={{ fontSize: "0.75rem" }}>
-                          Pagamento 100% seguro via Stripe
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Estados de Erro/Sucesso */}
-                  {msg && <div className="alert alert-success py-2 mb-3">{msg}</div>}
-                  {error && <div className="alert alert-danger py-2 mb-3">{error}</div>}
-
-                  {/* Botão de Compra com Estado Desativado - Princípio das Restrições de Norman */}
-                  <button 
-                    className={`btn w-100 mb-3 ${isDisabled ? 'btn-disabled' : 'btn-brand'}`}
-                    onClick={handleOpenPayment} 
-                    disabled={isDisabled}
-                    style={{ 
-                      height: '50px',
-                      fontSize: '1.1rem',
-                      fontWeight: '600'
-                    }}
-                  >
-                    {saving ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                        Processando...
-                      </>
-                    ) : isSoldOut ? (
-                      <>
-                        <i className="fas fa-times me-2"></i>
-                        Ingressos Esgotados
-                      </>
-                    ) : eventData?.active === false ? (
-                      <>
-                        <i className="fas fa-ban me-2"></i>
-                        Evento Inativo
-                      </>
-                    ) : (
-                      <>
-                        <i className="fas fa-shopping-cart me-2"></i>
-                        Comprar Ingresso
-                      </>
-                    )}
-                  </button>
-
-                  {/* Ícones de Confiança */}
-                  <div className="text-center">
-                    <div className="d-flex align-items-center justify-content-center gap-3 text-muted">
-                      <div className="d-flex align-items-center gap-1">
-                        <i className="fas fa-lock"></i>
-                        <small>100% Seguro</small>
-                      </div>
-                      <div className="d-flex align-items-center gap-1">
-                        <i className="fas fa-shield-alt"></i>
-                        <small>Garantia</small>
-                      </div>
-                      <div className="d-flex align-items-center gap-1">
-                        <i className="fas fa-headset"></i>
-                        <small>Suporte</small>
-                      </div>
-                    </div>
-                  </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      {!boxVisible && !isDisabled && (
+        <div className={`${styles.buyBar} tx-buybar`}>
+          <p>{brl(total)}<small>{qty} {qty === 1 ? "ingresso" : "ingressos"}{feePercent > 0 ? ", com taxas" : ""}</small></p>
+          <button type="button" className="btn btn-brand" onClick={() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Comprar</button>
         </div>
-        
-      </div>
-      
+      )}
+
       {/* Modal de Restrição de Idade */}
       {eventData?.ageRating && (
         <AgeRestrictionModal

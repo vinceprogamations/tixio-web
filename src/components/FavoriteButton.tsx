@@ -3,15 +3,17 @@
 import React, { useState, useEffect } from "react";
 import { doc, getDoc, setDoc, deleteDoc, collection, query, where, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { Icon } from "./Icon";
+import { useToast } from "./Toast";
 
 interface FavoriteButtonProps {
   eventId: string;
   eventName?: string;
-  size?: "sm" | "md" | "lg";
   showText?: boolean;
 }
 
-export function FavoriteButton({ eventId, eventName, size = "md", showText = false }: FavoriteButtonProps) {
+export function FavoriteButton({ eventId, eventName, showText = false }: FavoriteButtonProps) {
+  const toast = useToast();
   const [isFavorited, setIsFavorited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
@@ -64,7 +66,7 @@ export function FavoriteButton({ eventId, eventName, size = "md", showText = fal
     }
     
     if (userType !== "person") {
-      alert("Você precisa estar logado como cliente para favoritar eventos");
+      toast.info("Entre como cliente", "Favoritos ficam na sua conta de cliente.");
       return;
     }
 
@@ -87,7 +89,7 @@ export function FavoriteButton({ eventId, eventName, size = "md", showText = fal
       }
     } catch (error) {
       console.error("Erro ao alterar favorito:", error);
-      alert("Erro ao alterar favorito. Tente novamente.");
+      toast.error("Não foi possível salvar", "Tente favoritar de novo.");
     } finally {
       setLoading(false);
     }
@@ -97,32 +99,20 @@ export function FavoriteButton({ eventId, eventName, size = "md", showText = fal
     return null; // Não mostra o botão se não estiver logado ou se for empresa
   }
 
-  const sizeClasses = {
-    sm: "btn-sm",
-    md: "",
-    lg: "btn-lg"
-  };
-
-  const iconSize = size === "sm" ? "16" : size === "lg" ? "24" : "20";
+  const label = isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos";
 
   return (
     <button
-      className={`btn ${isFavorited ? 'btn-warning' : 'btn-outline-warning'} ${sizeClasses[size]} ${loading ? 'disabled' : ''}`}
+      type="button"
+      className={`btn btn-secondary gap-2 ${showText ? "" : "p-0 rounded-circle"}`}
+      style={showText ? undefined : { width: 44, height: 44 }}
       onClick={toggleFavorite}
       disabled={loading}
-      title={isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+      aria-pressed={isFavorited}
+      aria-label={label}
+      title={label}
     >
-      <svg
-        width={iconSize}
-        height={iconSize}
-        fill={isFavorited ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="2"
-        viewBox="0 0 24 24"
-        className="me-1"
-      >
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-      </svg>
+      <Icon name="heart" size={20} style={isFavorited ? { fill: "var(--action)", color: "var(--action)" } : undefined} />
       {showText && (isFavorited ? "Favoritado" : "Favoritar")}
     </button>
   );

@@ -1,161 +1,183 @@
-.cardRoot {
-  /* Non-invasive: keep Bootstrap classes in component; this augments visuals */
+.card {
+  position: relative;
+  height: 100%;
   overflow: hidden;
-  border-radius: 12px;
+  margin: 0 !important;
+  border: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: translate 650ms var(--spring), box-shadow 300ms ease-out; }
+  .image img { transition: scale 900ms var(--spring-soft); }
+
+  /* Entra subindo quando aparece na tela; o atraso faz a fileira chegar em onda */
+  .card:not([data-seen]) { opacity: 0; }
+  .card[data-seen] { animation: tx-rise 700ms var(--spring-soft) backwards, tx-fade 300ms ease-out backwards; }
+  .card:nth-child(4n + 2) { animation-delay: 70ms; }
+  .card:nth-child(4n + 3) { animation-delay: 140ms; }
+  .card:nth-child(4n + 4) { animation-delay: 210ms; }
+
+  @media (hover: hover) {
+    .card:hover { translate: 0 -8px; }
+    .card:hover .image img { scale: 1.06; }
+  }
+}
+
+@media (hover: hover) {
+  .card:hover { box-shadow: 0 12px 28px rgba(52, 58, 64, 0.16) !important; }
+}
+
+.card:has(.link:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .image {
-  height: 240px;
-  overflow: hidden;
   position: relative;
-  aspect-ratio: 16 / 9;
-  border-radius: 12px 12px 0 0; /* Arredondar apenas o topo */
-}
-
-@media (max-width: 768px) {
-  .image {
-    height: 220px;
-  }
-}
-
-@media (max-width: 480px) {
-  .image {
-    height: 200px;
-  }
-}
-
-.imageHover {
-  transition: transform 0.3s ease;
-}
-
-.imageHover:hover {
-  transform: scale(1.02);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #f1e7da;
 }
 
 .fallback {
-  background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%);
-  color: white;
+  display: grid;
+  height: 100%;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.category {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--action);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.date {
+  margin: 0 0 4px;
+  color: var(--brand-text);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 8px;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.link {
+  min-height: 0 !important;
   color: var(--text-primary);
-  font-weight: 600;
-  line-height: 1.3;
-  font-size: clamp(1rem, 2.5vw, 1.1rem);
+  text-decoration: none;
 }
 
-.badgeCategory {
-  background: var(--white);
-  color: var(--primary-orange);
-  font-weight: 600;
-  border-radius: 6px;
-  font-size: clamp(0.6875rem, 2vw, 0.75rem);
-  padding: 0.25rem 0.5rem;
+.link:hover { color: var(--text-primary); }
+.link:focus-visible { outline: none !important; }
+
+.link::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
 }
 
-.badgePrice {
-  background: var(--primary-orange);
-  color: white;
-  font-weight: 700;
-  border-radius: 6px;
-  font-size: clamp(0.6875rem, 2vw, 0.75rem);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  padding: 0.25rem 0.5rem;
+.location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.location span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 56px;
+  align-content: end;
+  margin-top: auto;
+}
+
+.buy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.closed {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #e9ecef;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .price {
-  color: var(--primary-orange);
-  font-size: clamp(1.125rem, 3vw, 1.375rem);
+  margin: 0;
+  color: var(--action);
+  font-size: 1.25rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Mobile: Card clicável (estilo iPhone) */
-@media (max-width: 768px) {
-  .clickableCard {
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .clickableCard:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-  }
-
-  .clickableCard:active {
-    transform: translateY(0);
-  }
-
-  /* Chevron (setinha) - apenas mobile */
-  .chevron {
-    color: #8e8e93;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
-  }
-
-  /* Localização - 1 linha com ellipsis - apenas mobile */
-  .location {
-    color: #8e8e93;
-    font-size: 0.875rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.4;
-  }
-
-  .location i {
-    font-size: 0.75rem;
-  }
-
-  /* Data - apenas mobile */
-  .date {
-    color: #8e8e93;
-    font-size: 0.875rem;
-    line-height: 1.4;
-  }
-
-  .date i {
-    font-size: 0.75rem;
-  }
-
-  /* Footer do card - apenas mobile */
-  /* Estrutura vertical empilhada: status acima, preço abaixo */
-  .footer {
-    padding-top: 0.5rem;
-    border-top: 1px solid #f0f0f0;
-    margin-top: auto;
-    flex-direction: column !important; /* Empilha verticalmente */
-    align-items: flex-start !important; /* Alinha à esquerda */
-    gap: 0.5rem; /* Espaço entre status e preço */
-  }
-
-  /* Informação de ingressos - apenas mobile */
-  .ticketsInfo {
-    font-size: 0.8125rem;
-    width: 100%; /* Ocupa toda a largura */
-  }
-
-  .ticketsAvailable {
-    color: #8e8e93;
-  }
-
-  .lowStock {
-    color: #ff7a00;
-    font-weight: 600;
-  }
-
-  .soldOut {
-    color: #dc3545;
-    font-weight: 600;
-  }
-
-  /* Container de preço - apenas mobile */
-  /* Agora está embaixo do status, ocupando toda a largura */
-  .priceContainer {
-    width: 100%; /* Ocupa toda a largura */
-    text-align: left; /* Alinha à esquerda */
-  }
+.price small {
+  margin-left: 6px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
+.left { width: 100%; margin: 0; color: var(--text-secondary); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.low { color: var(--danger); font-weight: 600; }
 
+.favorite {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+}
+
+/* O selo de idade já se posiciona sozinho no canto; aqui ele vai para a esquerda */
+.age > div {
+  z-index: 2 !important;
+  right: auto !important;
+  left: 12px;
+  top: 12px !important;
+}

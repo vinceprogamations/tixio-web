@@ -16,6 +16,7 @@ jest.mock('@/lib/stripe-server', () => ({
 }));
 jest.mock('@/lib/request-auth', () => ({
   getRequestUid: async (request: Request) => request.headers.get('x-test-uid'),
+  getAccountEmail: async () => null,
 }));
 
 import { adminDb } from '@/lib/firebase-admin';

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/Icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -43,37 +44,49 @@ export function BottomTabBar() {
     {
       href: "/",
       label: "Início",
-      icon: "fa-home",
+      icon: "house",
       active: pathname === "/",
       show: true,
     },
     {
       href: "/evento",
       label: "Buscar",
-      icon: "fa-search",
-      active: pathname?.startsWith("/evento") && pathname !== "/evento",
+      icon: "search",
+      active: pathname?.startsWith("/evento"),
       show: true,
     },
     {
       href: "/usuario",
       label: "Ingressos",
-      icon: "fa-ticket-alt",
+      icon: "ticket",
       active: pathname?.startsWith("/usuario") || pathname?.startsWith("/compra-aprovada"),
-      show: userType !== "company", // Empresas não veem ingressos
+      show: !!user && userType !== "company", // Empresas não veem ingressos
     },
     {
-      href: userType === "company" ? "/dashboard/perfil" : "/usuario",
+      href: "/dashboard",
+      label: "Painel",
+      icon: "layout-dashboard",
+      active: pathname?.startsWith("/dashboard") && !pathname.startsWith("/dashboard/perfil"),
+      show: userType === "company",
+    },
+    {
+      href: "/dashboard/perfil",
       label: "Perfil",
-      icon: "fa-user",
-      active: userType === "company" 
-        ? (pathname?.startsWith("/dashboard/perfil") || pathname?.startsWith("/configuracoes"))
-        : (pathname?.startsWith("/usuario") || pathname?.startsWith("/configuracoes")),
-      show: true,
+      icon: "user",
+      active: pathname?.startsWith("/dashboard/perfil"),
+      show: userType === "company",
+    },
+    {
+      href: "/login",
+      label: "Entrar",
+      icon: "log-in",
+      active: pathname?.startsWith("/login"),
+      show: !user,
     },
     {
       href: "/configuracoes",
-      label: "Config",
-      icon: "fa-cog",
+      label: "Ajustes",
+      icon: "settings",
       active: pathname?.startsWith("/configuracoes"),
       show: !!user, // Só mostra se estiver logado
     },
@@ -81,7 +94,7 @@ export function BottomTabBar() {
 
   return (
     <>
-      <nav className={styles.bottomTabBar} role="navigation" aria-label="Navegação principal">
+      <nav className={`${styles.bottomTabBar} tx-tabbar`} role="navigation" aria-label="Navegação principal">
         {tabs.map((tab) => (
           <Link
             key={tab.label}
@@ -90,7 +103,7 @@ export function BottomTabBar() {
             aria-label={tab.label}
             aria-current={tab.active ? "page" : undefined}
           >
-            <i className={`fas ${tab.icon} ${styles.icon}`} aria-hidden="true"></i>
+            <Icon name={tab.icon as IconName} size={22} className={styles.icon} />
             <span className={styles.label}>{tab.label}</span>
           </Link>
         ))}

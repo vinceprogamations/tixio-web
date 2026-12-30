@@ -10,3 +10,12 @@ export async function getRequestUid(request: { headers: { get(name: string): str
     return null;
   }
 }
+
+/** E-mail de login da conta, que é mais confiável que o campo editável do perfil. */
+export async function getAccountEmail(uid: string): Promise<string | null> {
+  try {
+    return (await adminAuth.getUser(uid)).email ?? null;
+  } catch {
+    return null;
+  }
+}

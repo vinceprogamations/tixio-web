@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/Icon";
 import { useState } from "react";
 
 interface CrossSellProduct {
@@ -59,18 +60,18 @@ export function CrossSellProducts({ eventId, eventName, onAddToCart }: CrossSell
 
   return (
     <div className="mb-4">
-      <h6 className="mb-3 fw-semibold" style={{ fontSize: "1rem", color: "#495057" }}>
-        <i className="fas fa-gift me-2" style={{ color: "#ff7a00" }}></i>
+      <h6 className="mb-3 fw-semibold" style={{ fontSize: "1rem", color: "var(--text-secondary)" }}>
+        <Icon name="gift" className="me-2" />
         Complete sua experiência
       </h6>
       <div className="row g-3">
         {products.map((product) => {
           const isAdded = addedProducts.has(product.id);
           const iconMap = {
-            merchandise: "fa-tshirt",
-            voucher: "fa-ticket-alt",
-            parking: "fa-parking",
-            upgrade: "fa-star",
+            merchandise: "shirt",
+            voucher: "ticket",
+            parking: "square-parking",
+            upgrade: "star",
           };
 
           return (
@@ -82,68 +83,46 @@ export function CrossSellProducts({ eventId, eventName, onAddToCart }: CrossSell
                   transition: "all 0.2s ease",
                   border: isAdded ? "2px solid #ff7a00" : "1px solid #e5e7eb"
                 }}
-                onMouseEnter={(e) => {
-                  if (!isAdded) {
-                    e.currentTarget.style.transform = "translateY(-2px)";
-                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.1)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isAdded) {
-                    e.currentTarget.style.transform = "translateY(0)";
-                    e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.05)";
-                  }
-                }}
               >
                 <div 
                   className="d-flex align-items-center justify-content-center"
                   style={{ 
                     height: "150px",
-                    background: "linear-gradient(135deg, #f5f5f7 0%, #e5e7eb 100%)",
+                    background: "var(--brand-soft)",
                     borderRadius: "16px 16px 0 0"
                   }}
                 >
-                  <i 
-                    className={`fas ${iconMap[product.type]}`}
-                    style={{ fontSize: "3rem", color: "#9ca3af" }}
-                  ></i>
+                  <Icon name={iconMap[product.type] as IconName} size={40} />
                 </div>
                 <div className="card-body p-3">
-                  <h6 className="mb-2 fw-semibold" style={{ fontSize: "0.95rem", color: "#1d1d1f" }}>
+                  <h6 className="mb-2 fw-semibold" style={{ fontSize: "0.95rem", color: "var(--text-primary)" }}>
                     {product.name}
                   </h6>
                   <p className="small text-muted mb-3" style={{ fontSize: "0.85rem", minHeight: "40px" }}>
                     {product.description}
                   </p>
                   <div className="d-flex justify-content-between align-items-center">
-                    <div className="fw-bold" style={{ color: "#ff7a00", fontSize: "1.1rem" }}>
+                    <div className="fw-bold" style={{ color: "var(--brand-text)", fontSize: "1.1rem" }}>
                       {product.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </div>
                     <button
-                      className="btn btn-sm"
+                      className="btn btn-secondary btn-sm"
                       onClick={() => handleAdd(product)}
                       disabled={isAdded}
                       style={{
-                        borderRadius: "12px",
-                        padding: "8px 16px",
-                        fontWeight: "600",
                         background: isAdded
-                          ? "#28a745"
-                          : "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
-                        color: "#fff",
-                        border: "none",
-                        boxShadow: isAdded ? "none" : "0 2px 6px rgba(255, 122, 0, 0.3)",
-                        transition: "all 0.2s ease",
+                          ? "var(--success)"
+                          : "var(--action)",
                       }}
                     >
                       {isAdded ? (
                         <>
-                          <i className="fas fa-check me-1"></i>
+                          <Icon name="check" className="me-1" />
                           Adicionado
                         </>
                       ) : (
                         <>
-                          <i className="fas fa-plus me-1"></i>
+                          <Icon name="plus" className="me-1" />
                           Adicionar
                         </>
                       )}

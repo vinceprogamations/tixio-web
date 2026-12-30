@@ -81,7 +81,7 @@ export function UserStats({ tickets }: UserStatsProps) {
         {stats.pastTickets > 0 && (
           <div className="mt-3 text-center">
             <div className="badge bg-primary fs-6">
-              🎉 Você já participou de {stats.pastTickets} evento{stats.pastTickets > 1 ? 's' : ''}!
+              Você já participou de {stats.pastTickets} evento{stats.pastTickets > 1 ? 's' : ''}!
             </div>
           </div>
         )}

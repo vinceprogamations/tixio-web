@@ -1,95 +1,53 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useEffect, useState } from "react";
 
 interface PushNotificationsProps {
-  userId?: string;
+  /** Escolha salva na conta. Sem ela, vale só a permissão do navegador. */
+  enabled?: boolean;
+  onChange?: (enabled: boolean) => void;
 }
 
-export function PushNotifications({ userId }: PushNotificationsProps) {
-  const [permission, setPermission] = useState<NotificationPermission>("default");
-  const [isSupported, setIsSupported] = useState(false);
+/** Avisos deste navegador. Aparecem ao abrir a Tixio quando falta um dia ou menos para um evento. */
+export function PushNotifications({ enabled = true, onChange }: PushNotificationsProps) {
+  const [permission, setPermission] = useState<NotificationPermission | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    
-    setIsSupported('Notification' in window && 'serviceWorker' in navigator);
-    
-    if ('Notification' in window) {
-      setPermission(Notification.permission);
-    }
+    if ("Notification" in window) setPermission(Notification.permission);
   }, []);
 
-  const requestPermission = async () => {
-    if (!('Notification' in window)) {
-      alert('Seu navegador não suporta notificações');
-      return;
-    }
+  if (!permission) return null;
 
-    const result = await Notification.requestPermission();
-    setPermission(result);
-
-    if (result === 'granted') {
-      // Registrar service worker para notificações push
-      if ('serviceWorker' in navigator) {
-        try {
-          const registration = await navigator.serviceWorker.register('/sw.js');
-          console.log('Service Worker registrado:', registration);
-        } catch (error) {
-          console.error('Erro ao registrar Service Worker:', error);
-        }
-      }
-    }
+  const turnOn = async () => {
+    setPermission(await Notification.requestPermission());
+    onChange?.(true);
+  };
+  const test = async () => {
+    const options = { body: "É assim que avisamos quando um evento seu está chegando.", icon: "/icon-192.png", tag: "tixio-teste" };
+    const worker = await navigator.serviceWorker?.getRegistration();
+    if (worker) await worker.showNotification("Avisos da Tixio ligados", options);
+    else new Notification("Avisos da Tixio ligados", options);
   };
 
-  const sendTestNotification = () => {
-    if (permission === 'granted') {
-      new Notification('Tixio - Notificações Ativadas!', {
-        body: 'Você receberá lembretes de eventos e atualizações importantes.',
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-        tag: 'tixio-notification',
-      });
-    }
-  };
-
-  if (!isSupported) {
-    return null;
-  }
-
-  if (permission === 'granted') {
-    return (
-      <div className="alert alert-success d-flex align-items-center justify-content-between mb-3">
-        <div>
-          <i className="fas fa-bell me-2"></i>
-          <strong>Notificações ativadas!</strong>
-          <small className="d-block text-muted">Você receberá lembretes de eventos</small>
-        </div>
-        <button
-          className="btn btn-sm btn-outline-success"
-          onClick={sendTestNotification}
-          title="Testar notificação"
-        >
-          <i className="fas fa-bell"></i>
-        </button>
-      </div>
-    );
-  }
-
+  const active = permission === "granted" && enabled;
   return (
-    <div className="alert alert-info d-flex align-items-center justify-content-between mb-3">
+    <div className={`alert ${active ? "alert-success" : "alert-info"} d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0`}>
       <div>
-        <i className="fas fa-bell-slash me-2"></i>
-        <strong>Ative as notificações</strong>
-        <small className="d-block text-muted">Receba lembretes de eventos importantes</small>
+        <strong><Icon name={active ? "bell" : "bell-off"} className="me-2" />{active ? "Avisos ligados neste aparelho" : "Avisos neste aparelho"}</strong>
+        <small className="d-block text-muted">
+          {permission === "denied"
+            ? "O navegador bloqueou os avisos. Libere nas permissões do site, ao lado do endereço."
+            : "Quando você abrir a Tixio na véspera ou no dia de um evento seu."}
+        </small>
       </div>
-      <button
-        className="btn btn-sm btn-primary"
-        onClick={requestPermission}
-      >
-        Ativar
-      </button>
+      {active && (
+        <div className="d-flex gap-2">
+          <button type="button" className="btn btn-sm btn-secondary" onClick={test}>Testar</button>
+          {onChange && <button type="button" className="btn btn-sm btn-secondary" onClick={() => onChange(false)}>Desligar</button>}
+        </div>
+      )}
+      {!active && permission !== "denied" && <button type="button" className="btn btn-sm btn-brand" onClick={turnOn}>Ativar</button>}
     </div>
   );
 }
-

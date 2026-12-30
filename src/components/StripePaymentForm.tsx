@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+import { Skeleton } from "./Skeleton";
 import { authHeader } from "@/lib/auth-header";
 import { TestCardNotice } from '@/components/TestCardNotice';
 import { useState, useEffect } from 'react';
@@ -192,13 +194,13 @@ function PaymentForm({
     style: {
       base: {
         fontSize: '16px',
-        color: '#424770',
+        color: '#343a40',
         '::placeholder': {
-          color: '#aab7c4',
+          color: '#5a6268',
         },
       },
       invalid: {
-        color: '#9e2146',
+        color: '#c0392b',
       },
     },
   };
@@ -216,9 +218,7 @@ function PaymentForm({
   if (!stripeLoaded) {
     return (
       <div className="mt-3">
-        <div className="alert alert-info">
-          Carregando formulário de pagamento...
-        </div>
+        <div aria-busy="true"><p role="status" className="visually-hidden">Carregando formulário de pagamento</p><Skeleton height={220} style={{ borderRadius: 12 }} /></div>
       </div>
     );
   }
@@ -232,24 +232,23 @@ function PaymentForm({
     <form onSubmit={handleSubmit}>
       {process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && <TestCardNotice />}
       <div className="mb-3">
-        <label className="form-label">Dados do Cartão</label>
-        <div className="border rounded p-3" style={{ backgroundColor: '#fff', minHeight: '200px' }}>
+        <div>
           <div className="mb-3">
-            <label className="form-label small">Número do Cartão</label>
-            <div style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: '#fff' }}>
+            <span className="form-label fw-semibold d-block">Número do cartão</span>
+            <div className="tx-card-field">
               <CardNumberElement options={{ ...cardElementOptions, disableLink: true }} />
             </div>
           </div>
           <div className="row">
             <div className="col-6">
-              <label className="form-label small">Data de Expiração</label>
-              <div style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: '#fff' }}>
+              <span className="form-label fw-semibold d-block">Validade</span>
+              <div className="tx-card-field">
                 <CardExpiryElement options={cardElementOptions} />
               </div>
             </div>
             <div className="col-6">
-              <label className="form-label small">CVC</label>
-              <div style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: '#fff' }}>
+              <span className="form-label fw-semibold d-block">CVC</span>
+              <div className="tx-card-field">
                 <CardCvcElement options={cardElementOptions} />
               </div>
             </div>
@@ -261,12 +260,10 @@ function PaymentForm({
       <div className="d-flex justify-content-end mt-4">
         <button 
           type="submit" 
-          className="btn btn-warning btn-lg w-100"
+          className="btn btn-brand btn-lg w-100"
           disabled={!stripe || processing || disabled}
           style={{ 
             height: '50px',
-            fontSize: '1.1rem',
-            fontWeight: '600'
           }}
         >
           {processing ? (
@@ -276,8 +273,7 @@ function PaymentForm({
             </>
           ) : (
             <>
-              <i className="fas fa-credit-card me-2"></i>
-              Pagar e Confirmar ({finalTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})
+              Pagar {finalTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </>
           )}
         </button>

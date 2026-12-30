@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function PrivacidadePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -67,7 +68,7 @@ export default function PrivacidadePage() {
             </div>
 
             <div className="alert alert-info border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-shield-alt me-2"></i>
+              <Icon name="shield-check" className="me-2" />
               <strong>Proteção de Dados</strong>
               <p className="mb-0 mt-2">Estamos comprometidos em proteger sua privacidade. Para questões sobre esta política, entre em contato conosco.</p>
             </div>

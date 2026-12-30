@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
 import { doc, updateDoc, getDoc } from "firebase/firestore";
@@ -86,16 +87,16 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
   // Se já estiver completo, mostrar apenas resumo de pontos
   if (progress === 100) {
     return (
-      <div className="card border-0 shadow-sm mb-4" style={{ borderTop: "4px solid #28a745" }}>
+      <div className="card border-0 shadow-sm mb-4" style={{  }}>
         <div className="card-body p-4 text-center">
           <h5 className="mb-2">
-            <i className="fas fa-trophy me-2" style={{ color: "#ffc107" }}></i>
-            Perfil Completo!
+            <Icon name="trophy" className="me-2" />
+            Perfil completo
           </h5>
-          <p className="text-muted mb-3">Você ganhou <strong style={{ color: "#ff7a00", fontSize: "1.2rem" }}>{totalPoints} Tixio Points</strong>!</p>
-          <div className="alert alert-info mb-0" style={{ background: "#e7f3ff", border: "1px solid #b3d9ff" }}>
+          <p className="text-muted mb-3">Você ganhou <strong style={{ color: "var(--brand-text)", fontSize: "1.2rem" }}>{totalPoints} Tixio Points</strong>!</p>
+          <div className="alert alert-info mb-0" style={{ background: "var(--brand-soft)", border: "1px solid var(--line)" }}>
             <small>
-              <i className="fas fa-info-circle me-2"></i>
+              <Icon name="info" className="me-2" />
               {totalPoints >= POINTS_FOR_DISCOUNT 
                 ? `Você tem pontos suficientes! Troque ${POINTS_FOR_DISCOUNT} pontos por 10% de desconto na próxima compra.`
                 : `Continue acumulando! Com ${POINTS_FOR_DISCOUNT} pontos você ganha 10% de desconto.`}
@@ -245,12 +246,12 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
   };
 
   return (
-    <div className="card border-0 shadow-sm mb-4" style={{ borderTop: "4px solid #ff7a00" }}>
+    <div className="card border-0 shadow-sm mb-4" >
       <div className="card-body p-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>
             <h5 className="mb-1">
-              <i className="fas fa-gift me-2" style={{ color: "#ff7a00" }}></i>
+              <Icon name="gift" className="me-2" />
               Complete seu perfil e ganhe Tixio Points!
             </h5>
             <p className="text-muted small mb-0">
@@ -260,7 +261,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
           {totalPoints > 0 && (
             <div className="text-end">
               <div className="badge bg-warning text-dark" style={{ fontSize: "1rem", padding: "0.5rem 1rem" }}>
-                <i className="fas fa-coins me-1"></i>
+                <Icon name="coins" className="me-1" />
                 {totalPoints} Pontos
               </div>
               <div className="small text-muted mt-1">
@@ -273,13 +274,13 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
         </div>
 
         {/* Barra de Progresso */}
-        <div className="progress mb-4" style={{ height: "8px", borderRadius: "10px" }}>
+        <div className="progress mb-4" style={{ height: "8px", borderRadius: "8px" }}>
           <div
             className="progress-bar"
             role="progressbar"
             style={{
               width: `${progress}%`,
-              background: "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
+              background: "var(--action)",
               transition: "width 0.3s ease",
             }}
             aria-valuenow={progress}
@@ -290,14 +291,14 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
         {/* Passo 1: Interesses */}
         {!user.interests || user.interests.length === 0 ? (
-          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fff9e6", border: "1px solid #ffd700" }}>
+          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fffcf8", border: "1px solid var(--line)" }}>
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
-                <i className="fas fa-heart me-2" style={{ color: "#ff7a00" }}></i>
+                <Icon name="heart" className="me-2" />
                 Do que você gosta?
               </strong>
               <span className="badge bg-warning text-dark">
-                <i className="fas fa-coins me-1"></i>
+                <Icon name="coins" className="me-1" />
                 +{POINTS_REWARDS.interests} Pontos
               </span>
             </div>
@@ -319,10 +320,10 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
                       handleUpdateInterests(newInterests);
                     }}
                     disabled={saving === "interests"}
-                    style={{ borderRadius: "20px" }}
+                    style={{ borderRadius: "16px" }}
                   >
                     {cat}
-                    {isSelected && <i className="fas fa-check ms-2"></i>}
+                    {isSelected && <Icon name="check" className="ms-2" />}
                   </button>
                 );
               })}
@@ -338,14 +339,14 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
         {/* Passo 2: Cidade */}
         {!user.city ? (
-          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fff9e6", border: "1px solid #ffd700" }}>
+          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fffcf8", border: "1px solid var(--line)" }}>
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
-                <i className="fas fa-map-marker-alt me-2" style={{ color: "#ff7a00" }}></i>
+                <Icon name="map-pin" className="me-2" />
                 Qual é a sua cidade?
               </strong>
               <span className="badge bg-warning text-dark">
-                <i className="fas fa-coins me-1"></i>
+                <Icon name="coins" className="me-1" />
                 +{POINTS_REWARDS.city} Pontos
               </span>
             </div>
@@ -382,14 +383,14 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
         {/* Passo 3: Data de Nascimento */}
         {!user.birthDate ? (
-          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fff9e6", border: "1px solid #ffd700" }}>
+          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fffcf8", border: "1px solid var(--line)" }}>
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
-                <i className="fas fa-birthday-cake me-2" style={{ color: "#ff7a00" }}></i>
+                <Icon name="cake" className="me-2" />
                 Quando é o seu aniversário?
               </strong>
               <span className="badge bg-warning text-dark">
-                <i className="fas fa-coins me-1"></i>
+                <Icon name="coins" className="me-1" />
                 +{POINTS_REWARDS.birthdate} Pontos
               </span>
             </div>
@@ -421,14 +422,14 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
         {/* Passo 4: Gênero */}
         {!user.gender ? (
-          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fff9e6", border: "1px solid #ffd700" }}>
+          <div className="profile-step mb-4 p-3 rounded" style={{ background: "#fffcf8", border: "1px solid var(--line)" }}>
             <div className="d-flex justify-content-between align-items-start mb-2">
               <strong className="d-block">
-                <i className="fas fa-user me-2" style={{ color: "#ff7a00" }}></i>
+                <Icon name="user" className="me-2" />
                 Como você se identifica?
               </strong>
               <span className="badge bg-warning text-dark">
-                <i className="fas fa-coins me-1"></i>
+                <Icon name="coins" className="me-1" />
                 +{POINTS_REWARDS.gender} Pontos
               </span>
             </div>
@@ -463,21 +464,21 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
         {/* Informação sobre troca de pontos */}
         {totalPoints > 0 && (
-          <div className="mt-4 p-3 rounded" style={{ background: "#e7f3ff", border: "1px solid #b3d9ff" }}>
+          <div className="mt-4 p-3 rounded" style={{ background: "var(--brand-soft)", border: "1px solid var(--line)" }}>
             <div className="d-flex align-items-center justify-content-between">
               <div>
                 <strong className="d-block mb-1" style={{ color: "#0056b3" }}>
-                  <i className="fas fa-info-circle me-2"></i>
+                  <Icon name="info" className="me-2" />
                   Sistema de Pontos Tixio
                 </strong>
                 <small className="text-muted">
                   {totalPoints >= POINTS_FOR_DISCOUNT 
-                    ? `🎉 Parabéns! Você tem pontos suficientes para trocar por 10% de desconto na próxima compra!`
+                    ? `Parabéns! Você tem pontos suficientes para trocar por 10% de desconto na próxima compra!`
                     : `Continue completando o perfil! Faltam ${POINTS_FOR_DISCOUNT - totalPoints} pontos para ganhar 10% de desconto.`}
                 </small>
               </div>
               <div className="text-end">
-                <div className="h5 mb-0" style={{ color: "#ff7a00" }}>
+                <div className="h5 mb-0" style={{ color: "var(--brand-text)" }}>
                   {totalPoints}
                 </div>
                 <small className="text-muted">pontos</small>

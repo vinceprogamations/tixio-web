@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 interface AddToCalendarProps {
   eventName: string;
   date: string;
@@ -39,7 +40,7 @@ export function AddToCalendar({
   const startISO = formatISO(startDate);
   const endISO = formatISO(endDate);
 
-  // Google Calendar
+  // Google Agenda
   const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventName)}&dates=${startISO}/${endISO}&details=${encodeURIComponent(description)}&location=${encodeURIComponent(location)}`;
 
   // Outlook Calendar
@@ -82,22 +83,8 @@ export function AddToCalendar({
           type="button"
           data-bs-toggle="dropdown"
           aria-expanded="false"
-          title="Adicionar ao calendário"
-          style={{
-            borderRadius: "6px",
-            borderColor: "#dee2e6",
-            transition: "all 0.2s ease"
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = "#ff7a00";
-            e.currentTarget.style.color = "#ff7a00";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = "#dee2e6";
-            e.currentTarget.style.color = "#6c757d";
-          }}
-        >
-          <i className="fas fa-calendar-plus"></i>
+          title="Adicionar ao calendário">
+          <Icon name="calendar-plus" />
         </button>
         <ul className="dropdown-menu dropdown-menu-end shadow" style={{ 
           borderRadius: "8px",
@@ -111,15 +98,12 @@ export function AddToCalendar({
               target="_blank"
               rel="noopener noreferrer"
               style={{ 
-                borderRadius: "6px",
+                borderRadius: "8px",
                 transition: "all 0.2s ease"
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "#f8f9fa";
-              }}
             >
-              <i className="fab fa-google me-2 text-danger"></i>
-              Google Calendar
+              <Icon name="google" className="me-2 text-danger" />
+              Google Agenda
             </a>
           </li>
           <li>
@@ -127,17 +111,14 @@ export function AddToCalendar({
               className="dropdown-item d-flex align-items-center w-100"
               onClick={generateICS}
               style={{ 
-                borderRadius: "6px",
+                borderRadius: "8px",
                 transition: "all 0.2s ease",
                 border: "none",
                 background: "transparent"
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "#f8f9fa";
-              }}
             >
-              <i className="fab fa-apple me-2 text-dark"></i>
-              Apple Calendar
+              <Icon name="apple" className="me-2 text-dark" />
+              Apple
             </button>
           </li>
           <li>
@@ -147,14 +128,11 @@ export function AddToCalendar({
               target="_blank"
               rel="noopener noreferrer"
               style={{ 
-                borderRadius: "6px",
+                borderRadius: "8px",
                 transition: "all 0.2s ease"
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "#f8f9fa";
-              }}
             >
-              <i className="fab fa-microsoft me-2 text-primary"></i>
+              <Icon name="microsoft" className="me-2 text-primary" />
               Outlook
             </a>
           </li>
@@ -171,51 +149,16 @@ export function AddToCalendar({
         rel="noopener noreferrer"
         className="btn btn-sm btn-outline-secondary"
         title="Adicionar ao Google Calendar"
-        style={{
-          borderRadius: "8px",
-          transition: "all 0.2s ease",
-          borderColor: "#dee2e6"
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = "#dc3545";
-          e.currentTarget.style.color = "#dc3545";
-          e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.boxShadow = "0 4px 8px rgba(220,53,69,0.2)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = "#dee2e6";
-          e.currentTarget.style.color = "#6c757d";
-          e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.boxShadow = "none";
-        }}
       >
-        <i className="fab fa-google me-2"></i>
-        Google Calendar
+        <Icon name="google" className="me-2" />
+        Google Agenda
       </a>
       <button
         onClick={generateICS}
         className="btn btn-sm btn-outline-secondary"
-        title="Adicionar ao Apple Calendar"
-        style={{
-          borderRadius: "8px",
-          transition: "all 0.2s ease",
-          borderColor: "#dee2e6"
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = "#343a40";
-          e.currentTarget.style.color = "#343a40";
-          e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.boxShadow = "0 4px 8px rgba(0,0,0,0.1)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = "#dee2e6";
-          e.currentTarget.style.color = "#6c757d";
-          e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.boxShadow = "none";
-        }}
-      >
-        <i className="fab fa-apple me-2"></i>
-        Apple Calendar
+        title="Adicionar ao Apple Calendar">
+        <Icon name="apple" className="me-2" />
+        Apple
       </button>
       <a
         href={outlookCalendarUrl}
@@ -223,25 +166,8 @@ export function AddToCalendar({
         rel="noopener noreferrer"
         className="btn btn-sm btn-outline-secondary"
         title="Adicionar ao Outlook Calendar"
-        style={{
-          borderRadius: "8px",
-          transition: "all 0.2s ease",
-          borderColor: "#dee2e6"
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = "#0078d4";
-          e.currentTarget.style.color = "#0078d4";
-          e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.boxShadow = "0 4px 8px rgba(0,120,212,0.2)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = "#dee2e6";
-          e.currentTarget.style.color = "#6c757d";
-          e.currentTarget.style.transform = "translateY(0)";
-          e.currentTarget.style.boxShadow = "none";
-        }}
       >
-        <i className="fab fa-microsoft me-2"></i>
+        <Icon name="microsoft" className="me-2" />
         Outlook
       </a>
     </div>

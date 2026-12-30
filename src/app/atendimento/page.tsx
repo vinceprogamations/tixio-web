@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function AtendimentoPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -14,7 +15,7 @@ export default function AtendimentoPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-phone fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="phone" size={28} className="mb-2" />
                       <h5>Telefone</h5>
                       <p className="mb-0 text-muted">(11) 3000-0000</p>
                       <small className="text-muted">Segunda a Sexta, 9h às 18h</small>
@@ -24,7 +25,7 @@ export default function AtendimentoPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-envelope fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="mail" size={28} className="mb-2" />
                       <h5>E-mail</h5>
                       <p className="mb-0 text-muted">contato@tixio.com.br</p>
                       <small className="text-muted">Resposta em até 24h</small>
@@ -34,7 +35,7 @@ export default function AtendimentoPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fas fa-comments fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="messages-square" size={28} className="mb-2" />
                       <h5>Chat Online</h5>
                       <p className="mb-0 text-muted">Disponível no site</p>
                       <small className="text-muted">Segunda a Sexta, 9h às 18h</small>
@@ -44,7 +45,7 @@ export default function AtendimentoPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <i className="fab fa-whatsapp fa-2x mb-2" style={{ color: "var(--primary-orange)" }}></i>
+                      <Icon name="whatsapp" size={28} className="mb-2" />
                       <h5>WhatsApp</h5>
                       <p className="mb-0 text-muted">(11) 99999-9999</p>
                       <small className="text-muted">Segunda a Sexta, 9h às 18h</small>
@@ -100,7 +101,7 @@ export default function AtendimentoPage() {
             </div>
 
             <div className="alert alert-success border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-headset me-2"></i>
+              <Icon name="headset" className="me-2" />
               <strong>Estamos aqui para ajudar!</strong>
               <p className="mb-0 mt-2">Nossa equipe está pronta para esclarecer suas dúvidas e resolver qualquer problema.</p>
             </div>

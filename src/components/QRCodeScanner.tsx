@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 
@@ -119,9 +120,9 @@ export function QRCodeScanner({ onScanSuccess, onScanError, onClose, fps = 10 }:
     return (
       <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.8)" }}>
         <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content" style={{ borderRadius: "24px", border: "none" }}>
+          <div className="modal-content" style={{ borderRadius: "16px", border: "none" }}>
             <div className="modal-body text-center p-5">
-              <i className="fas fa-camera-slash fa-3x text-danger mb-3"></i>
+              <Icon name="camera-off" size={32} className="text-danger mb-3" />
               <h5 className="mb-3">Permissão de Câmera Negada</h5>
               <p className="text-muted mb-4">
                 Para escanear QR Codes, precisamos de acesso à sua câmera.
@@ -129,13 +130,7 @@ export function QRCodeScanner({ onScanSuccess, onScanError, onClose, fps = 10 }:
               </p>
               <button
                 className="btn btn-primary"
-                onClick={onClose}
-                style={{
-                  borderRadius: "12px",
-                  padding: "12px 24px",
-                  fontWeight: "600"
-                }}
-              >
+                onClick={onClose}>
                 Fechar
               </button>
             </div>
@@ -148,10 +143,10 @@ export function QRCodeScanner({ onScanSuccess, onScanError, onClose, fps = 10 }:
   return (
     <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.95)" }}>
       <div className="modal-dialog modal-dialog-centered modal-lg">
-        <div className="modal-content" style={{ borderRadius: "24px", border: "none", overflow: "hidden" }}>
-          <div className="modal-header border-0 pb-0" style={{ background: "#1d1d1f" }}>
+        <div className="modal-content" style={{ borderRadius: "16px", border: "none", overflow: "hidden" }}>
+          <div className="modal-header border-0 pb-0" style={{ background: "var(--text-primary)" }}>
             <h5 className="modal-title text-white">
-              <i className="fas fa-qrcode me-2"></i>
+              <Icon name="qr-code" className="me-2" />
               Escanear QR Code
             </h5>
             <button
@@ -191,7 +186,7 @@ export function QRCodeScanner({ onScanSuccess, onScanError, onClose, fps = 10 }:
             )}
             <div className="position-absolute bottom-0 start-0 w-100 p-4 text-center" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.8), transparent)" }}>
               <p className="text-white mb-0 small">
-                <i className="fas fa-info-circle me-2"></i>
+                <Icon name="info" className="me-2" />
                 Posicione o QR Code dentro da área destacada
               </p>
             </div>

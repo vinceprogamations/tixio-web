@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function FormasPagamentoPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -12,16 +13,16 @@ export default function FormasPagamentoPage() {
               <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Cartões de Crédito</h3>
               <div className="d-flex flex-wrap gap-3 mb-3">
                 <span className="badge bg-light text-dark p-2">
-                  <i className="fab fa-cc-visa fa-2x me-1"></i> Visa
+                  <Icon name="cc-visa" size={28} className="me-1" /> Visa
                 </span>
                 <span className="badge bg-light text-dark p-2">
-                  <i className="fab fa-cc-mastercard fa-2x me-1"></i> Mastercard
+                  <Icon name="cc-mastercard" size={28} className="me-1" /> Mastercard
                 </span>
                 <span className="badge bg-light text-dark p-2">
-                  <i className="fab fa-cc-amex fa-2x me-1"></i> American Express
+                  <Icon name="cc-amex" size={28} className="me-1" /> American Express
                 </span>
                 <span className="badge bg-light text-dark p-2">
-                  <i className="fab fa-cc-discover fa-2x me-1"></i> Elo
+                  <Icon name="cc-discover" size={28} className="me-1" /> Elo
                 </span>
               </div>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
@@ -63,7 +64,7 @@ export default function FormasPagamentoPage() {
             </div>
 
             <div className="alert alert-success border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-shield-alt me-2"></i>
+              <Icon name="shield-check" className="me-2" />
               <strong>Transações Seguras</strong>
               <p className="mb-0 mt-2">Todas as formas de pagamento são processadas com segurança máxima para proteger seus dados.</p>
             </div>

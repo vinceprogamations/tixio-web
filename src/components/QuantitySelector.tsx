@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 interface QuantitySelectorProps {
   value: number;
   min?: number;
@@ -47,7 +48,7 @@ export function QuantitySelector({
         }}
         title={isDecreaseDisabled ? "Quantidade mínima" : "Diminuir quantidade"}
       >
-        <i className="fas fa-minus"></i>
+        <Icon name="minus" />
       </button>
       
       <div 
@@ -81,7 +82,7 @@ export function QuantitySelector({
         }}
         title={isIncreaseDisabled ? "Quantidade máxima" : "Aumentar quantidade"}
       >
-        <i className="fas fa-plus"></i>
+        <Icon name="plus" />
       </button>
     </div>
   );

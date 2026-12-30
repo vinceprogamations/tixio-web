@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function TermosPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -65,7 +66,7 @@ export default function TermosPage() {
             </div>
 
             <div className="alert alert-warning border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-exclamation-triangle me-2"></i>
+              <Icon name="triangle-alert" className="me-2" />
               <strong>Dúvidas?</strong>
               <p className="mb-0 mt-2">Para questões sobre estes termos, entre em contato através do nosso atendimento ao cliente.</p>
             </div>

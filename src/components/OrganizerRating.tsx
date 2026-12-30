@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
@@ -60,28 +62,22 @@ export function OrganizerRating({ organizerUid }: OrganizerRatingProps) {
   const hasHalfStar = rating % 1 >= 0.5;
 
   return (
-    <div className="d-flex align-items-center gap-2 p-2 rounded" style={{ 
-      background: "linear-gradient(135deg, rgba(255, 122, 0, 0.1) 0%, rgba(255, 193, 7, 0.1) 100%)",
-      border: "1px solid rgba(255, 122, 0, 0.2)"
-    }}>
+    <div className="d-flex flex-wrap align-items-center gap-2">
       <div className="d-flex align-items-center gap-1">
         {[...Array(5)].map((_, i) => (
-          <i
+          <Icon
             key={i}
-            className={`fas fa-star ${i < fullStars ? 'text-warning' : i === fullStars && hasHalfStar ? 'text-warning' : 'text-muted'}`}
-            style={{ 
-              fontSize: '1rem',
-              opacity: i === fullStars && hasHalfStar ? 0.5 : 1,
-              filter: i < fullStars ? 'drop-shadow(0 1px 2px rgba(255,193,7,0.3))' : 'none',
-              transition: 'all 0.2s ease'
-            }}
-          ></i>
+            name="star"
+            size={16}
+            filled={i < fullStars}
+            style={{ color: "var(--brand)", opacity: i < fullStars || (i === fullStars && hasHalfStar) ? 1 : 0.45 }}
+          />
         ))}
       </div>
-      <span className="fw-bold" style={{ color: "#ff7a00", fontSize: "1.1rem" }}>
+      <span className="fw-bold" style={{ color: "var(--brand-text)", fontSize: 16 }}>
         {rating.toFixed(1)}
       </span>
-      <span className="text-muted small" style={{ fontSize: "0.85rem" }}>
+      <span className="text-muted small" style={{ fontSize: 14 }}>
         ({reviewCount} {reviewCount === 1 ? 'avaliação' : 'avaliações'})
       </span>
     </div>

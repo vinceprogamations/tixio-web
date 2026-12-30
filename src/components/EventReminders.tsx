@@ -132,9 +132,9 @@ export function EventReminders({ tickets }: EventRemindersProps) {
   const getReminderMessage = (reminder: EventReminder) => {
     switch (reminder.type) {
       case "today":
-        return `🎉 Você tem um evento hoje!`;
+        return `Você tem um evento hoje!`;
       case "tomorrow":
-        return `📅 Você tem um evento amanhã!`;
+        return `Você tem um evento amanhã!`;
       case "soon":
         return `⏰ Você tem um evento ${reminder.timeUntil}!`;
       default:

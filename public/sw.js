@@ -1,132 +1,67 @@
-// Service Worker para PWA - Melhorado para cache de assets críticos
-const CACHE_NAME = 'tixio-v3';
-const CRITICAL_CACHE = 'tixio-critical-v3';
+// Modo offline: a última versão das páginas visitadas continua abrindo sem internet.
+const VERSION = 'v5';
+const PAGES = `tixio-paginas-${VERSION}`;
+const ASSETS = `tixio-arquivos-${VERSION}`;
+const START = ['/', '/evento/'];
+const FILES = ['/offline.html', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
-const urlsToCache = [
-  '/',
-  '/evento',
-  '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/offline.html',
-];
-
-// Assets críticos que devem ser cacheados agressivamente (QR codes, PDFs, imagens de eventos)
-const criticalAssetsPatterns = [
-  /\/api\/tickets\/.*\/qr/, // QR codes de ingressos
-  /\/api\/tickets\/.*\/pdf/, // PDFs de ingressos
-  /\.(png|jpg|jpeg|webp|avif)$/i, // Imagens
-  /\/evento\/.*\/image/, // Imagens de eventos
-];
-
-// Instalação
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    Promise.all([
-      caches.open(CACHE_NAME).then((cache) => {
-        console.log('Cache aberto');
-        return cache.addAll(urlsToCache);
-      }),
-      caches.open(CRITICAL_CACHE).then((cache) => {
-        console.log('Cache crítico aberto');
-        return cache;
-      })
-    ])
-  );
-  // Força ativação imediata do novo service worker
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const [pages, assets] = await Promise.all([caches.open(PAGES), caches.open(ASSETS)]);
+    await assets.addAll(FILES);
+    // Guarda as páginas iniciais junto com o CSS e o JS que elas usam
+    await Promise.all(START.map(async (path) => {
+      const response = await fetch(path);
+      if (!response.ok) return;
+      await pages.put(path, response.clone());
+      const files = new Set((await response.text()).match(/\/_next\/static\/[^"'\\\s)]+/g) || []);
+      await Promise.all([...files].map((file) => assets.add(file).catch(() => {})));
+    }));
+    await self.skipWaiting();
+  })());
 });
 
-// Ativação
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    Promise.all([
-      caches.keys().then((cacheNames) => {
-        return Promise.all(
-          cacheNames.map((cacheName) => {
-            if (cacheName !== CACHE_NAME && cacheName !== CRITICAL_CACHE) {
-              console.log('Removendo cache antigo:', cacheName);
-              return caches.delete(cacheName);
-            }
-          })
-        );
-      }),
-      // Assume controle imediato de todas as páginas
-      self.clients.claim()
-    ])
-  );
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter((name) => name !== PAGES && name !== ASSETS).map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-// Verifica se é um asset crítico
-function isCriticalAsset(url) {
-  return criticalAssetsPatterns.some(pattern => pattern.test(url));
+const save = async (cacheName, key, response) => (await caches.open(cacheName)).put(key, response);
+
+// Arquivos que não mudam de conteúdo: usa o guardado e só busca se faltar
+async function cacheFirst(event) {
+  const saved = await caches.match(event.request);
+  if (saved) return saved;
+  const response = await fetch(event.request);
+  if (response.ok) event.waitUntil(save(ASSETS, event.request, response.clone()));
+  return response;
 }
 
-// Fetch: Network First para páginas, Cache First para assets críticos
+// Páginas: sempre a versão nova; a guardada só entra sem internet
+async function networkFirst(event, pathname) {
+  try {
+    const response = await fetch(event.request);
+    if (response.ok && !response.redirected) event.waitUntil(save(PAGES, pathname, response.clone()));
+    return response;
+  } catch {
+    const withSlash = pathname.endsWith('/') ? pathname : `${pathname}/`;
+    return (await caches.match(withSlash)) || (await caches.match('/offline.html')) || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+  const { request } = event;
+  const url = new URL(request.url);
 
   // API e outros domínios vão direto à rede: podem ter dados pessoais
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  
-  // Assets críticos: Cache First (para funcionar offline)
-  if (isCriticalAsset(url.pathname)) {
-    event.respondWith(
-      caches.open(CRITICAL_CACHE).then((cache) => {
-        return cache.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            // Retorna do cache e atualiza em background
-            fetch(event.request).then((response) => {
-              if (response.ok) {
-                cache.put(event.request, response.clone());
-              }
-            }).catch(() => {}); // Ignora erros de atualização
-            return cachedResponse;
-          }
-          // Se não estiver no cache, busca e cacheia
-          return fetch(event.request).then((response) => {
-            if (response.ok) {
-              cache.put(event.request, response.clone());
-            }
-            return response;
-          }).catch(() => {
-            // Se falhar e não tiver no cache, retorna resposta vazia
-            return new Response('Asset não disponível offline', { status: 503 });
-          });
-        });
-      })
-    );
-    return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirst(event, url.pathname));
+  } else if (/^\/_next\/(static|image)/.test(url.pathname) || /\.(png|jpe?g|webp|avif|svg|ico|woff2)$/i.test(url.pathname)) {
+    event.respondWith(cacheFirst(event));
   }
-  
-  // Páginas e outros recursos: Network First, Cache Fallback
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Clonar a resposta
-        const responseToCache = response.clone();
-        
-        // Cachear apenas GET requests bem-sucedidos
-        if (event.request.method === 'GET' && response.ok) {
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-        
-        return response;
-      })
-      .catch(() => {
-        // Se falhar, tentar do cache
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          // Se não tiver no cache, retorna página offline
-          if (event.request.mode === 'navigate') {
-            return caches.match('/offline.html') || new Response('Offline', { status: 503 });
-          }
-          return new Response('Recurso não disponível offline', { status: 503 });
-        });
-      })
-  );
 });

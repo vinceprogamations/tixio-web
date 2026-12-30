@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function MeiaEntradaPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -72,7 +73,7 @@ export default function MeiaEntradaPage() {
             </div>
 
             <div className="alert alert-info border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-info-circle me-2"></i>
+              <Icon name="info" className="me-2" />
               <strong>Dúvidas?</strong>
               <p className="mb-0 mt-2">Entre em contato com nosso atendimento para esclarecer questões sobre meia-entrada.</p>
             </div>

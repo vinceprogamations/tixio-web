@@ -1,11 +1,12 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/Icon";
 import { InputHTMLAttributes, useId, useState } from "react";
 import styles from "./login.module.css";
 
 interface AuthFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "id"> {
   label: string;
-  icon: string;
+  icon: IconName;
   hint?: string;
 }
 
@@ -20,7 +21,7 @@ export function AuthField({ label, icon, hint, type = "text", ...input }: AuthFi
     <div className={styles.field}>
       <label htmlFor={id} className={styles.label}>{label}</label>
       <div className={styles.control}>
-        <i className={`fas ${icon} ${styles.fieldIcon}`} aria-hidden="true"></i>
+        <Icon name={icon} className={styles.fieldIcon} />
         <input
           {...input}
           id={id}
@@ -36,7 +37,7 @@ export function AuthField({ label, icon, hint, type = "text", ...input }: AuthFi
             aria-label={toggleLabel}
             title={toggleLabel}
           >
-            <i className={`fas ${visible ? "fa-eye-slash" : "fa-eye"}`} aria-hidden="true"></i>
+            <Icon name={visible ? "eye-off" : "eye"} />
           </button>
         )}
       </div>

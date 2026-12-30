@@ -7,6 +7,11 @@ import { AgeRating } from "@/components/AgeRatingBadge";
 
 export type SortOption = "recent" | "priceAsc" | "priceDesc" | "dateAsc" | "dateDesc";
 
+const normalize = (text?: string) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** O preço que o cartão mostra: com a taxa. */
+const fullPrice = (event: EventRow) => event.price * (1 + (Number(event.feePercent) || 0) / 100);
+
 export interface EventRow {
   id: string;
   organizerName?: string;
@@ -122,12 +127,12 @@ export function useEventFilters(events: EventRow[]) {
 
     // Atualizar URL sem recarregar a página
     const newUrl = params.toString() 
-      ? `/evento?${params.toString()}`
-      : "/evento";
+      ? `/evento/?${params.toString()}`
+      : "/evento/";
     
-    // Usar replace para não criar múltiplas entradas no histórico
-    router.replace(newUrl, { scroll: false });
-  }, [searchText, selectedCategories, minPrice, maxPrice, date, sort, ageRating, router]);
+    // Só o endereço muda: pedir a página de novo ao servidor a recarregava em laço sem internet
+    if (newUrl !== window.location.pathname + window.location.search) window.history.replaceState(null, "", newUrl);
+  }, [searchText, selectedCategories, minPrice, maxPrice, date, sort, ageRating]);
 
   // Aplicar filtros e ordenação (lógica de negócio)
   const filteredEvents = useMemo(() => {
@@ -135,17 +140,11 @@ export function useEventFilters(events: EventRow[]) {
 
     // Filtro de busca de texto (case-insensitive)
     if (searchText.trim()) {
-      const searchLower = searchText.toLowerCase();
-      filtered = filtered.filter((event) => {
-        const eventName = (event.eventName || "").toLowerCase();
-        const organizerName = (event.organizerName || "").toLowerCase();
-        const location = (event.location || "").toLowerCase();
-        return (
-          eventName.includes(searchLower) ||
-          organizerName.includes(searchLower) ||
-          location.includes(searchLower)
-        );
-      });
+      const term = normalize(searchText.trim());
+      filtered = filtered.filter((event) =>
+        [event.eventName, event.organizerName, event.location, event.category, ...(event.categories || [])]
+          .some((field) => normalize(field).includes(term))
+      );
     }
 
     // Filtro de categorias (suporta múltiplas categorias)
@@ -166,7 +165,7 @@ export function useEventFilters(events: EventRow[]) {
     if (minPrice) {
       const min = parseFloat(minPrice);
       if (!isNaN(min)) {
-        filtered = filtered.filter((event) => event.price >= min);
+        filtered = filtered.filter((event) => fullPrice(event) >= min);
       }
     }
 
@@ -174,7 +173,7 @@ export function useEventFilters(events: EventRow[]) {
     if (maxPrice) {
       const max = parseFloat(maxPrice);
       if (!isNaN(max)) {
-        filtered = filtered.filter((event) => event.price <= max);
+        filtered = filtered.filter((event) => fullPrice(event) <= max);
       }
     }
 
@@ -191,10 +190,10 @@ export function useEventFilters(events: EventRow[]) {
     // Ordenação
     switch (sort) {
       case "priceAsc":
-        filtered.sort((a, b) => a.price - b.price);
+        filtered.sort((a, b) => fullPrice(a) - fullPrice(b));
         break;
       case "priceDesc":
-        filtered.sort((a, b) => b.price - a.price);
+        filtered.sort((a, b) => fullPrice(b) - fullPrice(a));
         break;
       case "dateAsc":
         filtered.sort((a, b) => a.date.localeCompare(b.date));

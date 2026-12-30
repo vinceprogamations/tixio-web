@@ -1,327 +1,126 @@
-/* Carousel Container */
-.carouselContainer {
+.carousel {
   position: relative;
-  width: 100%;
-  height: 600px;
+  height: clamp(420px, 60vh, 560px);
   overflow: hidden;
-  border-radius: 0;
+  background: #343a40;
 }
 
-/* Mobile: Altura reduzida */
-@media (max-width: 768px) {
-  .carouselContainer {
-    height: 400px;
-  }
-}
-
-@media (max-width: 480px) {
-  .carouselContainer {
-    height: 350px;
-  }
-}
-
-/* Slides Container */
-.slidesContainer {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-}
-
-/* Individual Slide */
 .slide {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  transition: transform 0.3s ease-in-out;
-  transform: translateX(100%);
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 500ms ease-out, visibility 500ms;
 }
 
-/* Slide Image - Alta qualidade */
-.slideImage {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  image-rendering: -webkit-optimize-contrast;
-  image-rendering: crisp-edges;
-  will-change: opacity;
+.slide[data-active] {
+  opacity: 1;
+  visibility: visible;
 }
 
-/* Placeholder enquanto carrega */
-.imagePlaceholder {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 0;
-}
+.image { object-fit: cover; }
 
-.slide.active {
-  transform: translateX(0);
-}
-
-.slide:first-child {
-  transform: translateX(0);
-}
-
-/* Overlay - Mais escuro para melhor legibilidade (estilo Apple) */
 .overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  z-index: 1;
+  inset: 0;
+  background: rgba(20, 20, 22, 0.5);
 }
 
-/* Slide Content */
-.slideContent {
+.content {
   position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
   display: flex;
+  height: 100%;
+  max-width: 1200px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
-}
-
-.contentWrapper {
+  padding-top: 56px;
   text-align: center;
-  max-width: 800px;
-  color: white;
 }
 
-/* Hero Title */
-.heroTitle {
-  font-family: 'Poppins', sans-serif;
+.title {
+  max-width: 22ch;
+  margin: 0 0 12px;
+  color: #fff;
+  font-size: clamp(1.875rem, 5vw, 3rem);
   font-weight: 700;
-  font-size: 3rem;
-  line-height: 1.2;
-  color: #FFFFFF;
-  margin-bottom: 1rem;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  line-height: 1.15;
 }
 
-/* Hero Description */
-.heroDescription {
-  font-family: 'Inter', sans-serif;
-  font-weight: 400;
-  font-size: 1.25rem;
-  line-height: 1.5;
-  color: #FFFFFF;
-  margin-bottom: 2rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  opacity: 0.95;
-}
-
-/* Hero CTA Button */
-.heroCTA {
-  background: var(--primary-orange);
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
+.description {
+  max-width: 48ch;
+  margin: 0 0 24px;
+  color: #fff;
   font-size: 1.125rem;
-  font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(255, 122, 0, 0.3);
-  text-transform: none;
-  font-family: 'Inter', sans-serif;
+  line-height: 1.5;
 }
 
-.heroCTA:hover {
-  background: var(--primary-orange-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(255, 122, 0, 0.4);
-}
-
-.heroCTA:active {
-  transform: translateY(0);
-}
-
-/* Navigation Buttons - REMOVIDOS no mobile (usuários sabem deslizar) */
-.navButton {
+.controls {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  color: white;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  z-index: 3;
+  right: 0;
+  bottom: 8px;
+  left: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  backdrop-filter: blur(10px);
-}
-
-.navButton:hover {
-  background: rgba(255, 255, 255, 0.3);
-  transform: translateY(-50%) scale(1.1);
-}
-
-.navButtonLeft {
-  left: 2rem;
-}
-
-.navButtonRight {
-  right: 2rem;
-}
-
-/* Mobile: Esconde setas (usuários sabem deslizar) */
-@media (max-width: 768px) {
-  .navButton {
-    display: none !important;
-  }
-}
-
-/* Dots Container */
-.dotsContainer {
-  position: absolute;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 0.75rem;
-  z-index: 3;
-}
-
-/* Individual Dot - Menores e mais discretos (estilo Apple) */
-.dot {
-  width: 6px;
-  height: 6px;
-  /* Anula o tamanho mínimo de toque global, que deformava as bolinhas no celular */
-  min-width: 0 !important;
-  min-height: 0 !important;
-  padding: 0;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.dot:hover {
-  background: rgba(255, 255, 255, 0.6);
-  transform: scale(1.2);
-}
-
-.activeDot {
-  background: rgba(255, 255, 255, 0.9);
-  transform: scale(1.2);
-  width: 8px;
-  height: 8px;
-}
-
-/* Mobile: Dots ainda menores e mais discretos */
-@media (max-width: 768px) {
-  .dot {
-    width: 4px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.3);
-  }
-
-  .activeDot {
-    width: 6px;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.8);
-  }
-  
-  .dotsContainer {
-    gap: 0.5rem;
-    bottom: 1rem;
-  }
-}
-
-/* Placeholder Slide */
-.placeholderSlide {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%);
-  display: flex;
-  align-items: center;
   justify-content: center;
 }
 
-.placeholderContent {
-  text-align: center;
-  color: white;
-  max-width: 800px;
-  padding: 2rem;
+/* O alvo tem 44px; a bolinha desenhada é menor */
+.controls button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #fff;
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .carouselContainer {
-    height: 500px;
-  }
-  
-  .heroTitle {
-    font-size: 2.25rem;
-  }
-  
-  .heroDescription {
-    font-size: 1.125rem;
-  }
-  
-  .navButton {
-    width: 50px;
-    height: 50px;
-    font-size: 1rem;
-  }
-  
-  .navButtonLeft {
-    left: 1rem;
-  }
-  
-  .navButtonRight {
-    right: 1rem;
-  }
-  
-  .dotsContainer {
-    bottom: 1rem;
-  }
-  
-  .slideContent {
-    padding: 1rem;
-  }
+.controls button:focus-visible { outline-color: #fff !important; }
+
+.dot::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  content: "";
 }
 
-@media (max-width: 480px) {
-  .carouselContainer {
-    height: 400px;
-  }
-  
-  .heroTitle {
-    font-size: 1.875rem;
-  }
-  
-  .heroDescription {
-    font-size: 1rem;
-  }
-  
-  .heroCTA {
-    padding: 0.875rem 1.5rem;
-    font-size: 1rem;
-  }
+.dot[aria-current]::before {
+  width: 24px;
+  background: #fff;
+}
+
+.arrow {
+  position: absolute;
+  top: calc(50% + 4px);
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.arrow:hover { background: rgba(255, 255, 255, 0.36); }
+.arrow:focus-visible { outline-color: #fff !important; }
+.previous { left: 32px; }
+.next { right: 32px; }
+
+@media (max-width: 767px) {
+  .arrow { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrow { transition: scale 500ms var(--spring), background-color 150ms ease-out; }
+  .arrow:hover { scale: 1.12; }
+  .arrow:active { scale: 0.9; }
+  .dot::before { transition: width 500ms var(--spring), background-color 150ms ease-out; }
+
+  /* A foto chega mais perto devagar e o texto entra em mola */
+  .slide[data-active] .image { animation: tx-zoom 9s ease-out both; }
+  .slide[data-active] .content > * { animation: tx-rise 800ms var(--spring-soft) backwards, tx-fade 400ms ease-out backwards; }
+  .slide[data-active] .content > :nth-child(2) { animation-delay: 90ms; }
+  .slide[data-active] .content > :nth-child(3) { animation-delay: 180ms; }
 }

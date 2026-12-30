@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { EventCard } from "./EventCard";
 
@@ -41,7 +42,7 @@ export function EventRecommendations({
   if (loading) {
     return (
       <div className="mb-4">
-        <h5 className="mb-3 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
+        <h5 className="mb-3 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
           {title}
         </h5>
         <div className="row g-3">
@@ -67,8 +68,8 @@ export function EventRecommendations({
 
   return (
     <div className="mb-4">
-      <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-        <i className="fas fa-sparkles me-2" style={{ color: "#ff7a00" }}></i>
+      <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
+        <Icon name="sparkles" className="me-2" />
         {title}
       </h5>
       <div className="row g-3">

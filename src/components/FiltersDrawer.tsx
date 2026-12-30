@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useState, useEffect } from "react";
 
 interface FiltersDrawerProps {
@@ -50,8 +51,8 @@ export function FiltersDrawer({ isOpen, onClose, children }: FiltersDrawerProps)
       >
         <div className="p-4">
           <div className="d-flex justify-content-between align-items-center mb-4">
-            <h5 className="mb-0 fw-semibold" style={{ color: "#1d1d1f" }}>
-              <i className="fas fa-filter me-2" style={{ color: "#ff7a00" }}></i>
+            <h5 className="mb-0 fw-semibold" style={{ color: "var(--text-primary)" }}>
+              <Icon name="sliders-horizontal" className="me-2" />
               Filtros & Ordenação
             </h5>
             <button

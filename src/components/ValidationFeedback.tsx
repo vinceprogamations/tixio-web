@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { Icon } from "@/components/Icon";
+import { useEffect, useRef } from "react";
 
 interface ValidationFeedbackProps {
   status: "success" | "error";
@@ -37,79 +38,49 @@ export function ValidationFeedback({
     return () => clearTimeout(timer);
   }, [status, onClose, autoClose]);
 
-  const bgColor = status === 'success' 
-    ? 'linear-gradient(135deg, #28a745 0%, #20c997 100%)'
-    : 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)';
+  // Fecha com Esc e devolve o foco ao campo de código
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => previous?.focus?.();
+  }, []);
 
-  const icon = status === 'success' ? 'check-circle' : 'times-circle';
+  const approved = status === "success";
 
   return (
-    <div 
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-      style={{
-        backgroundColor: 'rgba(0, 0, 0, 0.95)',
-        zIndex: 9999,
-        animation: 'fadeIn 0.3s ease-in'
-      }}
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+      style={{ background: "rgba(33, 37, 41, 0.6)", zIndex: 9999 }}
       onClick={onClose}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
-      <style jsx>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes scaleIn {
-          from { transform: scale(0.8); opacity: 0; }
-          to { transform: scale(1); opacity: 1; }
-        }
-      `}</style>
       <div
-        className="text-center p-5"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="checkin-result"
+        aria-describedby="checkin-result-details"
+        className="text-center p-4"
         style={{
-          background: bgColor,
-          borderRadius: '32px',
-          color: '#fff',
-          maxWidth: '90%',
-          width: '400px',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.5)',
-          animation: 'scaleIn 0.3s ease-out',
-          cursor: 'pointer'
+          width: 400,
+          maxWidth: "100%",
+          borderRadius: 16,
+          background: approved ? "var(--success-soft)" : "var(--danger-soft)",
+          boxShadow: "var(--shadow-raised)",
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <i 
-          className={`fas fa-${icon} fa-4x mb-4`}
-          style={{
-            filter: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3))'
-          }}
-        ></i>
-        <h2 className="mb-3 fw-bold" style={{ fontSize: '1.8rem' }}>
-          {status === 'success' ? 'CHECK-IN APROVADO' : message.toUpperCase()}
-        </h2>
-        {status === 'success' && (
-          <div className="mb-3">
-            <p className="mb-1" style={{ fontSize: '1.1rem', opacity: 0.95 }}>
-              {message}
-            </p>
-            {details && (
-              <p className="small" style={{ opacity: 0.85 }}>
-                {details}
-              </p>
-            )}
-          </div>
-        )}
-        {status === 'error' && details && (
-          <p className="mb-0 small" style={{ opacity: 0.9 }}>
-            {details}
-          </p>
-        )}
-        <div className="mt-4">
-          <small style={{ opacity: 0.8 }}>
-            Toque para fechar
-          </small>
-        </div>
+        <Icon
+          name={approved ? "circle-check" : "circle-x"}
+          size={72}
+          style={{ color: approved ? "var(--success)" : "var(--danger)" }}
+        />
+        <h2 id="checkin-result" className="mt-3 mb-2" style={{ fontSize: 26, fontWeight: 700 }}>{message}</h2>
+        {details && <p id="checkin-result-details" className="mb-4" style={{ whiteSpace: "pre-line" }}>{details}</p>}
+        <button ref={closeRef} type="button" className="btn btn-secondary btn-lg w-100" onClick={onClose}>
+          Próximo ingresso
+        </button>
       </div>
     </div>
   );
 }
-

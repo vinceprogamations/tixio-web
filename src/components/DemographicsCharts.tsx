@@ -35,14 +35,14 @@ export function GenderChart({ labels, values }: { labels: string[]; values: numb
         label: "Gênero",
         data: values,
         backgroundColor: [
-          "rgba(156, 163, 175, 0.4)", // Cinza claro
-          "rgba(209, 213, 219, 0.4)", // Cinza mais claro
-          "rgba(229, 231, 235, 0.4)", // Cinza muito claro
+          "#ff7a00", // Cinza claro
+          "#ff7a00", // Cinza mais claro
+          "#f1c9a5", // Cinza muito claro
         ],
         borderColor: [
-          "rgba(107, 114, 128, 0.8)",
-          "rgba(156, 163, 175, 0.8)",
-          "rgba(209, 213, 219, 0.8)",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
         ],
         borderWidth: 1,
       },
@@ -84,8 +84,8 @@ export function AgeRangeChart({ labels, values }: { labels: string[]; values: nu
       {
         label: "Faixa Etária",
         data: values,
-        backgroundColor: "rgba(156, 163, 175, 0.4)",
-        borderColor: "rgba(107, 114, 128, 0.8)",
+        backgroundColor: "#ff7a00",
+        borderColor: "#ffffff",
         borderWidth: 1,
       },
     ],
@@ -128,8 +128,8 @@ export function LocationChart({ labels, values }: { labels: string[]; values: nu
       {
         label: "Participantes",
         data: values,
-        backgroundColor: "rgba(156, 163, 175, 0.4)",
-        borderColor: "rgba(107, 114, 128, 0.8)",
+        backgroundColor: "#ff7a00",
+        borderColor: "#ffffff",
         borderWidth: 1,
       },
     ],

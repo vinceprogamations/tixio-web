@@ -86,7 +86,7 @@
   transform: scale(0.95);
 }
 
-.closeButton i {
+.closeButton svg {
   font-size: 1.25rem;
 }
 
@@ -126,3 +126,6 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .drawer { animation-name: fadeIn; }
+}

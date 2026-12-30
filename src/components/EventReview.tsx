@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import React, { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
 import { collection, addDoc, serverTimestamp, query, where, getDocs } from "firebase/firestore";
@@ -83,9 +84,9 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
       <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content shadow-lg" style={{ borderRadius: "16px", border: "none" }}>
-            <div className="modal-header border-0 pb-0" style={{ background: "linear-gradient(135deg, #198754 0%, #157347 100%)", borderRadius: "16px 16px 0 0" }}>
+            <div className="modal-header border-0 pb-0" style={{ background: "var(--brand-soft)", borderRadius: "16px 16px 0 0" }}>
               <h5 className="modal-title text-white fw-bold">
-                <i className="fas fa-check-circle me-2"></i>
+                <Icon name="circle-check" className="me-2" />
                 Avaliação Enviada
               </h5>
               <button 
@@ -97,7 +98,7 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
             </div>
             <div className="modal-body p-4 text-center">
               <div className="mb-3">
-                <i className="fas fa-star fa-4x text-warning"></i>
+                <Icon name="star" size={48}  />
               </div>
               <h6 className="fw-semibold mb-2">Obrigado pelo seu feedback!</h6>
               <p className="text-muted mb-0">
@@ -108,10 +109,8 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
               <button 
                 type="button" 
                 className="btn btn-success w-100 fw-semibold" 
-                onClick={onClose}
-                style={{ borderRadius: "8px", padding: "0.75rem" }}
-              >
-                <i className="fas fa-check me-2"></i>
+                onClick={onClose}>
+                <Icon name="check" className="me-2" />
                 Entendi
               </button>
             </div>
@@ -125,9 +124,9 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
     <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
       <div className="modal-dialog modal-dialog-centered">
         <div className="modal-content shadow-lg" style={{ borderRadius: "16px", border: "none" }}>
-          <div className="modal-header border-0 pb-0" style={{ background: "linear-gradient(135deg, #ff7a00 0%, #e96e00 100%)", borderRadius: "16px 16px 0 0" }}>
+          <div className="modal-header border-0 pb-0" style={{ background: "var(--action)", borderRadius: "16px 16px 0 0" }}>
             <h5 className="modal-title text-white fw-bold">
-              <i className="fas fa-star me-2"></i>
+              <Icon name="star" className="me-2" />
               Deixar Avaliação
             </h5>
             <button 
@@ -144,7 +143,7 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
                   Evento Avaliado
                 </label>
                 <div className="p-3 rounded" style={{ background: "#f8f9fa" }}>
-                  <p className="mb-0 fw-semibold" style={{ color: "#343a40" }}>{eventName}</p>
+                  <p className="mb-0 fw-semibold" style={{ color: "var(--text-primary)" }}>{eventName}</p>
                 </div>
               </div>
 
@@ -161,25 +160,12 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
                         className="btn btn-link p-0"
                         onClick={() => setRating(star)}
                         style={{ 
-                          fontSize: '2.5rem', 
-                          color: star <= rating ? '#ffc107' : '#e0e0e0',
                           textDecoration: 'none',
-                          transition: 'all 0.2s ease',
                           transform: star <= rating ? 'scale(1.1)' : 'scale(1)',
                           filter: star <= rating ? 'drop-shadow(0 2px 4px rgba(255,193,7,0.3))' : 'none'
                         }}
-                        onMouseEnter={(e) => {
-                          if (rating === 0 || star <= rating) {
-                            e.currentTarget.style.transform = 'scale(1.2)';
-                            e.currentTarget.style.color = '#ffc107';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.transform = star <= rating ? 'scale(1.1)' : 'scale(1)';
-                          e.currentTarget.style.color = star <= rating ? '#ffc107' : '#e0e0e0';
-                        }}
                       >
-                        <i className="fas fa-star"></i>
+                        <Icon name="star" size={28} filled={star <= rating} style={{ color: "var(--brand)" }} />
                       </button>
                     ))}
                   </div>
@@ -210,7 +196,7 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
                 />
                 <div className="d-flex justify-content-between align-items-center mt-2">
                   <div className="form-text small text-muted">
-                    <i className="fas fa-info-circle me-1"></i>
+                    <Icon name="info" className="me-1" />
                     Seu comentário ajuda outros clientes a tomar decisões
                   </div>
                   <span className={`small ${comment.length > 450 ? 'text-warning' : 'text-muted'}`}>
@@ -224,22 +210,13 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
                 type="button" 
                 className="btn btn-outline-secondary" 
                 onClick={onClose}
-                disabled={submitting}
-                style={{ borderRadius: "8px", padding: "0.5rem 1.5rem" }}
-              >
+                disabled={submitting}>
                 Cancelar
               </button>
               <button 
                 type="submit" 
                 className="btn btn-warning fw-semibold"
-                disabled={submitting || rating === 0}
-                style={{ 
-                  borderRadius: "8px", 
-                  padding: "0.5rem 1.5rem",
-                  boxShadow: rating > 0 ? "0 4px 12px rgba(255, 122, 0, 0.3)" : "none",
-                  transition: "all 0.2s ease"
-                }}
-              >
+                disabled={submitting || rating === 0}>
                 {submitting ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status"></span>
@@ -247,7 +224,7 @@ export function EventReview({ eventId, eventName, organizerUid, onClose, onSucce
                   </>
                 ) : (
                   <>
-                    <i className="fas fa-paper-plane me-2"></i>
+                    <Icon name="send" className="me-2" />
                     Enviar Avaliação
                   </>
                 )}

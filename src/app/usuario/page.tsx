@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { parseEventDate, isEventUpcoming, formatEventDate } from "@/utils/dateUtils";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { PushNotifications } from "@/components/PushNotifications";
 
-import { useEffect, useMemo, useState, useRef, Suspense } from "react";
+import { useEffect, useMemo, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
 import { auth, db } from "@/lib/firebase";
@@ -13,13 +15,13 @@ import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import { collection, onSnapshot, query, where, doc, getDoc, updateDoc, getDocs } from "firebase/firestore";
 import { TicketDetails } from "@/components/TicketDetails";
-import { SkeletonTable } from "@/components/Skeleton";
-import { TruncatedTableCell } from "@/components/TruncatedText";
-import { AddToCalendar } from "@/components/AddToCalendar";
+import { Skeleton, SkeletonRows } from "@/components/Skeleton";
+import { EmptyState } from "@/components/EmptyState";
+import { MetricGrid } from "@/components/MetricGrid";
+import { TicketList } from "@/components/TicketList";
 import { EventReview } from "@/components/EventReview";
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { ProfileCompletionCard } from "@/components/ProfileCompletionCard";
-import { TicketActionsMenu } from "@/components/TicketActionsMenu";
 import { useToast } from "@/components/Toast";
 import { EventData } from "@/types/event";
 import { Timestamp } from "firebase/firestore";
@@ -69,7 +71,6 @@ function UserDashboardContent() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
   const [selectedTicketForFeedback, setSelectedTicketForFeedback] = useState<TicketRow | null>(null);
 
@@ -193,11 +194,6 @@ function UserDashboardContent() {
     }
   }
 
-  // Função para abrir seletor de foto
-  function handlePickPhoto() {
-    fileInputRef.current?.click();
-  }
-
   // Função para fazer upload da foto
   async function handlePhotoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -234,7 +230,10 @@ function UserDashboardContent() {
 
       if (data.success) {
         setUserPhotoURL(data.url);
-        try { success("Foto enviada", "Foto enviada com sucesso! Clique em 'Salvar' para confirmar."); } catch {}
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { photoURL: data.url });
+        await updateProfile(auth.currentUser, { photoURL: data.url });
+        setOriginalUserPhotoURL(data.url);
+        try { success("Foto atualizada", "Sua foto nova já está valendo."); } catch {}
       } else {
         throw new Error(data.error || "Falha no upload");
       }
@@ -350,343 +349,159 @@ function UserDashboardContent() {
 
   if (loading) {
     return (
-      <div style={{ background: "#fff7ef", minHeight: "calc(100vh - 100px)", paddingTop: "100px", paddingBottom: "40px" }} className="d-flex align-items-center justify-content-center">
-        <div className="container" style={{ maxWidth: 1200 }}>
-          <div className="card shadow-sm border-0" style={{ borderTop: "4px solid #ff7a00" }}>
-            <div className="card-body p-4">
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="card-title m-0">Meus ingressos</h5>
-              </div>
-              <SkeletonTable rows={5} />
+      <div className="tx-page">
+        <div className="container" style={{ maxWidth: 1200 }} aria-busy="true">
+          <span role="status" className="visually-hidden">Carregando seus ingressos</span>
+          <div className="d-flex align-items-center gap-3 mb-4">
+            <Skeleton width={64} height={64} style={{ borderRadius: "50%" }} />
+            <div>
+              <Skeleton width={200} height={28} className="mb-2" />
+              <Skeleton width={160} height={16} />
             </div>
           </div>
+          <div className="card border-0"><div className="card-body p-3 p-md-4"><SkeletonRows /></div></div>
         </div>
       </div>
     );
   }
 
+  const displayName = userName || auth.currentUser?.displayName || "Usuário";
+
   return (
-    <div style={{ background: "#fff7ef", paddingTop: "100px", paddingBottom: "40px" }}>
-      <div className="container py-4" style={{ maxWidth: 1200 }}>
-        
-        {/* FASE 3: Profile Completion Card - Para members e guests */}
-        {userDoc && (userDoc.status === 'member' || userDoc.status === 'guest') && (
-          <div className="fade-in mb-4">
-              <PushNotifications userId={userDoc?.uid} />
-              <ProfileCompletionCard user={userDoc} />
+    <div className="tx-page">
+      <div className="container" style={{ maxWidth: 1200 }}>
+        <header className="d-flex flex-wrap align-items-center gap-3 mb-4">
+          <PhotoPicker src={userPhotoURL} name={displayName} size={72} shape="circle" label={userPhotoURL ? "Trocar foto" : "Adicionar foto"} uploading={uploadingPhoto} onChange={handlePhotoFileChange} />
+          <div className="me-auto" style={{ minWidth: 0 }}>
+            <h1 className="tx-page-title">{displayName}</h1>
+            <p className="text-muted mb-0 text-break">{auth.currentUser?.email}</p>
           </div>
-        )}
-
-        {/* Seção de Perfil do Cliente */}
-        <div className="fade-in mb-4">
-          <div className="card shadow-sm border-0" style={{ borderTop: "4px solid #ff7a00" }}>
-            <div className="card-body p-4">
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="card-title m-0">Meu Perfil</h5>
-                {!isEditingProfile ? (
-                  <button
-                    className="btn btn-sm btn-outline-primary"
-                    onClick={() => setIsEditingProfile(true)}
-                  >
-                    <i className="fas fa-edit me-1"></i>
-                    Editar Perfil
-                  </button>
-                ) : (
-                  <div className="d-flex gap-2">
-                    <button
-                      className="btn btn-sm btn-secondary"
-                      onClick={() => {
-                        setIsEditingProfile(false);
-                        // Restaurar valores originais
-                        setUserName(originalUserName);
-                        setUserPhotoURL(originalUserPhotoURL);
-                      }}
-                      disabled={savingProfile || uploadingPhoto}
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={handleSaveProfile}
-                      disabled={savingProfile || uploadingPhoto}
-                    >
-                      {savingProfile ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-1" role="status"></span>
-                          Salvando...
-                        </>
-                      ) : (
-                        <>
-                          <i className="fas fa-save me-1"></i>
-                          Salvar
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {isEditingProfile ? (
-                <div className="row g-3">
-                  <div className="col-12 col-md-4">
-                    <label className="form-label fw-semibold">Foto de Perfil</label>
-                    <div className="position-relative" style={{ width: 120, height: 120 }}>
-                      <Image
-                        src={userPhotoURL || "https://via.placeholder.com/120x120.png?text=Sem+Foto"}
-                        alt="Foto de Perfil"
-                        width={120}
-                        height={120}
-                        className="rounded-circle w-100 h-100"
-                        unoptimized
-                        style={{ objectFit: 'cover', border: '2px solid #ddd' }}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-dark position-absolute"
-                        title="Alterar foto"
-                        onClick={handlePickPhoto}
-                        disabled={uploadingPhoto}
-                        style={{
-                          left: 0,
-                          top: 0,
-                          width: '100%',
-                          height: '100%',
-                          opacity: 0,
-                          transition: 'opacity .2s',
-                          borderRadius: '50%',
-                        }}
-                        onMouseEnter={(ev) => { (ev.currentTarget as HTMLButtonElement).style.opacity = '0.8'; }}
-                        onMouseLeave={(ev) => { (ev.currentTarget as HTMLButtonElement).style.opacity = '0'; }}
-                      >
-                        {uploadingPhoto ? "Enviando..." : "✎ Alterar"}
-                      </button>
-                      <input 
-                        ref={fileInputRef} 
-                        type="file" 
-                        accept="image/jpeg,image/png,image/webp" 
-                        className="d-none" 
-                        onChange={handlePhotoFileChange} 
-                      />
-                      {uploadingPhoto && (
-                        <div className="position-absolute top-50 start-50 translate-middle text-white small fw-bold">
-                          <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                          Enviando...
-                        </div>
-                      )}
-                    </div>
-                    <div className="form-text mt-2">
-                      Clique na foto para alterar (máx. 5MB)
-                    </div>
-                  </div>
-                  <div className="col-12 col-md-8">
-                    <label className="form-label fw-semibold">Nome Completo</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={userName}
-                      onChange={(e) => setUserName(e.target.value)}
-                      placeholder="Digite seu nome completo"
-                    />
-                    <div className="form-text">
-                      Este nome aparecerá no seu perfil
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="d-flex align-items-center gap-3">
-                  <Image
-                    src={userPhotoURL || "https://via.placeholder.com/80x80.png?text=Sem+Foto"}
-                    alt="Foto de Perfil"
-                    width={80}
-                    height={80}
-                    className="rounded-circle"
-                    unoptimized
-                    style={{ objectFit: 'cover', border: '2px solid #ddd' }}
-                  />
-                  <div>
-                    <h6 className="mb-1">{userName || auth.currentUser?.displayName || "Usuário"}</h6>
-                    <p className="text-muted small mb-0">{auth.currentUser?.email}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 2: Resumo Rápido (KPIs Agrupados) */}
-        <div className="fade-in mb-4">
-          <div className="card shadow-sm border-0" style={{ borderTop: "4px solid #ff7a00" }}>
-            <div className="card-body p-4">
-              <div className="row g-0">
-                <div className="col-6 col-md-3 text-center p-3" style={{ borderRight: "1px solid #e5e7eb" }}>
-                  <div className="mb-2">
-                    <i className="fas fa-ticket-alt fa-2x" style={{ color: "#ff7a00" }}></i>
-                  </div>
-                  <div className="h4 mb-1 fw-bold" style={{ color: "#212529" }}>{kpis.activeTickets}</div>
-                  <div className="small text-muted">Ingressos Ativos</div>
-                </div>
-                <div className="col-6 col-md-3 text-center p-3" style={{ borderRight: "1px solid #e5e7eb" }}>
-                  <div className="mb-2">
-                    <i className="fas fa-receipt fa-2x" style={{ color: "#6c757d" }}></i>
-                  </div>
-                  <div className="h4 mb-1 fw-bold" style={{ color: "#212529" }}>{kpis.totalTickets}</div>
-                  <div className="small text-muted">Total de Ingressos</div>
-                </div>
-                <div className="col-6 col-md-3 text-center p-3" style={{ borderRight: "1px solid #e5e7eb" }}>
-                  <div className="mb-2">
-                    <i className="fas fa-calendar-check fa-2x" style={{ color: "#28a745" }}></i>
-                  </div>
-                  <div className="h4 mb-1 fw-bold" style={{ color: "#212529" }}>{kpis.upcomingEvents}</div>
-                  <div className="small text-muted">Próximos Eventos</div>
-                </div>
-                <div className="col-6 col-md-3 text-center p-3">
-                  <div className="mb-2">
-                    <i className="fas fa-wallet fa-2x" style={{ color: "#17a2b8" }}></i>
-                  </div>
-                  <div className="h4 mb-1 fw-bold" style={{ color: "#212529" }}>
-                    {kpis.totalSpent.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </div>
-                  <div className="small text-muted">Total Gasto</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 3: Centro de Comando */}
-        <div className="card shadow-sm border-0 fade-in" style={{ borderTop: "4px solid #ff7a00", animationDelay: '0.2s' }}>
-          {/* Header: Barra de Ferramentas */}
-          <div className="card-header bg-white border-bottom" style={{ padding: "1.25rem 1.5rem" }}>
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-              {/* Lado Esquerdo: Título e Ferramentas */}
-              <div className="d-flex flex-column flex-md-row align-items-start align-items-md-center gap-3 flex-grow-1">
-                <h2 className="h4 mb-0 fw-bold" style={{ color: "#212529" }}>Meus Ingressos</h2>
-                <div className="d-flex flex-column flex-md-row gap-2 flex-grow-1" style={{ maxWidth: "600px" }}>
-                  <div className="input-group" style={{ flex: "1 1 auto" }}>
-                    <span className="input-group-text bg-white border-end-0">
-                      <i className="fas fa-search text-muted"></i>
-                    </span>
-                    <input
-                      type="text"
-                      className="form-control border-start-0"
-                      placeholder="Buscar por evento, local ou código..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      style={{ borderLeft: "none" }}
-                    />
-                  </div>
-                  <select
-                    className="form-select"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as any)}
-                    style={{ minWidth: "150px" }}
-                  >
-                    <option value="all">Todos os status</option>
-                    <option value="active">Ativos</option>
-                    <option value="soon">Próximos</option>
-                    <option value="past">Passados</option>
-                  </select>
-                </div>
-              </div>
-              {/* Lado Direito: Botão de Favoritos */}
-              <button 
-                className="btn btn-outline-primary"
-                onClick={() => router.push("/usuario/favoritos")}
-                style={{
-                  borderRadius: "8px",
-                  fontWeight: "600",
-                  whiteSpace: "nowrap"
-                }}
-              >
-                <i className="fas fa-heart me-2"></i>
-                Meus Favoritos
+          <div className="d-flex flex-wrap gap-2">
+            <button className="btn btn-secondary" onClick={() => router.push("/usuario/favoritos")}>
+              <Icon name="heart" size={16} className="me-2" />
+              Favoritos
+            </button>
+            {!isEditingProfile && (
+              <button className="btn btn-secondary" onClick={() => setIsEditingProfile(true)}>
+                <Icon name="pencil" size={16} className="me-2" />
+                Editar perfil
               </button>
-            </div>
-          </div>
-          
-          {/* Corpo: Tabela de Ingressos */}
-          <div className="card-body p-0">
-            {rows.length === 0 ? (
-              <div className="text-center py-5">
-                <div className="empty-state">
-                  <i className="fas fa-ticket-alt fa-3x text-muted mb-3"></i>
-                  <h5 className="fw-bold">Nenhuma compra ainda</h5>
-                  <p className="text-muted">Que tal explorar alguns eventos?</p>
-                  <button 
-                    className="btn btn-brand mt-3"
-                    onClick={() => router.push("/evento")}
-                  >
-                    Ver Eventos
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0">
-                  <thead style={{ backgroundColor: "#f8f9fa" }}>
-                    <tr>
-                      <th style={{ fontWeight: '600', color: '#343A40', padding: "1rem 1.5rem" }}>Status</th>
-                      <th style={{ fontWeight: '600', color: '#343A40', padding: "1rem 1.5rem" }}>Evento</th>
-                      <th style={{ fontWeight: '600', color: '#343A40', padding: "1rem 1.5rem" }}>Local</th>
-                      <th style={{ fontWeight: '600', color: '#343A40', padding: "1rem 1.5rem" }}>Data</th>
-                      <th style={{ fontWeight: '600', color: '#343A40', padding: "1rem 1.5rem" }}>Quantidade</th>
-                      <th style={{ fontWeight: '600', color: '#343A40', padding: "1rem 1.5rem", textAlign: "center" }}>Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTickets.map((r: any) => (
-                      <tr key={r.id} className="ticket-row">
-                        <td style={{ padding: "1rem 1.5rem" }}>
-                          {r.__status === "active" && (
-                            <span className="badge badge-status-active" title={r.__tooltip}>
-                              Ativo
-                            </span>
-                          )}
-                          {r.__status === "soon" && (
-                            <span className="badge badge-status-upcoming" title={r.__tooltip}>
-                              Próximo
-                            </span>
-                          )}
-                          {r.__status === "past" && (
-                            <span className="badge badge-status-ended" title={r.__tooltip}>
-                              Encerrado
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ padding: "1rem 1.5rem" }}>
-                          <div className="fw-600" style={{ color: '#343A40' }}>
-                            <TruncatedTableCell text={r.event?.eventName || r.event?.organizerName || r.eventId} maxLength={30} />
-                          </div>
-                        </td>
-                        <td style={{ padding: "1rem 1.5rem" }}>
-                          <TruncatedTableCell text={r.event?.location || "—"} maxLength={25} />
-                        </td>
-                        <td style={{ padding: "1rem 1.5rem" }}>
-                          {formatEventDate(r.event?.date)}
-                        </td>
-                        <td style={{ padding: "1rem 1.5rem" }}>
-                          <span className="fw-600">{r.quantity}</span>
-                        </td>
-                        <td style={{ padding: "1rem 1.5rem", textAlign: "center" }}>
-                          <TicketActionsMenu
-                            ticket={r}
-                            onViewDetails={(ticket) => setSelectedTicket(ticket)}
-                            onReview={(ticket) => setSelectedTicket({ ...ticket, __action: 'review' })}
-                            onFeedback={(ticket) => {
-                              setSelectedTicketForFeedback(ticket);
-                              setShowFeedbackForm(true);
-                            }}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            )}
+            {userDoc?.uid && (
+              <Link className="btn btn-secondary" href={`/perfil/${userDoc.uid}`}>
+                <Icon name="eye" size={16} className="me-2" />
+                Ver perfil público
+              </Link>
             )}
           </div>
-        </div>
-        
+        </header>
+
+        {isEditingProfile && (
+          <section className="card border-0 mb-4" aria-label="Editar perfil">
+            <div className="card-body p-3 p-md-4">
+              <label className="form-label fw-semibold" htmlFor="user-name">Nome completo</label>
+              <input
+                id="user-name"
+                type="text"
+                className="form-control mb-3"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                autoComplete="name"
+              />
+              <div className="d-flex justify-content-end gap-2">
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setIsEditingProfile(false);
+                    setUserName(originalUserName);
+                    setUserPhotoURL(originalUserPhotoURL);
+                  }}
+                  disabled={savingProfile || uploadingPhoto}
+                >
+                  Cancelar
+                </button>
+                <button className="btn btn-brand" onClick={handleSaveProfile} disabled={savingProfile || uploadingPhoto}>
+                  {savingProfile ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Salvando...</> : "Salvar"}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section className="card border-0 mb-4" aria-labelledby="meus-ingressos">
+          <div className="card-body p-3 p-md-4">
+            <h2 id="meus-ingressos" className="tx-section-title mb-3"><Icon name="ticket" size={20} />Meus ingressos</h2>
+            {rows.length === 0 ? (
+              <EmptyState icon="ticket" title="Nenhum ingresso ainda" text="Quando você comprar, o ingresso com QR Code fica aqui.">
+                <button className="btn btn-brand" onClick={() => router.push("/evento")}>Ver eventos</button>
+              </EmptyState>
+            ) : (
+              <>
+                <div className="row g-2 mb-3">
+                  <div className="col-md-8 position-relative">
+                    <Icon name="search" size={18} className="position-absolute text-muted" style={{ top: 13, left: 20 }} />
+                    <input
+                      type="search"
+                      className="form-control"
+                      style={{ paddingLeft: 40 }}
+                      placeholder="Buscar por evento, local ou código"
+                      aria-label="Buscar nos meus ingressos"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <select
+                      className="form-select"
+                      aria-label="Filtrar por status"
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value as any)}
+                    >
+                      <option value="all">Todos os status</option>
+                      <option value="active">Ativos</option>
+                      <option value="soon">Próximos</option>
+                      <option value="past">Encerrados</option>
+                    </select>
+                  </div>
+                </div>
+                {filteredTickets.length === 0 ? (
+                  <EmptyState icon="search" title="Nenhum ingresso encontrado" text="Tente outro nome ou limpe os filtros.">
+                    <button className="btn btn-secondary" onClick={() => { setSearchTerm(""); setStatusFilter("all"); }}>Limpar filtros</button>
+                  </EmptyState>
+                ) : (
+                  <TicketList
+                    tickets={[...currentRows, ...pastRows, ...filteredTickets.filter((t: any) => !t.__status)]}
+                    onViewDetails={(ticket) => setSelectedTicket(ticket)}
+                    onReview={(ticket) => setSelectedTicket({ ...ticket, __action: "review" })}
+                    onFeedback={(ticket) => {
+                      setSelectedTicketForFeedback(ticket);
+                      setShowFeedbackForm(true);
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
+        {rows.length > 0 && (
+          <MetricGrid
+            metrics={[
+              { icon: "ticket", label: "Ingressos ativos", value: String(kpis.activeTickets) },
+              { icon: "receipt-text", label: "Compras", value: String(kpis.totalTickets) },
+              { icon: "calendar-check", label: "Próximos eventos", value: String(kpis.upcomingEvents) },
+              { icon: "wallet", label: "Total gasto", value: kpis.totalSpent.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
+            ]}
+          />
+        )}
+
+        {userDoc && (userDoc.status === "member" || userDoc.status === "guest") && (
+          <>
+            <PushNotifications />
+            <ProfileCompletionCard user={userDoc} />
+          </>
+        )}
+
         {/* Modal de detalhes do ingresso */}
         {selectedTicket && !(selectedTicket as any).__action && (
           <TicketDetails 
@@ -732,7 +547,7 @@ function UserDashboardContent() {
 
 export default function UserDashboardPage() {
   return (
-    <Suspense fallback={<div>Carregando...</div>}>
+    <Suspense fallback={<div className="tx-page" aria-busy="true" />}>
       <UserDashboardContent />
     </Suspense>
   );

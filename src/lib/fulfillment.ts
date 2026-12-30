@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe-server";
+import { inBackground, notifyPurchase } from "@/lib/notifications";
 import { Buyer, issueTicket, SoldOutError } from "@/lib/tickets-server";
 
 export type Fulfillment =
@@ -19,7 +20,9 @@ export async function fulfillPayment(payment: Stripe.PaymentIntent, buyer: Buyer
   if (charge && typeof charge !== "string" && charge.refunded) return { status: "refunded" };
 
   try {
-    return { status: "issued", ticketCode: await issueTicket(payment.id, payment.metadata, buyer) };
+    const ticketCode = await issueTicket(payment.id, payment.metadata, buyer);
+    inBackground(() => notifyPurchase(payment.id, payment.amount / 100));
+    return { status: "issued", ticketCode };
   } catch (error) {
     if (!(error instanceof SoldOutError)) throw error;
     await getStripe().refunds.create({ payment_intent: payment.id }, { idempotencyKey: `refund_${payment.id}` });

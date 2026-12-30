@@ -114,9 +114,7 @@ export function AgeRestrictionModal({
                 <button
                   type="button"
                   className="btn btn-link text-muted"
-                  onClick={onBuyForAdult}
-                  style={{ fontSize: "14px" }}
-                >
+                  onClick={onBuyForAdult}>
                   Estou comprando para um adulto
                 </button>
               )}

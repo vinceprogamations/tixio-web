@@ -1,5 +1,7 @@
 'use client';
 
+import { Icon } from "@/components/Icon";
+import { TixioLogo } from "@/components/TixioLogo";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -71,13 +73,13 @@ export default function Navbar() {
 
   if (isLoading) {
     return (
-      <nav className="navbar navbar-expand-lg navbar-dark fixed-top" style={{ backgroundColor: '#ff7a00' }}>
+      <nav className="navbar navbar-expand-lg navbar-light tx-navbar fixed-top" style={{ backgroundColor: 'var(--brand)' }}>
         <div className="container">
-          <Link className="navbar-brand fw-bold text-white" href="/" style={{ fontSize: '1.5rem', letterSpacing: '0.5px' }}>
-            Tixio
+          <Link className="navbar-brand fw-bold" href="/" style={{ fontSize: '1.5rem' }}>
+            <TixioLogo />
           </Link>
           <div className="navbar-nav ms-auto">
-            <span className="nav-link text-white d-flex align-items-center gap-2">
+            <span className="nav-link d-flex align-items-center gap-2">
               <Spinner size={18} /> Carregando
             </span>
           </div>
@@ -87,10 +89,10 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark fixed-top" style={{ backgroundColor: '#ff7a00', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+    <nav className="navbar navbar-expand-lg navbar-light tx-navbar fixed-top" style={{ backgroundColor: 'var(--brand)' }}>
       <div className="container">
-        <Link className="navbar-brand fw-bold text-white" href="/" style={{ fontSize: 'clamp(1.125rem, 4vw, 1.5rem)', letterSpacing: '0.5px' }}>
-          Tixio
+        <Link className="navbar-brand fw-bold" href="/" style={{ fontSize: '1.5rem' }}>
+          <TixioLogo />
         </Link>
 
         <button
@@ -101,37 +103,23 @@ export default function Navbar() {
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
         >
-          <span className="navbar-toggler-icon"></span>
+          <Icon name={menuOpen ? "x" : "menu"} size={26} />
         </button>
 
         <div className={`collapse navbar-collapse ${menuOpen ? 'show' : ''}`} id="navbarNav">
           <ul className="navbar-nav me-auto">
             <li className="nav-item">
               <Link 
-                className={`nav-link text-white fw-500 ${isActive('/') ? 'active' : ''}`} 
+                className={`nav-link fw-500 ${isActive('/') ? 'active' : ''}`} 
                 href="/"
-                style={{ 
-                  fontSize: '1rem',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '6px',
-                  transition: 'all 0.2s ease',
-                  backgroundColor: isActive('/') ? 'rgba(255,255,255,0.15)' : 'transparent'
-                }}
               >
                 Início
               </Link>
             </li>
             <li className="nav-item">
               <Link 
-                className={`nav-link text-white fw-500 ${isActive('/evento') ? 'active' : ''}`} 
+                className={`nav-link fw-500 ${isActive('/evento') ? 'active' : ''}`} 
                 href="/evento"
-                style={{ 
-                  fontSize: '1rem',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '6px',
-                  transition: 'all 0.2s ease',
-                  backgroundColor: isActive('/evento') ? 'rgba(255,255,255,0.15)' : 'transparent'
-                }}
               >
                 Eventos
               </Link>
@@ -139,34 +127,20 @@ export default function Navbar() {
             {user && userType === 'company' && (
               <li className="nav-item">
                 <Link 
-                  className={`nav-link text-white fw-500 ${isActive('/dashboard') ? 'active' : ''}`} 
+                  className={`nav-link fw-500 ${isActive('/dashboard') ? 'active' : ''}`} 
                   href="/dashboard"
-                  style={{ 
-                    fontSize: '1rem',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '6px',
-                    transition: 'all 0.2s ease',
-                    backgroundColor: isActive('/dashboard') ? 'rgba(255,255,255,0.15)' : 'transparent'
-                  }}
                 >
-                  Dashboard
+                  Painel
                 </Link>
               </li>
             )}
             {user && (
               <li className="nav-item">
                 <Link 
-                  className={`nav-link text-white fw-500 ${(userType === 'company' ? isActive('/dashboard/perfil') : isActive('/usuario')) ? 'active' : ''}`} 
+                  className={`nav-link fw-500 ${(userType === 'company' ? isActive('/dashboard/perfil') : isActive('/usuario')) ? 'active' : ''}`} 
                   href={userType === 'company' ? '/dashboard/perfil' : '/usuario'}
-                  style={{ 
-                    fontSize: '1rem',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '6px',
-                    transition: 'all 0.2s ease',
-                    backgroundColor: (userType === 'company' ? isActive('/dashboard/perfil') : isActive('/usuario')) ? 'rgba(255,255,255,0.15)' : 'transparent'
-                  }}
                 >
-                  Meu Perfil
+                  Meu perfil
                 </Link>
               </li>
             )}
@@ -180,13 +154,13 @@ export default function Navbar() {
                   <div 
                     className="d-flex align-items-center gap-1 px-2 py-1 rounded"
                     style={{
-                      backgroundColor: 'rgba(255,255,255,0.15)',
+                      color: '#fff',
                       fontSize: '0.8rem',
                       fontWeight: '500'
                     }}
                   >
-                    <i className={`fas ${userType === 'company' ? 'fa-building' : 'fa-user'} text-white`}></i>
-                    <span className="text-white">
+                    <Icon name={userType === 'company' ? 'building-2' : 'user'} />
+                    <span>
                       {userType === 'company' ? 'Empresa' : 'Cliente'}
                     </span>
                   </div>
@@ -194,38 +168,32 @@ export default function Navbar() {
                 
                 <li className="nav-item dropdown">
                   <a 
-                    className="nav-link dropdown-toggle text-white fw-500" 
+                    className="nav-link dropdown-toggle fw-500" 
                     href="#" 
                     role="button" 
                     data-bs-toggle="dropdown" 
                     aria-expanded="false"
-                    style={{ 
-                      fontSize: '1rem',
-                      padding: '0.75rem 1rem',
-                      borderRadius: '6px',
-                      transition: 'all 0.2s ease'
-                    }}
                   >
                     Olá, {user.displayName || user.email?.split('@')[0]}
                   </a>
                   <ul className="dropdown-menu dropdown-menu-end" style={{ border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.15)', borderRadius: '8px' }}>
                     <li>
                       <Link className="dropdown-item" href={userType === 'company' ? '/dashboard/perfil' : '/usuario'} style={{ padding: '0.75rem 1rem' }}>
-                        <i className="fas fa-user me-2"></i>
-                        Meu Perfil
+                        <Icon name="user" className="me-2" />
+                        Meu perfil
                       </Link>
                     </li>
                     {userType === 'company' && (
                       <li>
                         <Link className="dropdown-item" href="/dashboard" style={{ padding: '0.75rem 1rem' }}>
-                          <i className="fas fa-chart-line me-2"></i>
-                          Dashboard
+                          <Icon name="layout-dashboard" className="me-2" />
+                          Painel
                         </Link>
                       </li>
                     )}
                     <li>
                       <Link className="dropdown-item" href="/configuracoes" style={{ padding: '0.75rem 1rem' }}>
-                        <i className="fas fa-cog me-2"></i>
+                        <Icon name="settings" className="me-2" />
                         Configurações
                       </Link>
                     </li>
@@ -243,6 +211,7 @@ export default function Navbar() {
                           cursor: 'pointer'
                         }}
                       >
+                        <Icon name="log-out" className="me-2" />
                         Sair
                       </button>
                     </li>
@@ -252,15 +221,8 @@ export default function Navbar() {
             ) : (
               <li className="nav-item">
                 <Link 
-                  className={`nav-link text-white fw-500 ${isActive('/login') ? 'active' : ''}`} 
+                  className={`nav-link fw-500 ${isActive('/login') ? 'active' : ''}`} 
                   href="/login"
-                  style={{ 
-                    fontSize: '1rem',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '6px',
-                    transition: 'all 0.2s ease',
-                    backgroundColor: isActive('/login') ? 'rgba(255,255,255,0.15)' : 'transparent'
-                  }}
                 >
                   Entrar
                 </Link>

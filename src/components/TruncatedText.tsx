@@ -81,10 +81,10 @@ export function TruncatedText({
             <span className={`position-absolute ${tooltipPosition === 'top' ? 'top-100 start-50' : tooltipPosition === 'bottom' ? 'bottom-100 start-50' : tooltipPosition === 'left' ? 'start-100 top-50' : 'end-100 top-50'}`} style={{
               transform: tooltipPosition === 'top' || tooltipPosition === 'bottom' ? 'translateX(-50%)' : 'translateY(-50%)',
               border: '5px solid transparent',
-              borderTopColor: tooltipPosition === 'top' ? 'transparent' : tooltipPosition === 'bottom' ? '#212529' : 'transparent',
-              borderBottomColor: tooltipPosition === 'top' ? '#212529' : tooltipPosition === 'bottom' ? 'transparent' : 'transparent',
-              borderLeftColor: tooltipPosition === 'left' ? '#212529' : tooltipPosition === 'right' ? 'transparent' : 'transparent',
-              borderRightColor: tooltipPosition === 'left' ? 'transparent' : tooltipPosition === 'right' ? '#212529' : 'transparent'
+              borderTopColor: tooltipPosition === 'top' ? 'transparent' : tooltipPosition === 'bottom' ? 'var(--text-primary)' : 'transparent',
+              borderBottomColor: tooltipPosition === 'top' ? 'var(--text-primary)' : tooltipPosition === 'bottom' ? 'transparent' : 'transparent',
+              borderLeftColor: tooltipPosition === 'left' ? 'var(--text-primary)' : tooltipPosition === 'right' ? 'transparent' : 'transparent',
+              borderRightColor: tooltipPosition === 'left' ? 'transparent' : tooltipPosition === 'right' ? 'var(--text-primary)' : 'transparent'
             }}></span>
           </span>
         )}
@@ -114,10 +114,10 @@ export function TruncatedText({
           <span className={`position-absolute ${tooltipPosition === 'top' ? 'top-100 start-50' : tooltipPosition === 'bottom' ? 'bottom-100 start-50' : tooltipPosition === 'left' ? 'start-100 top-50' : 'end-100 top-50'}`} style={{
             transform: tooltipPosition === 'top' || tooltipPosition === 'bottom' ? 'translateX(-50%)' : 'translateY(-50%)',
             border: '5px solid transparent',
-            borderTopColor: tooltipPosition === 'top' ? 'transparent' : tooltipPosition === 'bottom' ? '#212529' : 'transparent',
-            borderBottomColor: tooltipPosition === 'top' ? '#212529' : tooltipPosition === 'bottom' ? 'transparent' : 'transparent',
-            borderLeftColor: tooltipPosition === 'left' ? '#212529' : tooltipPosition === 'right' ? 'transparent' : 'transparent',
-            borderRightColor: tooltipPosition === 'left' ? 'transparent' : tooltipPosition === 'right' ? '#212529' : 'transparent'
+            borderTopColor: tooltipPosition === 'top' ? 'transparent' : tooltipPosition === 'bottom' ? 'var(--text-primary)' : 'transparent',
+            borderBottomColor: tooltipPosition === 'top' ? 'var(--text-primary)' : tooltipPosition === 'bottom' ? 'transparent' : 'transparent',
+            borderLeftColor: tooltipPosition === 'left' ? 'var(--text-primary)' : tooltipPosition === 'right' ? 'transparent' : 'transparent',
+            borderRightColor: tooltipPosition === 'left' ? 'transparent' : tooltipPosition === 'right' ? 'var(--text-primary)' : 'transparent'
           }}></span>
         </span>
       )}

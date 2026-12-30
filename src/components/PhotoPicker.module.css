@@ -1,0 +1,40 @@
+.picker { --icon: currentColor; position: relative; display: block; flex: none; border-radius: 16px; cursor: pointer; }
+.circle { border-radius: 50%; }
+.picker:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 3px; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: inherit;
+  background: rgba(33, 37, 41, 0.72);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.busy, .picker:has(input:focus-visible) .overlay { opacity: 1; }
+
+.badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--action);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .picker:hover .overlay { opacity: 1; }
+}

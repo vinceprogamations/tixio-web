@@ -16,11 +16,13 @@ O site público usa dados fictícios: eventos, organizadores, compradores e vend
 - Busca de eventos com filtros por categoria, preço e data, salvos na URL
 - Checkout com Stripe e cupons de desconto
 - Ingresso em PDF com QR Code, favoritos e histórico de compras
+- Comprovante, lembrete na véspera e aviso de mudança por e-mail
 
 **Para quem organiza**
 - Criação e edição de eventos, com imagens e localização no mapa
 - Painel com vendas, receita e lista de participantes
 - Leitura de QR Code pela câmera para o check-in
+- Relatórios agendados e alertas por e-mail
 
 ## Check-in offline
 
@@ -34,6 +36,14 @@ Código: [`offlineStorage.ts`](src/utils/offlineStorage.ts) e [`validate-ticket`
 - O ingresso é gravado com o ID do pagamento, dentro de uma transação. Confirmar o mesmo pagamento de novo devolve o mesmo ingresso.
 - As rotas de relatórios e check-in conferem o login do organizador, e as regras do Firestore deixam cada pessoa ler só os próprios dados.
 
+## E-mails
+
+O envio passa pelo [Resend](https://resend.com) e nunca atrasa nem derruba uma compra: acontece depois da resposta, e cada aviso é reservado no banco antes de sair, para não chegar duas vezes. Ofertas só vão para quem pediu, com descadastro em um clique.
+
+Uma vez por dia, a Vercel chama `/api/cron/daily/`, que envia lembretes, relatórios agendados e ofertas. Sem `RESEND_API_KEY`, o site funciona normalmente e só não envia e-mails.
+
+Código: [`email.ts`](src/lib/email.ts) e [`notifications.ts`](src/lib/notifications.ts).
+
 ## Tecnologias
 
 | Área | Ferramentas |
@@ -41,12 +51,13 @@ Código: [`offlineStorage.ts`](src/utils/offlineStorage.ts) e [`validate-ticket`
 | Interface | Next.js 15 (App Router), React 19, TypeScript, Bootstrap |
 | Dados e login | Firebase Authentication, Cloud Firestore |
 | Pagamentos | Stripe |
+| E-mails | Resend, com rotina diária na Vercel |
 | Imagens e mapas | Cloudinary, Leaflet |
 | Testes | Jest, Firebase Emulator |
 
 ## Como rodar
 
-Requer Node.js 20 ou mais recente e projetos próprios no Firebase, Stripe (chaves de teste) e Cloudinary.
+Requer Node.js 20 ou mais recente e projetos próprios no Firebase, Stripe (chaves de teste) e Cloudinary. O Resend é opcional.
 
 ```sh
 git clone https://github.com/vinceprogamations/tixio-web.git

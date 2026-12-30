@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import styles from "./Footer.module.css";
 
@@ -12,7 +13,7 @@ export function Footer() {
         <div className={styles.footerContent}>
           {/* Sobre a Tixio */}
           <div className={styles.footerSection}>
-            <h5 className={styles.sectionTitle}>Sobre a Tixio</h5>
+            <h2 className={styles.sectionTitle}>Sobre a Tixio</h2>
             <ul className={styles.footerLinks}>
               <li>
                 <Link href="/sobre">Quem Somos</Link>
@@ -31,7 +32,7 @@ export function Footer() {
 
           {/* Serviço ao Cliente */}
           <div className={styles.footerSection}>
-            <h5 className={styles.sectionTitle}>Serviço ao Cliente</h5>
+            <h2 className={styles.sectionTitle}>Serviço ao Cliente</h2>
             <ul className={styles.footerLinks}>
               <li>
                 <Link href="/atendimento">Atendimento ao Cliente</Link>
@@ -50,7 +51,7 @@ export function Footer() {
 
           {/* Mais Tixio */}
           <div className={styles.footerSection}>
-            <h5 className={styles.sectionTitle}>Mais Tixio</h5>
+            <h2 className={styles.sectionTitle}>Mais Tixio</h2>
             <ul className={styles.footerLinks}>
               <li>
                 <Link href="/meia-entrada">Meia-Entrada</Link>
@@ -63,7 +64,7 @@ export function Footer() {
 
           {/* Redes Sociais e Contato */}
           <div className={styles.footerSection}>
-            <h5 className={styles.sectionTitle}>Contato</h5>
+            <h2 className={styles.sectionTitle}>Contato</h2>
             <div className={styles.socialLinks}>
               <a 
                 href="https://facebook.com" 
@@ -72,7 +73,7 @@ export function Footer() {
                 aria-label="Facebook"
                 className={styles.socialLink}
               >
-                <i className="fab fa-facebook"></i>
+                <Icon name="facebook" />
               </a>
               <a 
                 href="https://instagram.com" 
@@ -81,7 +82,7 @@ export function Footer() {
                 aria-label="Instagram"
                 className={styles.socialLink}
               >
-                <i className="fab fa-instagram"></i>
+                <Icon name="instagram" />
               </a>
               <a 
                 href="https://twitter.com" 
@@ -90,7 +91,7 @@ export function Footer() {
                 aria-label="Twitter"
                 className={styles.socialLink}
               >
-                <i className="fab fa-twitter"></i>
+                <Icon name="x-twitter" />
               </a>
               <a 
                 href="https://linkedin.com" 
@@ -99,15 +100,15 @@ export function Footer() {
                 aria-label="LinkedIn"
                 className={styles.socialLink}
               >
-                <i className="fab fa-linkedin"></i>
+                <Icon name="linkedin" />
               </a>
             </div>
             <p className={styles.contactInfo}>
-              <i className="fas fa-envelope me-2"></i>
+              <Icon name="mail" className="me-2" />
               contato@tixio.com.br
             </p>
             <p className={styles.contactInfo}>
-              <i className="fas fa-phone me-2"></i>
+              <Icon name="phone" className="me-2" />
               (11) 3000-0000
             </p>
           </div>
@@ -119,11 +120,11 @@ export function Footer() {
           </div>
           <div className={styles.footerBadges}>
             <span className={styles.badge}>
-              <i className="fas fa-shield-alt me-1"></i>
+              <Icon name="shield-check" className="me-1" />
               Site Seguro
             </span>
             <span className={styles.badge}>
-              <i className="fas fa-lock me-1"></i>
+              <Icon name="lock" className="me-1" />
               SSL
             </span>
           </div>

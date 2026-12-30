@@ -126,12 +126,12 @@ const add = (collection, id, data) => {
 };
 
 const organizers = [
-  { uid: ORGANIZER.uid, email: ORGANIZER.email, name: "Benedet Eventos Ltda.", description: "Festivais, shows e encontros de tecnologia, gastronomia e negócios. Perfil de demonstração." },
-  { uid: "demo-organizador-2", email: "palcosul@example.com", name: "Palco Demo Sul", description: "Shows e cultura geek no sul de Santa Catarina. Perfil de demonstração." },
-  { uid: "demo-organizador-3", email: "festivais@example.com", name: "Festivais Exemplo", description: "Festivais, congressos e grandes shows. Perfil de demonstração." },
-  { uid: "demo-organizador-4", email: "encontrostech@example.com", name: "Encontros Tech Demo", description: "Encontros de tecnologia e negócios. Perfil de demonstração." },
-  { uid: "demo-organizador-5", email: "atelie@example.com", name: "Ateliê Amostra", description: "Feiras de arte, oficinas e cinema. Perfil de demonstração." },
-  { uid: "demo-organizador-6", email: "campomodelo@example.com", name: "Campo Modelo Feiras", description: "Feiras e simpósios do agronegócio. Perfil de demonstração." },
+  { uid: ORGANIZER.uid, email: ORGANIZER.email, name: "Benedet Eventos Ltda.", photo: "1492684223066-81342ee5ff30", description: "Festivais, shows e encontros de tecnologia, gastronomia e negócios. Perfil de demonstração." },
+  { uid: "demo-organizador-2", email: "palcosul@example.com", name: "Palco Demo Sul", photo: "1507676184212-d03ab07a01bf", description: "Shows e cultura geek no sul de Santa Catarina. Perfil de demonstração." },
+  { uid: "demo-organizador-3", email: "festivais@example.com", name: "Festivais Exemplo", photo: "1501281668745-f7f57925c3b4", description: "Festivais, congressos e grandes shows. Perfil de demonstração." },
+  { uid: "demo-organizador-4", email: "encontrostech@example.com", name: "Encontros Tech Demo", photo: "1485827404703-89b55fcc595e", description: "Encontros de tecnologia e negócios. Perfil de demonstração." },
+  { uid: "demo-organizador-5", email: "atelie@example.com", name: "Ateliê Amostra", photo: "1460661419201-fd4cecdf8a8b", description: "Feiras de arte, oficinas e cinema. Perfil de demonstração." },
+  { uid: "demo-organizador-6", email: "campomodelo@example.com", name: "Campo Modelo Feiras", photo: "1500382017468-9049fed747ef", description: "Feiras e simpósios do agronegócio. Perfil de demonstração." },
 ];
 organizers.forEach((o, i) => add("users", o.uid, {
   uid: o.uid,
@@ -139,7 +139,7 @@ organizers.forEach((o, i) => add("users", o.uid, {
   type: "company",
   name: o.name,
   description: o.description,
-  photoURL: "/globe.svg",
+  photoURL: `https://images.unsplash.com/photo-${o.photo}?auto=format&fit=crop&crop=entropy&w=400&h=400&q=80`,
   status: "member",
   createdAt: ts(at(-240 + i * 5, 10, 15)),
 }));

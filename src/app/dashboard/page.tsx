@@ -1,9 +1,17 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+import { Avatar } from "@/components/Avatar";
+import { EmptyState } from "@/components/EmptyState";
+import { MetricGrid, type Metric } from "@/components/MetricGrid";
+import { Tabs } from "@/components/Tabs";
+import { EventList } from "@/components/dashboard/EventList";
+import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import styles from "./dashboard.module.css";
+import { authHeader } from "@/lib/auth-header";
 import { formatEventDate } from "@/utils/dateUtils";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, getDocs, collection, onSnapshot, query, where, deleteDoc, addDoc, serverTimestamp, updateDoc } from "firebase/firestore";
@@ -452,7 +460,16 @@ export default function DashboardPage() {
   ) {
     if (!auth.currentUser || !userDoc) return;
     try {
+      const before = events.find((event) => event.id === id);
       await updateDoc(doc(db, "events", id), patch);
+      // Quem já comprou recebe um e-mail quando a data ou o local mudam
+      if (before && ((patch.date && patch.date !== before.date) || (patch.location && patch.location !== before.location))) {
+        await fetch(`/api/events/${id}/notify-change/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(await authHeader()) },
+          body: JSON.stringify({ date: before.date, location: before.location }),
+        });
+      }
     } catch (e) {
       console.error(e);
     }
@@ -628,57 +645,40 @@ export default function DashboardPage() {
     }
 
     return (
-      <div className="card shadow-sm border-0 mt-4" style={{ borderTop: "4px solid #ff7a00" }}>
+      <div className="card shadow-sm border-0 mt-4" >
         <div className="card-body p-4">
           {/* Header - Hierarquia Visual + Rotulação Clara */}
-          <div className="d-flex justify-content-between align-items-center mb-4" style={{ 
+          <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4" style={{ 
             paddingBottom: "16px",
             borderBottom: "2px solid #f0f0f0"
           }}>
             <div>
-              <h5 className="card-title m-0 mb-1" style={{ color: "#212529", fontSize: "1.25rem" }}>
-                <i className="fas fa-ticket-alt me-2" style={{ color: "#ff7a00" }}></i>
-                Cupons de Desconto
-              </h5>
+              <h2 className="tx-section-title mb-1">
+                <Icon name="ticket" size={20} />
+                Cupons de desconto
+              </h2>
               <small className="text-muted" style={{ fontSize: "0.875rem" }}>
-                Gerencie códigos de desconto para impulsionar as vendas
+                Códigos que dão desconto na compra
               </small>
             </div>
             <button 
-              className="btn btn-warning fw-semibold" 
-              onClick={() => setShowForm(!showForm)}
-              style={{
-                transition: "all 0.2s ease",
-                boxShadow: showForm ? "none" : "0 2px 4px rgba(255, 122, 0, 0.2)"
-              }}
-              onMouseEnter={(e) => {
-                if (!showForm) {
-                  e.currentTarget.style.transform = "translateY(-2px)";
-                  e.currentTarget.style.boxShadow = "0 4px 8px rgba(255, 122, 0, 0.3)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!showForm) {
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "0 2px 4px rgba(255, 122, 0, 0.2)";
-                }
-              }}
-            >
-              <i className={`fas ${showForm ? "fa-times" : "fa-plus"} me-2`}></i>
-              {showForm ? "Cancelar" : "Criar Cupom"}
+              className="btn btn-brand text-nowrap" 
+              onClick={() => setShowForm(!showForm)}>
+              <Icon name={showForm ? "x" : "plus"} className="me-2" />
+              {showForm ? "Cancelar" : "Criar cupom"}
             </button>
           </div>
 
           {showForm && (
             <div className="border rounded p-4 mb-4" style={{ 
-              background: "linear-gradient(135deg, rgba(255, 122, 0, 0.05) 0%, rgba(255, 193, 7, 0.03) 100%)",
+              background: "var(--brand-soft)",
               borderColor: "rgba(255, 122, 0, 0.2)",
               borderWidth: "2px"
             }}>
               {/* Rotulação Clara - Sistema de Rotulação */}
               <div className="mb-3 pb-2" style={{ borderBottom: "1px solid rgba(255, 122, 0, 0.15)" }}>
-                <h6 className="mb-0 fw-bold" style={{ color: "#343a40", fontSize: "1rem" }}>
-                  <i className="fas fa-ticket-alt me-2" style={{ color: "#ff7a00" }}></i>
+                <h6 className="mb-0 fw-bold" style={{ color: "var(--text-primary)", fontSize: "1rem" }}>
+                  <Icon name="ticket" size={20} />
                   Novo Cupom de Desconto
                 </h6>
                 <small className="text-muted" style={{ fontSize: "0.8rem" }}>
@@ -764,8 +764,8 @@ export default function DashboardPage() {
               borderRadius: "8px",
               border: "2px dashed #dee2e6"
             }}>
-              <i className="fas fa-ticket-alt fa-4x mb-3" style={{ color: "#adb5bd", opacity: 0.5 }}></i>
-              <p className="fw-semibold mb-2" style={{ color: "#6c757d" }}>Nenhum cupom criado ainda.</p>
+              <Icon name="ticket" size={48} className="mb-3" style={{ color: "#adb5bd", opacity: 0.5 }} />
+              <p className="fw-semibold mb-2" style={{ color: "var(--text-secondary)" }}>Nenhum cupom criado ainda.</p>
               <p className="small text-muted mb-0">Crie seu primeiro cupom para começar!</p>
             </div>
           ) : (
@@ -773,27 +773,17 @@ export default function DashboardPage() {
               <table className="table table-hover align-middle mb-0">
                 <thead style={{ background: "#f8f9fa" }}>
                   <tr>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-barcode me-2" style={{ color: "#ff7a00" }}></i>
-                      Código
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Código
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-tag me-2" style={{ color: "#ff7a00" }}></i>
-                      Tipo
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Tipo
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-percent me-2" style={{ color: "#ff7a00" }}></i>
-                      Desconto
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Desconto
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "center" }}>
-                      <i className="fas fa-chart-bar me-2" style={{ color: "#ff7a00" }}></i>
-                      Usos
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "center" }}>Usos
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-calendar me-2" style={{ color: "#ff7a00" }}></i>
-                      Criado em
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Criado em
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "center", width: 120 }}>
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "center", width: 120 }}>
                       Ações
                     </th>
                   </tr>
@@ -806,37 +796,19 @@ export default function DashboardPage() {
                         transition: "background-color 0.2s ease",
                         borderBottom: index < coupons.length - 1 ? "1px solid #f0f0f0" : "none"
                       }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = "#f8f9fa";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = "transparent";
-                      }}
                     >
                       <td style={{ padding: "14px 12px" }}>
-                        <code className="px-2 py-1 rounded fw-bold" style={{ 
-                          background: "linear-gradient(135deg, #ffc107 0%, #ff9800 100%)",
-                          color: "#fff",
-                          fontSize: "0.85rem",
-                          boxShadow: "0 1px 3px rgba(255, 193, 7, 0.3)"
-                        }}>
+                        <code className="fw-bold" style={{ color: "var(--brand-text)", fontSize: 15 }}>
                           {coupon.codigo}
                         </code>
                       </td>
                       <td style={{ padding: "14px 12px" }}>
-                        <span className="badge" style={{ 
-                          background: "linear-gradient(135deg, #17a2b8 0%, #138496 100%)",
-                          color: "#fff",
-                          fontSize: "0.8rem",
-                          padding: "6px 10px",
-                          fontWeight: "600",
-                          boxShadow: "0 1px 3px rgba(23, 162, 184, 0.3)"
-                        }}>
-                          {coupon.tipo === "percent" ? "Percentual" : "Valor Fixo"}
+                        <span className="badge bg-secondary">
+                          {coupon.tipo === "percent" ? "Percentual" : "Valor fixo"}
                         </span>
                       </td>
                       <td style={{ padding: "14px 12px" }}>
-                        <strong style={{ color: "#28a745", fontSize: "0.9rem" }}>
+                        <strong style={{ color: "var(--success)", fontSize: "0.9rem" }}>
                           {coupon.tipo === "percent" ? (
                             `${coupon.valor}% OFF`
                           ) : (
@@ -845,13 +817,7 @@ export default function DashboardPage() {
                         </strong>
                       </td>
                       <td style={{ padding: "14px 12px", textAlign: "center" }}>
-                        <span className="badge" style={{ 
-                          background: "#6c757d",
-                          color: "#fff",
-                          fontSize: "0.8rem",
-                          padding: "6px 10px",
-                          fontWeight: "600"
-                        }}>
+                        <span className="badge bg-secondary">
                           {coupon.usos || 0} uso{coupon.usos !== 1 ? "s" : ""}
                         </span>
                       </td>
@@ -867,26 +833,7 @@ export default function DashboardPage() {
                           className="btn btn-sm btn-outline-danger"
                           onClick={() => handleDeleteCoupon(coupon.id)}
                           disabled={!!deletingCouponIds[coupon.id]}
-                          title="Remover cupom"
-                          style={{
-                            transition: "all 0.2s ease",
-                            fontSize: "0.8rem"
-                          }}
-                          onMouseEnter={(e) => {
-                            if (!deletingCouponIds[coupon.id]) {
-                              e.currentTarget.style.background = "#dc3545";
-                              e.currentTarget.style.color = "#fff";
-                              e.currentTarget.style.transform = "scale(1.05)";
-                            }
-                          }}
-                          onMouseLeave={(e) => {
-                            if (!deletingCouponIds[coupon.id]) {
-                              e.currentTarget.style.background = "transparent";
-                              e.currentTarget.style.color = "#dc3545";
-                              e.currentTarget.style.transform = "scale(1)";
-                            }
-                          }}
-                        >
+                          title="Remover cupom">
                           {deletingCouponIds[coupon.id] ? (
                             <>
                               <span className="spinner-border spinner-border-sm me-1" role="status"></span>
@@ -894,7 +841,7 @@ export default function DashboardPage() {
                             </>
                           ) : (
                             <>
-                              <i className="fas fa-trash me-1"></i>
+                              <Icon name="trash-2" className="me-1" />
                               Remover
                             </>
                           )}
@@ -1107,57 +1054,40 @@ export default function DashboardPage() {
     }
 
     return (
-      <div className="card shadow-sm border-0 mt-4" style={{ borderTop: "4px solid #ff7a00" }}>
+      <div className="card shadow-sm border-0 mt-4" >
         <div className="card-body p-4">
           {/* Header - Hierarquia Visual + Rotulação Clara */}
-          <div className="d-flex justify-content-between align-items-center mb-4" style={{ 
+          <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4" style={{ 
             paddingBottom: "16px",
             borderBottom: "2px solid #f0f0f0"
           }}>
             <div>
-              <h5 className="card-title m-0 mb-1" style={{ color: "#212529", fontSize: "1.25rem" }}>
-                <i className="fas fa-users me-2" style={{ color: "#ff7a00" }}></i>
-                Promoters e Afiliados
-              </h5>
+              <h2 className="tx-section-title mb-1">
+                <Icon name="users" size={20} />
+                Promoters
+              </h2>
               <small className="text-muted" style={{ fontSize: "0.875rem" }}>
-                Gerencie sua equipe de divulgação e comissões automaticamente
+                Cada pessoa tem um link próprio, e a comissão é calculada por ele
               </small>
             </div>
             <button 
-              className="btn btn-warning fw-semibold" 
-              onClick={() => setShowForm(!showForm)}
-              style={{
-                transition: "all 0.2s ease",
-                boxShadow: showForm ? "none" : "0 2px 4px rgba(255, 122, 0, 0.2)"
-              }}
-              onMouseEnter={(e) => {
-                if (!showForm) {
-                  e.currentTarget.style.transform = "translateY(-2px)";
-                  e.currentTarget.style.boxShadow = "0 4px 8px rgba(255, 122, 0, 0.3)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!showForm) {
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "0 2px 4px rgba(255, 122, 0, 0.2)";
-                }
-              }}
-            >
-              <i className={`fas ${showForm ? "fa-times" : "fa-plus"} me-2`}></i>
-              {showForm ? "Cancelar" : "Adicionar Promoter"}
+              className="btn btn-brand text-nowrap" 
+              onClick={() => setShowForm(!showForm)}>
+              <Icon name={showForm ? "x" : "plus"} className="me-2" />
+              {showForm ? "Cancelar" : "Adicionar promoter"}
             </button>
           </div>
 
           {showForm && (
             <div className="border rounded p-4 mb-4" style={{ 
-              background: "linear-gradient(135deg, rgba(255, 122, 0, 0.05) 0%, rgba(255, 193, 7, 0.03) 100%)",
+              background: "var(--brand-soft)",
               borderColor: "rgba(255, 122, 0, 0.2)",
               borderWidth: "2px"
             }}>
               {/* Rotulação Clara - Sistema de Rotulação */}
               <div className="mb-3 pb-2" style={{ borderBottom: "1px solid rgba(255, 122, 0, 0.15)" }}>
-                <h6 className="mb-0 fw-bold" style={{ color: "#343a40", fontSize: "1rem" }}>
-                  <i className="fas fa-user-plus me-2" style={{ color: "#ff7a00" }}></i>
+                <h6 className="mb-0 fw-bold" style={{ color: "var(--text-primary)", fontSize: "1rem" }}>
+                  <Icon name="user-plus" className="me-2" />
                   Novo Promoter/Afiliado
                 </h6>
                 <small className="text-muted" style={{ fontSize: "0.8rem" }}>
@@ -1231,7 +1161,7 @@ export default function DashboardPage() {
                         </>
                       ) : (
                         <>
-                          <i className="fas fa-save me-2"></i>
+                          <Icon name="save" className="me-2" />
                           Criar Promoter
                         </>
                       )}
@@ -1239,7 +1169,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="form-text mt-2">
-                  <i className="fas fa-info-circle me-1"></i>
+                  <Icon name="info" className="me-1" />
                   Um link único será gerado automaticamente para este promoter rastrear suas vendas.
                 </div>
               </form>
@@ -1252,8 +1182,8 @@ export default function DashboardPage() {
               borderRadius: "8px",
               border: "2px dashed #dee2e6"
             }}>
-              <i className="fas fa-users fa-4x mb-3" style={{ color: "#adb5bd", opacity: 0.5 }}></i>
-              <p className="fw-semibold mb-2" style={{ color: "#6c757d" }}>Nenhum promoter cadastrado ainda.</p>
+              <Icon name="users" size={48} className="mb-3" style={{ color: "#adb5bd", opacity: 0.5 }} />
+              <p className="fw-semibold mb-2" style={{ color: "var(--text-secondary)" }}>Nenhum promoter cadastrado ainda.</p>
               <p className="small text-muted mb-0">Adicione promoters para transformar o &quot;boca a boca&quot; em vendas rastreáveis!</p>
             </div>
           ) : (
@@ -1261,31 +1191,19 @@ export default function DashboardPage() {
               <table className="table table-hover align-middle mb-0">
                 <thead style={{ background: "#f8f9fa" }}>
                   <tr>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-user me-2" style={{ color: "#ff7a00" }}></i>
-                      Nome
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Nome
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-envelope me-2" style={{ color: "#ff7a00" }}></i>
-                      Email
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Email
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-percent me-2" style={{ color: "#ff7a00" }}></i>
-                      Comissão
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Comissão
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                      <i className="fas fa-link me-2" style={{ color: "#ff7a00" }}></i>
-                      Link Único
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Link Único
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>
-                      <i className="fas fa-chart-line me-2" style={{ color: "#ff7a00" }}></i>
-                      Vendas
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Vendas
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>
-                      <i className="fas fa-money-bill-wave me-2" style={{ color: "#28a745" }}></i>
-                      Comissão Total
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Comissão Total
                     </th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "center" }}>
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "center" }}>
                       Ações
                     </th>
                   </tr>
@@ -1298,31 +1216,18 @@ export default function DashboardPage() {
                         transition: "background-color 0.2s ease",
                         borderBottom: index < promoters.length - 1 ? "1px solid #f0f0f0" : "none"
                       }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = "#f8f9fa";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = "transparent";
-                      }}
                     >
                       <td style={{ padding: "14px 12px" }}>
-                        <strong style={{ color: "#212529", fontSize: "0.9rem" }}>{promoter.name}</strong>
+                        <strong style={{ color: "var(--text-primary)", fontSize: "0.9rem" }}>{promoter.name}</strong>
                       </td>
                       <td style={{ padding: "14px 12px" }}>
-                        <small style={{ color: "#6c757d", fontSize: "0.85rem" }}>{promoter.email}</small>
+                        <small style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>{promoter.email}</small>
                       </td>
                       <td style={{ padding: "14px 12px" }}>
-                        <span className="badge" style={{ 
-                          background: "linear-gradient(135deg, #17a2b8 0%, #138496 100%)",
-                          color: "#fff",
-                          fontSize: "0.8rem",
-                          padding: "6px 10px",
-                          fontWeight: "600",
-                          boxShadow: "0 1px 3px rgba(23, 162, 184, 0.3)"
-                        }}>
+                        <span className="badge bg-secondary">
                           {promoter.commissionType === "percent" && `${promoter.commissionValue}%`}
-                          {promoter.commissionType === "fixed" && `R$ ${promoter.commissionValue.toFixed(2)}`}
-                          {promoter.commissionType === "tickets" && `R$ ${promoter.commissionValue.toFixed(2)}/ingresso`}
+                          {promoter.commissionType === "fixed" && `R$ ${promoter.commissionValue.toFixed(2).replace(".", ",")}`}
+                          {promoter.commissionType === "tickets" && `R$ ${promoter.commissionValue.toFixed(2).replace(".", ",")}/ingresso`}
                         </span>
                       </td>
                       <td style={{ padding: "14px 12px" }}>
@@ -1342,31 +1247,19 @@ export default function DashboardPage() {
                             className="btn btn-outline-warning"
                             type="button"
                             onClick={() => copyLinkToClipboard(promoter.linkCode)}
-                            title="Copiar link"
-                            style={{
-                              transition: "all 0.2s ease"
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = "#ff7a00";
-                              e.currentTarget.style.color = "#fff";
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = "transparent";
-                              e.currentTarget.style.color = "#ff7a00";
-                            }}
-                          >
-                            <i className="fas fa-copy"></i>
+                            title="Copiar link">
+                            <Icon name="copy" />
                           </button>
                         </div>
                       </td>
                       <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                        <strong style={{ color: "#495057", fontSize: "0.9rem" }}>
+                        <strong style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                           {promoter.totalSales.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                         </strong>
                       </td>
                       <td style={{ padding: "14px 12px", textAlign: "right" }}>
                         <strong style={{ 
-                          color: "#28a745", 
+                          color: "var(--success)", 
                           fontSize: "0.95rem",
                           fontWeight: "700"
                         }}>
@@ -1378,26 +1271,7 @@ export default function DashboardPage() {
                           className="btn btn-sm btn-outline-danger"
                           onClick={() => handleDeletePromoter(promoter.id)}
                           disabled={!!deletingPromoterIds[promoter.id]}
-                          title="Remover promoter"
-                          style={{
-                            transition: "all 0.2s ease",
-                            fontSize: "0.8rem"
-                          }}
-                          onMouseEnter={(e) => {
-                            if (!deletingPromoterIds[promoter.id]) {
-                              e.currentTarget.style.background = "#dc3545";
-                              e.currentTarget.style.color = "#fff";
-                              e.currentTarget.style.transform = "scale(1.05)";
-                            }
-                          }}
-                          onMouseLeave={(e) => {
-                            if (!deletingPromoterIds[promoter.id]) {
-                              e.currentTarget.style.background = "transparent";
-                              e.currentTarget.style.color = "#dc3545";
-                              e.currentTarget.style.transform = "scale(1)";
-                            }
-                          }}
-                        >
+                          title="Remover promoter">
                           {deletingPromoterIds[promoter.id] ? (
                             <>
                               <span className="spinner-border spinner-border-sm me-1" role="status"></span>
@@ -1405,7 +1279,7 @@ export default function DashboardPage() {
                             </>
                           ) : (
                             <>
-                              <i className="fas fa-trash me-1"></i>
+                              <Icon name="trash-2" className="me-1" />
                               Remover
                             </>
                           )}
@@ -1423,734 +1297,198 @@ export default function DashboardPage() {
   }
 
   if (loading) {
-    return (
-      <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px" }}>
-        <div className="container-fluid py-4 px-3" style={{ maxWidth: 1400 }}>
-          <div className="d-flex align-items-center justify-content-center py-5">
-            <div className="d-flex align-items-center gap-2 text-muted">
-              <span className="me-2">Carregando</span>
-              <span className="spinner-border" role="status" aria-label="Carregando"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
-  return (
-    <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px" }}>
-      <div className="container-fluid py-4 px-3" style={{ maxWidth: 1400 }}>
-        {/* Resumo da Empresa */}
-        <div className="card shadow-sm border-0 mb-4" style={{ borderTop: "4px solid #ff7a00" }}>
-          <div className="card-body p-4">
-            <div className="d-flex justify-content-between align-items-center">
-              <div className="d-flex align-items-center gap-3">
-                <Image
-                  src={userDoc?.photoURL || auth.currentUser?.photoURL || "https://via.placeholder.com/72x72.png?text=Logo"}
-                  alt="Logo"
-                  width={72}
-                  height={72}
-                  className="rounded"
-                  style={{ objectFit: 'cover' }}
-                  unoptimized
-                />
-                <div>
-                  <h5 className="m-0">{userDoc?.name || "Sua Empresa"}</h5>
-                  <small className="text-muted">Dashboard de Gestão</small>
-                </div>
-              </div>
-              <div className="d-flex flex-wrap gap-2">
-                <button
-                  className="btn border-0"
-                  onClick={() => router.push("/dashboard/checkin")}
-                  style={{
-                    borderRadius: "16px",
-                    padding: "12px 24px",
-                    fontWeight: "600",
-                    background: "linear-gradient(135deg, #ff7a00 0%, #e96e00 100%)",
-                    color: "#fff",
-                    border: "none",
-                    boxShadow: "0 4px 12px rgba(255, 122, 0, 0.3)",
-                    transition: "all 0.2s ease"
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = "translateY(-2px)";
-                    e.currentTarget.style.boxShadow = "0 6px 16px rgba(255, 122, 0, 0.4)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = "translateY(0)";
-                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(255, 122, 0, 0.3)";
-                  }}
-                >
-                  <i className="fas fa-qrcode me-2"></i>
-                  Check-in de Eventos
-                </button>
-                <button
-                  className="btn"
-                  onClick={() => router.push("/dashboard/perfil")}
-                  style={{
-                    borderRadius: "16px",
-                    padding: "12px 24px",
-                    fontWeight: "600",
-                    background: "#fff",
-                    color: "#ff7a00",
-                    border: "2px solid #ff7a00",
-                    transition: "all 0.2s ease"
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#ff7a00";
-                    e.currentTarget.style.color = "#fff";
-                    e.currentTarget.style.transform = "translateY(-2px)";
-                    e.currentTarget.style.boxShadow = "0 4px 12px rgba(255, 122, 0, 0.2)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "#fff";
-                    e.currentTarget.style.color = "#ff7a00";
-                    e.currentTarget.style.transform = "translateY(0)";
-                    e.currentTarget.style.boxShadow = "none";
-                  }}
-                >
-                  <i className="fas fa-edit me-2"></i>
-                  Editar Perfil
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+  const companyName = userDoc?.name || "Sua empresa";
+  const hasSelection = Object.values(selectedIds).some(Boolean);
+  const hasSales = tickets.length > 0;
+  const brl = (value: number) =>
+    value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
-        {/* NÍVEL SUPERIOR: KPIs Críticos em Tempo Real (Cockpit) */}
-        <div className="mb-4">
-          <div className="row g-3">
-            <div className="col-12 col-md-3">
-              <div className="card border-0 shadow-sm" style={{ 
-                borderRadius: "20px",
-                background: "#ffffff",
-                border: "1px solid #e5e7eb",
-                padding: "28px",
-                transition: "all 0.2s ease"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.08)";
-                e.currentTarget.style.borderColor = "#d1d5db";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.05)";
-                e.currentTarget.style.borderColor = "#e5e7eb";
-              }}
-              >
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <i className="fas fa-money-bill-wave" style={{ fontSize: "1.5rem", color: "#6b7280" }}></i>
-                </div>
-                <div className="h3 mb-1 fw-bold" style={{ color: "#1f2937" }}>{netRevenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })}</div>
-                <div className="small" style={{ color: "#6b7280", fontSize: "0.85rem" }}>Vendas Líquidas</div>
-                <div className="mt-2 small" style={{ color: "#9ca3af", fontSize: "0.75rem" }}>
-                  <i className="fas fa-info-circle me-1"></i>
-                  Após taxas da plataforma
-                </div>
-              </div>
-            </div>
-            <div className="col-12 col-md-3">
-              <div className="card border-0 shadow-sm" style={{ 
-                borderRadius: "20px",
-                background: "#ffffff",
-                border: "1px solid #e5e7eb",
-                padding: "28px",
-                transition: "all 0.2s ease"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.08)";
-                e.currentTarget.style.borderColor = "#d1d5db";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.05)";
-                e.currentTarget.style.borderColor = "#e5e7eb";
-              }}
-              >
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <i className="fas fa-ticket-alt" style={{ fontSize: "1.5rem", color: "#6b7280" }}></i>
-                </div>
-                <div className="h3 mb-1 fw-bold" style={{ color: "#1f2937" }}>{totalSold}</div>
-                <div className="small" style={{ color: "#6b7280", fontSize: "0.85rem" }}>Ingressos Aprovados</div>
-                <div className="mt-2 small" style={{ color: "#9ca3af", fontSize: "0.75rem" }}>
-                  <i className="fas fa-check-circle me-1"></i>
-                  Pagos e confirmados
-                </div>
-              </div>
-            </div>
-            <div className="col-12 col-md-3">
-              <div className="card border-0 shadow-sm" style={{ 
-                borderRadius: "20px",
-                background: "#ffffff",
-                border: "1px solid #e5e7eb",
-                padding: "28px",
-                transition: "all 0.2s ease"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.08)";
-                e.currentTarget.style.borderColor = "#d1d5db";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.05)";
-                e.currentTarget.style.borderColor = "#e5e7eb";
-              }}
-              >
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <i className="fas fa-receipt" style={{ fontSize: "1.5rem", color: "#6b7280" }}></i>
-                </div>
-                <div className="h3 mb-1 fw-bold" style={{ color: "#1f2937" }}>{averageTicket.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })}</div>
-                <div className="small" style={{ color: "#6b7280", fontSize: "0.85rem" }}>Ticket Médio</div>
-                <div className="mt-2 small" style={{ color: "#9ca3af", fontSize: "0.75rem" }}>
-                  <i className="fas fa-chart-line me-1"></i>
-                  Por transação
-                </div>
-              </div>
-            </div>
-            <div className="col-12 col-md-3">
-              <div className="card border-0 shadow-sm" style={{ 
-                borderRadius: "20px",
-                background: "#ffffff",
-                border: "1px solid #e5e7eb",
-                padding: "28px",
-                transition: "all 0.2s ease"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-2px)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.08)";
-                e.currentTarget.style.borderColor = "#d1d5db";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.05)";
-                e.currentTarget.style.borderColor = "#e5e7eb";
-              }}
-              >
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <i className="fas fa-percentage" style={{ fontSize: "1.5rem", color: "#6b7280" }}></i>
-                </div>
-                <div className="h3 mb-1 fw-bold" style={{ color: "#1f2937" }}>{checkInRate.toFixed(1)}%</div>
-                <div className="small" style={{ color: "#6b7280", fontSize: "0.85rem" }}>Taxa de Check-in</div>
-                <div className="mt-2 small" style={{ color: "#9ca3af", fontSize: "0.75rem" }}>
-                  <i className="fas fa-qrcode me-1"></i>
-                  {checkedInQuantity} de {totalSold} ingressos
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Botão para criar evento movido para header; formulário está em /dashboard/novo-evento */}
+  const metrics: Metric[] = [
+    { icon: "banknote", label: "Vendas líquidas", value: brl(netRevenue), hint: "Após taxas da plataforma" },
+    { icon: "ticket", label: "Ingressos vendidos", value: String(totalSold), hint: "Pagos e confirmados" },
+    { icon: "receipt-text", label: "Ticket médio", value: brl(averageTicket), hint: "Por compra" },
+    { icon: "scan-line", label: "Check-in", value: `${checkInRate.toFixed(1).replace(".", ",")}%`, hint: `${checkedInQuantity} de ${totalSold} ingressos` },
+  ];
 
-        {/* Lista de eventos da empresa */}
-        <div className="card shadow-sm border-0 mt-4" style={{ borderTop: "4px solid #ff7a00" }}>
-          <div className="card-body p-4">
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <h5 className="card-title m-0">Meus Eventos</h5>
-              <div className="d-flex flex-wrap gap-2">
-                <button className="btn btn-outline-danger" onClick={handleBulkDelete} disabled={Object.values(selectedIds).every(v=>!v)}>
-                  Excluir selecionados
-                </button>
-                <div className="btn-group" role="group" aria-label="Ações em lote">
-                  <button type="button" className="btn btn-outline-warning" onClick={()=>handleBulkToggle(true)} disabled={Object.values(selectedIds).every(v=>!v)}>Ativar</button>
-                  <button type="button" className="btn btn-outline-secondary" onClick={()=>handleBulkToggle(false)} disabled={Object.values(selectedIds).every(v=>!v)}>Desativar</button>
+  const statusOptions = [
+    { id: "all", label: "Todos" },
+    { id: "active", label: "Ativos" },
+    { id: "inactive", label: "Inativos" },
+    { id: "draft", label: "Rascunhos" },
+  ] as const;
+
+  function exportSalesCsv() {
+    const headers = ["Evento", "Vendidos", "Receita (BRL)"];
+    const lines = [headers.join(",")];
+    for (const e of events) {
+      const s = sales[e.id] || { sold: 0, revenue: 0 };
+      const eventName = (e.eventName || e.description || e.location || "").replace(/"/g, '""');
+      const sold = String(s.sold);
+      const revenue = String(s.revenue);
+      const eventNameEscaped = eventName.includes(",") || eventName.includes('"') || eventName.includes("\n") 
+        ? `"${eventName}"` : eventName;
+      lines.push([eventNameEscaped, sold, revenue].join(","));
+    }
+    const csvContent = "\uFEFF" + lines.join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "relatorio_vendas.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const salesChart = hasSales && salesByDayValues.length > 0 ? (
+    <SalesByDayChart labels={salesByDayLabels} values={salesByDayValues} />
+  ) : (
+    <EmptyState icon="trending-up" title="Sem vendas neste período" text="Quando um ingresso for vendido, a linha aparece aqui." />
+  );
+
+  const overview = (
+    <>
+      <MetricGrid metrics={metrics} />
+
+      <section className="card border-0 mb-4" aria-labelledby="meus-eventos">
+        <div className="card-body p-3 p-md-4">
+          <div className={styles.listHeader}>
+            <h2 id="meus-eventos" className="tx-section-title"><Icon name="calendar-days" size={20} />Meus eventos</h2>
+            <button className="btn btn-brand" onClick={() => router.push("/dashboard/novo-evento")}>
+              <Icon name="plus" size={16} className="me-2" />
+              Criar evento
+            </button>
+          </div>
+
+          {events.length === 0 ? (
+            <EmptyState icon="calendar-plus" title="Nenhum evento ainda" text="Crie o primeiro para começar a vender ingressos." />
+          ) : (
+            <>
+              <div className={styles.toolbar}>
+                <div className="chip-group" role="group" aria-label="Filtrar por status">
+                  {statusOptions.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`chip ${statusFilter === option.id ? "active" : ""}`}
+                      aria-pressed={statusFilter === option.id}
+                      onClick={() => setStatusFilter(option.id)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
-                <div className="btn-group" role="group" aria-label="Filtro de status">
-                  <button type="button" className={`btn btn-sm ${statusFilter==='all'?'btn-warning':'btn-outline-warning'}`} onClick={()=>setStatusFilter('all')}>Todos</button>
-                  <button type="button" className={`btn btn-sm ${statusFilter==='active'?'btn-warning':'btn-outline-warning'}`} onClick={()=>setStatusFilter('active')}>Ativos</button>
-                  <button type="button" className={`btn btn-sm ${statusFilter==='inactive'?'btn-warning':'btn-outline-warning'}`} onClick={()=>setStatusFilter('inactive')}>Inativos</button>
-                  <button type="button" className={`btn btn-sm ${statusFilter==='draft'?'btn-warning':'btn-outline-warning'}`} onClick={()=>setStatusFilter('draft')}>
-                    <i className="fas fa-file-alt me-1"></i>
-                    Rascunhos
+                <label className={styles.selectAll}>
+                  <input
+                    className="form-check-input m-0"
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={(e) => setSelectedIds(e.target.checked ? Object.fromEntries(events.map((ev) => [ev.id, true])) : {})}
+                  />
+                  Selecionar todos
+                </label>
+              </div>
+              {hasSelection && (
+                <div className={styles.bulk} role="group" aria-label="Ações para os eventos selecionados">
+                  <strong>{Object.values(selectedIds).filter(Boolean).length} selecionado(s)</strong>
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => handleBulkToggle(true)}>Ativar</button>
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => handleBulkToggle(false)}>Desativar</button>
+                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={handleBulkDelete}>
+                    <Icon name="trash-2" size={16} className="me-2" />
+                    Excluir
                   </button>
                 </div>
-                <button className="btn btn-warning" onClick={() => router.push("/dashboard/novo-evento")}>
-                  Criar evento
-                </button>
-              </div>
-            </div>
-
-            {events.length === 0 ? (
-              <div className="text-center py-4">
-                <div className="text-muted">
-                  <i className="fas fa-calendar-plus fa-3x mb-3"></i>
-                  <h5>Nenhum evento ainda</h5>
-                  <p>Que tal criar seu primeiro evento?</p>
-                  <button className="btn btn-warning" onClick={() => router.push("/dashboard/novo-evento")}>
-                    Criar Primeiro Evento
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="table-responsive">
-                <table className="table table-hover align-middle">
-                  <thead className="table-light">
-                    <tr>
-                      <th style={{ width: 40 }}>
-                        <input
-                          className="form-check-input"
-                          type="checkbox"
-                          checked={allSelected}
-                          onChange={(e) => {
-                            const next: Record<string, boolean> = {};
-                            if (e.target.checked) {
-                              events.forEach(ev => { next[ev.id] = true; });
-                            }
-                            setSelectedIds(next);
-                          }}
-                        />
-                      </th>
-                      <th style={{ minWidth: 100 }}>Categoria</th>
-                      <th style={{ minWidth: 200 }}>Nome do Evento</th>
-                      <th style={{ minWidth: 150 }}>Local</th>
-                      <th style={{ minWidth: 200 }}>Descrição</th>
-                      <th style={{ minWidth: 120 }}>Data</th>
-                      <th style={{ minWidth: 100 }}>Preço</th>
-                      <th style={{ minWidth: 80 }}>Tickets</th>
-                      <th style={{ minWidth: 100 }}>Capacidade</th>
-                      <th style={{ minWidth: 80 }}>Ativo</th>
-                      <th style={{ width: 280 }}>Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredEvents.map((ev) => (
-                      <tr key={ev.id}>
-                        <td>
-                          <input
-                            className="form-check-input"
-                            type="checkbox"
-                            checked={!!selectedIds[ev.id]}
-                            onChange={(e) => setSelectedIds(prev => ({ ...prev, [ev.id]: e.target.checked }))}
-                          />
-                        </td>
-                        <td>
-                          {editing === ev.id ? (
-                            <input className="form-control" defaultValue={ev.category || ""} onBlur={(e) => handleUpdateEvent(ev.id, { category: e.target.value })} />
-                          ) : (
-                            <TruncatedTableCell text={ev.category || "—"} maxLength={15} />
-                          )}
-                        </td>
-                        <td>
-                          {editing === ev.id ? (
-                            <input className="form-control" defaultValue={ev.eventName || ""} onBlur={(e) => handleUpdateEvent(ev.id, { eventName: e.target.value })} />
-                          ) : (
-                            <TruncatedTableCell text={ev.eventName || "—"} maxLength={30} />
-                          )}
-                        </td>
-                        <td>
-                          {editing === ev.id ? (
-                            <input className="form-control" defaultValue={ev.location} onBlur={(e) => handleUpdateEvent(ev.id, { location: e.target.value })} />
-                          ) : (
-                            <TruncatedTableCell text={ev.location} maxLength={20} />
-                          )}
-                        </td>
-                        <td style={{ minWidth: 200 }}>
-                          {editing === ev.id ? (
-                            <input className="form-control" defaultValue={ev.description || ""} onBlur={(e) => handleUpdateEvent(ev.id, { description: e.target.value })} />
-                          ) : (
-                            <TruncatedTableCell text={ev.description || "—"} maxLength={40} />
-                          )}
-                        </td>
-                        <td>
-                          {editing === ev.id ? (
-                            <input type="date" className="form-control" defaultValue={ev.date} onBlur={(e) => handleUpdateEvent(ev.id, { date: e.target.value })} />
-                          ) : (
-                            formatEventDate(ev.date)
-                          )}
-                        </td>
-                        <td style={{ minWidth: 120 }}>
-                          {editing === ev.id ? (
-                            <input type="number" step="0.01" className="form-control" defaultValue={String(ev.price)} onBlur={(e) => handleUpdateEvent(ev.id, { price: Number(e.target.value) })} />
-                          ) : (
-                            ev.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-                          )}
-                        </td>
-                        <td style={{ minWidth: 100 }}>
-                          {editing === ev.id ? (
-                            <input type="number" className="form-control" defaultValue={String(ev.tickets)} onBlur={(e) => handleUpdateEvent(ev.id, { tickets: Number(e.target.value) })} />
-                          ) : (
-                            ev.tickets
-                          )}
-                        </td>
-                        <td style={{ minWidth: 100 }}>
-                          {editing === ev.id ? (
-                            <input type="number" className="form-control" defaultValue={String(ev.capacity || 0)} onBlur={(e) => handleUpdateEvent(ev.id, { capacity: Number(e.target.value) })} />
-                          ) : (
-                            ev.capacity ?? "—"
-                          )}
-                        </td>
-                        <td>
-                          {editing === ev.id ? (
-                            <div className="form-check">
-                              <input className="form-check-input" type="checkbox" defaultChecked={!!ev.active} onChange={(e) => handleUpdateEvent(ev.id, { active: e.target.checked })} />
-                            </div>
-                          ) : (
-                            ev.draft ? (
-                              <span className="badge bg-warning text-dark">
-                                <i className="fas fa-file-alt me-1"></i>
-                                Rascunho
-                              </span>
-                            ) : ev.active ? (
-                              <span className="badge bg-success">Ativo</span>
-                            ) : (
-                              <span className="badge bg-secondary">Inativo</span>
-                            )
-                          )}
-                        </td>
-                        <td className="d-flex flex-wrap gap-2">
-                          {editing === ev.id ? (
-                            <button className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(null)}>Concluir</button>
-                          ) : (
-                            <button className="btn btn-sm btn-outline-warning" onClick={() => setEditing(ev.id)}>Editar</button>
-                          )}
-                          <button
-                            className="btn btn-sm btn-outline-warning"
-                            onClick={() => handleToggleActive(ev.id, ev.active)}
-                          >
-                            {ev.active ? "Desativar" : "Ativar"}
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => handleDeleteEvent(ev.id)}
-                            disabled={!!deletingIds[ev.id]}
-                          >
-                            {deletingIds[ev.id] ? "Excluindo..." : "Excluir"}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* NÍVEL CENTRAL: Análise de Causalidade - Gráfico Principal de Vendas */}
-        <div className="card shadow-sm border-0 mb-4" style={{ 
-          borderTop: "4px solid #ff7a00",
-          borderRadius: "24px",
-          overflow: "hidden"
-        }}>
-          <div className="card-body p-4">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <div>
-                <h5 className="card-title m-0 mb-1" style={{ fontSize: "1.5rem", fontWeight: "700", color: "#1d1d1f" }}>
-                  <i className="fas fa-chart-line me-2" style={{ color: "#ff7a00" }}></i>
-                  Performance de Vendas ao Longo do Tempo
-                </h5>
-                <p className="text-muted mb-0" style={{ fontSize: "0.9rem" }}>
-                  Visualize quando e por que suas vendas aconteceram
-                </p>
-              </div>
-              <button
-                className="btn btn-sm"
-                style={{
-                  borderRadius: "12px",
-                  background: "#fff",
-                  color: "#ff7a00",
-                  border: "2px solid #ff7a00",
-                  fontWeight: "600",
-                  padding: "8px 16px"
-                }}
-                onClick={() => {
-                  const headers = ["Evento", "Vendidos", "Receita (BRL)"];
-                  const lines = [headers.join(",")];
-                  
-                  for (const e of events) {
-                    const s = sales[e.id] || { sold: 0, revenue: 0 };
-                    const eventName = (e.eventName || e.description || e.location || "").replace(/"/g, '""');
-                    const sold = String(s.sold);
-                    const revenue = String(s.revenue);
-                    const eventNameEscaped = eventName.includes(",") || eventName.includes('"') || eventName.includes("\n") 
-                      ? `"${eventName}"` : eventName;
-                    lines.push([eventNameEscaped, sold, revenue].join(","));
-                  }
-                  
-                  const csvContent = "\uFEFF" + lines.join("\n");
-                  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = "relatorio_vendas.csv";
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}
-              >
-                <i className="fas fa-download me-2"></i>
-                Exportar CSV
-              </button>
-            </div>
-            
-            {/* Filtro de Período Global */}
-            <div className="mb-4">
-              <ChartFilters
-                period={periodFilter}
-                onPeriodChange={setPeriodFilter}
-                grouping={groupingFilter}
-                onGroupingChange={setGroupingFilter}
-                customStartDate={customStartDate}
-                customEndDate={customEndDate}
-                onCustomDateChange={(start, end) => {
-                  setCustomStartDate(start);
-                  setCustomEndDate(end);
-                }}
-                showGrouping={true}
+              )}
+              <EventList
+                events={filteredEvents}
+                sales={sales}
+                selectedIds={selectedIds}
+                editingId={editing}
+                deletingIds={deletingIds}
+                onSelect={(id, checked) => setSelectedIds((prev) => ({ ...prev, [id]: checked }))}
+                onEdit={setEditing}
+                onUpdate={handleUpdateEvent}
+                onToggleActive={handleToggleActive}
+                onDelete={handleDeleteEvent}
+                onShowAll={() => setStatusFilter("all")}
               />
-            </div>
-            
-            {/* Gráfico Principal */}
-            <div className="card border-0" style={{ 
-              background: "#f8f9fa",
-              borderRadius: "16px",
-              padding: "24px"
-            }}>
-              <div className="mb-3">
-                <h6 className="fw-semibold mb-2" style={{ color: "#495057" }}>
-                  Vendas Acumuladas
-                </h6>
-                <small className="text-muted">
-                  <i className="fas fa-info-circle me-1"></i>
-                  Clique em &quot;Mostrar Ações de Marketing&quot; para ver correlações
-                </small>
-              </div>
-              <SalesByDayChart labels={salesByDayLabels} values={salesByDayValues} />
-            </div>
-            
-            {/* Botão para mostrar ações de marketing (futuro) */}
-            <div className="mt-3 text-center">
-              <button
-                className="btn btn-sm"
-                style={{
-                  borderRadius: "12px",
-                  background: "rgba(255, 122, 0, 0.1)",
-                  color: "#ff7a00",
-                  border: "1px solid rgba(255, 122, 0, 0.3)",
-                  fontWeight: "600"
-                }}
-                disabled
-                title="Em breve: Visualize correlações entre vendas e ações de marketing"
-              >
-                <i className="fas fa-map-pin me-2"></i>
-                Mostrar Ações de Marketing (Em breve)
-              </button>
-            </div>
-          </div>
+            </>
+          )}
         </div>
-        
-        {/* NÍVEL INFERIOR: Mergulho Tático - Locais, Lotes e Canais */}
-        <div className="row g-4 mb-4">
-          {/* Vendas por local */}
-          <div className="col-lg-6">
-            <div className="card shadow-sm border-0" style={{ 
-              borderTop: "4px solid #ff7a00",
-              borderRadius: "24px",
-              height: "100%"
-            }}>
-              <div className="card-body p-4">
-                <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-                  <i className="fas fa-map-marker-alt me-2" style={{ color: "#ff7a00" }}></i>
-                  Vendas por Local
-                </h5>
-                
-                {salesByLocation.labels.length === 0 ? (
-                  <div className="text-center py-5 text-muted">
-                    <i className="fas fa-chart-pie fa-3x mb-3 opacity-25"></i>
-                    <p className="small">Sem vendas ainda</p>
-                  </div>
-                ) : (
-                  <div className="row g-4">
-                    <div className="col-12">
-                      <div style={{ height: "260px" }}>
-                        <LocationChart labels={salesByLocation.labels} values={salesByLocation.values} />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+      </section>
+    </>
+  );
+
+  const salesTab = (
+    <>
+      <section className="card border-0 mb-4">
+        <div className="card-body p-3 p-md-4">
+          <div className={styles.listHeader}>
+            <h2 className="tx-section-title"><Icon name="trending-up" size={20} />Vendas ao longo do tempo</h2>
+            <button type="button" className="btn btn-secondary" onClick={exportSalesCsv}>
+              <Icon name="download" size={16} className="me-2" />
+              Exportar CSV
+            </button>
           </div>
-          
-          {/* Performance de Lotes */}
-          <div className="col-lg-6">
-            <div className="card shadow-sm border-0" style={{ 
-              borderTop: "4px solid #ff7a00",
-              borderRadius: "24px",
-              height: "100%"
-            }}>
-              <div className="card-body p-4">
-                <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-                  <i className="fas fa-layer-group me-2" style={{ color: "#ff7a00" }}></i>
-                  Performance de Lotes
-                </h5>
-                
-                {lotPerformance.labels.length === 0 ? (
-                  <div className="text-center py-5 text-muted">
-                    <i className="fas fa-chart-bar fa-3x mb-3 opacity-25"></i>
-                    <p className="small">Sem dados de lotes disponíveis</p>
-                    <p className="small text-muted">Vendas por tipo de ingresso</p>
-                  </div>
-                ) : (
-                  <div style={{ 
-                    background: "#f8f9fa",
-                    borderRadius: "16px",
-                    padding: "24px",
-                    height: "500px"
-                  }}>
-                    <RevenueByEventChart
-                      unit="tickets" 
-                      labels={lotPerformance.labels} 
-                      values={lotPerformance.values} 
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <ChartFilters
+            period={periodFilter}
+            onPeriodChange={setPeriodFilter}
+            grouping={groupingFilter}
+            onGroupingChange={setGroupingFilter}
+            customStartDate={customStartDate}
+            customEndDate={customEndDate}
+            onCustomDateChange={(start, end) => {
+              setCustomStartDate(start);
+              setCustomEndDate(end);
+            }}
+            showGrouping={true}
+          />
+          <div className={styles.chart}>{salesChart}</div>
         </div>
-        
-        {/* NPS e Satisfação */}
-        <div className="row g-4 mb-4">
-          <div className="col-12">
-            <NPSDashboard organizerUid={userDoc?.uid || ""} />
-          </div>
-        </div>
-        
-        {/* Canais de Aquisição */}
-        <div className="card shadow-sm border-0 mb-4" style={{ 
-          borderTop: "4px solid #ff7a00",
-          borderRadius: "24px"
-        }}>
-          <div className="card-body p-4">
-            <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-              <i className="fas fa-funnel-dollar me-2" style={{ color: "#ff7a00" }}></i>
-              Canais de Aquisição
-            </h5>
-            
-            {/* Ranking de Afiliados/Promoters */}
-            <div className="mb-4">
-              <h6 className="fw-semibold mb-3" style={{ color: "#495057" }}>
-                <i className="fas fa-trophy me-2" style={{ color: "#ff7a00" }}></i>
-                Ranking de Promoters/Afiliados
-              </h6>
-              <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0">
-                  <thead style={{ background: "#f8f9fa" }}>
-                    <tr>
-                      <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>
-                        <i className="fas fa-user me-2" style={{ color: "#ff7a00" }}></i>
-                        Promoter
-                      </th>
-                      <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>
-                        <i className="fas fa-ticket-alt me-2" style={{ color: "#ff7a00" }}></i>
-                        Vendas
-                      </th>
-                      <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>
-                        <i className="fas fa-money-bill-wave me-2" style={{ color: "#ff7a00" }}></i>
-                        Receita
-                      </th>
-                      <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>
-                        <i className="fas fa-percent me-2" style={{ color: "#ff7a00" }}></i>
-                        Comissão
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {promotersData.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="text-center py-4 text-muted">
-                          <i className="fas fa-info-circle me-2"></i>
-                          Dados de promoters serão exibidos aqui quando houver vendas rastreadas
-                        </td>
-                      </tr>
-                    ) : (
-                      promotersData.map((promoter, index) => (
-                        <tr 
-                          key={promoter.id}
-                          style={{ transition: "background-color 0.2s ease" }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = "#f8f9fa";
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = "transparent";
-                          }}
-                        >
-                          <td style={{ padding: "14px 12px" }}>
-                            <div className="d-flex align-items-center gap-2">
-                              {index === 0 && (
-                                <i className="fas fa-trophy" style={{ color: "#ffc107", fontSize: "1.1rem" }} title="Top performer"></i>
-                              )}
-                              <strong style={{ color: "#212529" }}>{promoter.name}</strong>
-                            </div>
-                          </td>
-                          <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                            <span className="badge" style={{
-                              background: "linear-gradient(135deg, #28a745 0%, #20c997 100%)",
-                              color: "#fff",
-                              padding: "6px 10px",
-                              borderRadius: "8px",
-                              fontWeight: "600"
-                            }}>
-                              {promoter.ticketCount}
-                            </span>
-                          </td>
-                          <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                            <strong style={{ color: "#ff7a00" }}>
-                              {promoter.totalSales.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                            </strong>
-                          </td>
-                          <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                            <strong style={{ color: "#28a745" }}>
-                              {promoter.totalCommission.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                            </strong>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+      </section>
+
+      <div className="row g-4 mb-4">
+        <div className="col-lg-6">
+          <section className="card border-0 h-100">
+            <div className="card-body p-3 p-md-4">
+              <h2 className="tx-section-title mb-3"><Icon name="banknote" size={20} />Receita por evento</h2>
+              <div className={styles.chart}>
+                {hasSales ? <RevenueByEventChart labels={revenueByEventLabels} values={revenueByEventValues} /> : <EmptyState icon="banknote" title="Sem receita ainda" />}
               </div>
             </div>
-            
-            {/* Receita por Evento */}
-            <div>
-              <h6 className="fw-semibold mb-3" style={{ color: "#495057" }}>
-                <i className="fas fa-chart-bar me-2" style={{ color: "#ff7a00" }}></i>
-                Receita por Evento
-              </h6>
-              <div style={{ 
-                background: "#f8f9fa",
-                borderRadius: "16px",
-                padding: "24px"
-              }}>
-                <RevenueByEventChart labels={revenueByEventLabels} values={revenueByEventValues} />
+          </section>
+        </div>
+        <div className="col-lg-6">
+          <section className="card border-0 h-100">
+            <div className="card-body p-3 p-md-4">
+              <h2 className="tx-section-title mb-3"><Icon name="layers" size={20} />Ingressos por lote</h2>
+              <div className={styles.chart}>
+                {lotPerformance.labels.length > 0 ? <RevenueByEventChart unit="tickets" labels={lotPerformance.labels} values={lotPerformance.values} /> : <EmptyState icon="layers" title="Sem vendas por lote ainda" />}
               </div>
             </div>
-          </div>
+          </section>
         </div>
-        
+      </div>
+
         {/* Tabela Resumo de Eventos */}
         <div className="card shadow-sm border-0 mb-4" style={{ 
-          borderTop: "4px solid #ff7a00",
-          borderRadius: "24px"
+          borderRadius: "16px"
         }}>
           <div className="card-body p-4">
-            <h5 className="mb-3 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-              <i className="fas fa-table me-2" style={{ color: "#ff7a00" }}></i>
-              Resumo por Evento
+            <h5 className="mb-3 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
+              <Icon name="table" className="me-2" />
+              Resumo por evento
             </h5>
             <div className="table-responsive">
               <table className="table table-hover align-middle mb-0">
                 <thead style={{ background: "#f8f9fa" }}>
                   <tr>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px" }}>Evento</th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Vendidos</th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Receita</th>
-                    <th style={{ fontWeight: "600", color: "#495057", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Restantes</th>
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Evento</th>
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Vendidos</th>
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Receita</th>
+                    <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Restantes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2159,31 +1497,19 @@ export default function DashboardPage() {
                     const remaining = (e.tickets ?? 0);
                     return (
                       <tr key={e.id} style={{ transition: "background-color 0.2s ease" }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f8f9fa";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }}
                       >
                         <td style={{ padding: "14px 12px" }}>
-                          <strong style={{ color: "#212529" }}>
+                          <strong style={{ color: "var(--text-primary)" }}>
                             <TruncatedTableCell text={e.eventName || e.description || e.location || "Evento sem nome"} maxLength={30} />
                           </strong>
                         </td>
                         <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                          <span className="badge" style={{
-                            background: "linear-gradient(135deg, #28a745 0%, #20c997 100%)",
-                            color: "#fff",
-                            padding: "6px 10px",
-                            borderRadius: "8px",
-                            fontWeight: "600"
-                          }}>
+                          <span className="tx-num">
                             {s.sold}
                           </span>
                         </td>
                         <td style={{ padding: "14px 12px", textAlign: "right" }}>
-                          <strong style={{ color: "#ff7a00" }}>
+                          <strong style={{ color: "var(--brand-text)" }}>
                             {s.revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                           </strong>
                         </td>
@@ -2198,21 +1524,129 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+    </>
+  );
 
-        {/* Sistema de Cupons de Desconto */}
-        <CouponManagerSection />
+  const audience = (
+    <>
+      <section className="card border-0 mb-4">
+        <div className="card-body p-3 p-md-4">
+          <h2 className="tx-section-title mb-3"><Icon name="map-pin" size={20} />Vendas por local</h2>
+          <div className={styles.chartShort}>
+            {salesByLocation.labels.length > 0 ? <LocationChart labels={salesByLocation.labels} values={salesByLocation.values} /> : <EmptyState icon="map-pin" title="Sem vendas ainda" />}
+          </div>
+        </div>
+      </section>
+      <NPSDashboard organizerUid={userDoc?.uid || ""} />
+    </>
+  );
 
-        {/* Sistema de Promoters e Afiliados */}
-        <PromoterManagerSection />
+  const promotions = (
+    <>
+      <CouponManagerSection />
+      <PromoterManagerSection />
+      <section className="card border-0 mt-4">
+        <div className="card-body p-3 p-md-4">
+          <h2 className="tx-section-title mb-3"><Icon name="trophy" size={20} />Ranking de promoters</h2>
+          <div className="table-responsive">
+                <table className="table table-hover align-middle mb-0">
+                  <thead style={{ background: "#f8f9fa" }}>
+                    <tr>
+                      <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px" }}>Promoter
+                      </th>
+                      <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Vendas
+                      </th>
+                      <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Receita
+                      </th>
+                      <th style={{ fontWeight: "600", color: "var(--text-secondary)", fontSize: "0.875rem", padding: "12px", textAlign: "right" }}>Comissão
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {promotersData.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="text-center py-4 text-muted">
+                          <Icon name="info" className="me-2" />
+                          Dados de promoters serão exibidos aqui quando houver vendas rastreadas
+                        </td>
+                      </tr>
+                    ) : (
+                      promotersData.map((promoter, index) => (
+                        <tr 
+                          key={promoter.id}
+                          style={{ transition: "background-color 0.2s ease" }}
+                        >
+                          <td style={{ padding: "14px 12px" }}>
+                            <div className="d-flex align-items-center gap-2">
+                              {index === 0 && (
+                                <Icon name="trophy" size={18} aria-label="Quem mais vendeu" />
+                              )}
+                              <strong style={{ color: "var(--text-primary)" }}>{promoter.name}</strong>
+                            </div>
+                          </td>
+                          <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                            <span className="tx-num">
+                              {promoter.ticketCount}
+                            </span>
+                          </td>
+                          <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                            <strong style={{ color: "var(--brand-text)" }}>
+                              {promoter.totalSales.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </strong>
+                          </td>
+                          <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                            <strong style={{ color: "var(--success)" }}>
+                              {promoter.totalCommission.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </strong>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+        </div>
+      </section>
+    </>
+  );
 
-        {/* Dashboard de Relatórios Avançados - Escalável */}
-        <ReportsDashboard
-          events={events}
-          organizerUid={auth.currentUser?.uid || ""}
+  return (
+    <div className="tx-page">
+      <div className="container" style={{ maxWidth: 1200 }}>
+        <header className={styles.header}>
+          <Avatar src={userDoc?.photoURL || auth.currentUser?.photoURL} name={companyName} size={64} />
+          <div className={styles.headerText}>
+            <h1 className="tx-page-title">{companyName}</h1>
+            <p className="text-muted mb-0">Painel do organizador</p>
+          </div>
+          <div className={styles.headerActions}>
+            <button className="btn btn-secondary" onClick={() => router.push("/dashboard/perfil")}>
+              <Icon name="building-2" size={16} className="me-2" />
+              Perfil
+            </button>
+            <button className="btn btn-secondary" onClick={() => router.push("/dashboard/checkin")}>
+              <Icon name="scan-line" size={16} className="me-2" />
+              Fazer check-in
+            </button>
+          </div>
+        </header>
+
+        <Tabs
+          label="Seções do painel"
+          items={[
+            { id: "overview", label: "Visão geral", icon: "layout-dashboard", content: overview },
+            { id: "sales", label: "Vendas", icon: "receipt-text", content: salesTab },
+            { id: "audience", label: "Público", icon: "users", content: audience },
+            { id: "promotions", label: "Cupons e promoters", icon: "ticket-percent", content: promotions },
+            {
+              id: "reports",
+              label: "Relatórios",
+              icon: "file-text",
+              content: <ReportsDashboard events={events} organizerUid={auth.currentUser?.uid || ""} />,
+            },
+          ]}
         />
       </div>
     </div>
   );
 }
-
-

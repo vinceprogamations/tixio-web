@@ -1,5 +1,7 @@
 "use client";
 
+import { TixioMark } from "@/components/TixioLogo";
+import { Icon } from "@/components/Icon";
 import { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, setPersistence, browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
@@ -1260,22 +1262,7 @@ export default function LoginPage() {
       <section className={styles.card} aria-labelledby="auth-title">
         <header className={styles.brand}>
           <div className={styles.logo} aria-hidden="true">
-            <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
-              <defs>
-                <linearGradient id="ticketFront" x1="8" y1="16" x2="50" y2="50" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#ff9a3d" />
-                  <stop offset="1" stopColor="#e85d00" />
-                </linearGradient>
-                <linearGradient id="ticketBack" x1="10" y1="8" x2="50" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#ffd75e" />
-                  <stop offset="1" stopColor="#ffb300" />
-                </linearGradient>
-              </defs>
-              <path transform="rotate(-24 30 30)" fill="url(#ticketBack)" d="M10 14h40a4 4 0 0 1 4 4v6a5 5 0 0 0 0 10v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6a5 5 0 0 0 0-10v-6a4 4 0 0 1 4-4z" />
-              <path transform="rotate(-8 30 32)" fill="url(#ticketFront)" d="M10 18h40a4 4 0 0 1 4 4v6a5 5 0 0 0 0 10v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6a5 5 0 0 0 0-10v-6a4 4 0 0 1 4-4z" />
-              <path transform="rotate(-8 30 32)" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="0.1 5.4" d="M40 23v21" />
-              <path transform="rotate(-8 30 32)" stroke="#fff" strokeWidth="4" strokeLinecap="round" d="M16 27h14M23 27v13" />
-            </svg>
+            <TixioMark size={60} />
           </div>
           <h1 id="auth-title" className={styles.title}>{isLogin ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
           <p className={styles.subtitle}>
@@ -1299,24 +1286,24 @@ export default function LoginPage() {
           {!isLogin && (
             <div className={styles.switch} role="group" aria-label="Tipo de conta">
               <button type="button" className={styles.option} aria-pressed={userType === "person"} onClick={() => setUserType("person")}>
-                <i className="fas fa-user" aria-hidden="true"></i>Cliente
+                <Icon name="user" />Cliente
               </button>
               <button type="button" className={styles.option} aria-pressed={userType === "company"} onClick={() => setUserType("company")}>
-                <i className="fas fa-building" aria-hidden="true"></i>Organizador
+                <Icon name="building-2" />Organizador
               </button>
             </div>
           )}
 
           {!isLogin && userType === "company" && (
-            <AuthField label="Nome da empresa" icon="fa-building" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: ACME Ltda" autoComplete="organization" required />
+            <AuthField label="Nome da empresa" icon="building-2" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Ex: ACME Ltda" autoComplete="organization" required />
           )}
 
           {!isLogin && userType === "person" && (
             <>
-              <AuthField label="Nome completo" icon="fa-user" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" autoComplete="name" required />
+              <AuthField label="Nome completo" icon="user" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" autoComplete="name" required />
               <AuthField
                 label="Data de nascimento"
-                icon="fa-calendar"
+                icon="calendar-days"
                 type="date"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
@@ -1329,11 +1316,11 @@ export default function LoginPage() {
             </>
           )}
 
-          <AuthField label="E-mail" icon="fa-envelope" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" autoComplete="email" inputMode="email" aria-invalid={!!error} required />
+          <AuthField label="E-mail" icon="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@exemplo.com" autoComplete="email" inputMode="email" aria-invalid={!!error} required />
 
           <AuthField
             label="Senha"
-            icon="fa-lock"
+            icon="lock"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -1344,7 +1331,7 @@ export default function LoginPage() {
           />
 
           {!isLogin && (
-            <AuthField label="Confirmar senha" icon="fa-lock" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repita a senha" autoComplete="new-password" minLength={6} required />
+            <AuthField label="Confirmar senha" icon="lock" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repita a senha" autoComplete="new-password" minLength={6} required />
           )}
 
           {isLogin && (
@@ -1361,7 +1348,7 @@ export default function LoginPage() {
 
           <button type="submit" className={styles.submit} disabled={loading} aria-busy={loading}>
             {loading ? "Carregando..." : isLogin ? "Entrar" : "Criar conta"}
-            <span className={styles.submitIcon} aria-hidden="true"><i className="fas fa-arrow-right"></i></span>
+            <span className={styles.submitIcon} aria-hidden="true"><Icon name="arrow-right" /></span>
           </button>
         </form>
 
@@ -1399,7 +1386,7 @@ export default function LoginPage() {
           >
             <div className="modal-content" style={{ borderRadius: "16px", border: "none", boxShadow: "0 8px 24px rgba(0,0,0,0.2)" }}>
               <div className="modal-header border-0 pb-0" style={{ padding: isMobile ? "20px 16px 12px" : "24px 24px 16px" }}>
-                <h5 className="modal-title fw-bold" id="googleConfirmModalLabel" style={{ fontSize: isMobile ? "1.125rem" : "1.25rem", color: "#1d1d1f" }}>
+                <h5 className="modal-title fw-bold" id="googleConfirmModalLabel" style={{ fontSize: isMobile ? "1.125rem" : "1.25rem", color: "var(--text-primary)" }}>
                   Login com Google
                 </h5>
                 <button
@@ -1421,11 +1408,11 @@ export default function LoginPage() {
                     </svg>
                   </div>
                 </div>
-                <p className="mb-0" style={{ color: "#6b7280", fontSize: isMobile ? "0.9375rem" : "1rem", lineHeight: "1.5", textAlign: "center" }}>
+                <p className="mb-0" style={{ color: "var(--text-secondary)", fontSize: isMobile ? "0.9375rem" : "1rem", lineHeight: "1.5", textAlign: "center" }}>
                   Ao fazer login com Google, você será cadastrado automaticamente como <strong>cliente/usuário</strong> na plataforma.
                 </p>
                 <div className="alert alert-info mt-3 mb-0" style={{ fontSize: isMobile ? "0.8125rem" : "0.875rem", padding: isMobile ? "0.75rem" : "1rem" }}>
-                  <i className="fas fa-info-circle me-2"></i>
+                  <Icon name="info" className="me-2" />
                   Se você já possui uma conta, será redirecionado automaticamente após o login.
                 </div>
               </div>

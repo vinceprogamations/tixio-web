@@ -1,5 +1,10 @@
 "use client";
 
+import { BackLink } from "@/components/BackLink";
+import { EmptyState } from "@/components/EmptyState";
+import { Icon } from "@/components/Icon";
+import { MetricGrid } from "@/components/MetricGrid";
+import { Skeleton } from "@/components/Skeleton";
 import { formatEventDate } from "@/utils/dateUtils";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -222,7 +227,7 @@ export default function CheckInPage() {
         const ticketInfo = `${data.ticket.quantity}x ${data.ticket.ticketType || 'Ingresso'}`;
         
         setFeedbackStatus('success');
-        setFeedbackMessage(`✅ Check-in Aprovado!`);
+        setFeedbackMessage("Entrada liberada");
         setFeedbackDetails(`Nome: ${buyerInfo}\nTipo: ${ticketInfo}`);
         setShowFeedback(true);
         
@@ -239,17 +244,17 @@ export default function CheckInPage() {
         let errorDetails = data.error || "Erro desconhecido";
 
         if (data.code === 'ALREADY_CHECKED_IN') {
-          errorMessage = "BILHETE JÁ UTILIZADO ❌";
+          errorMessage = "Ingresso já usado";
           const checkedInAt = data.checkedInAt 
             ? new Date(data.checkedInAt.seconds * 1000).toLocaleString('pt-BR')
             : 'Horário não disponível';
-          errorDetails = `Este bilhete foi validado em ${checkedInAt}`;
+          errorDetails = `Este ingresso foi validado em ${checkedInAt}`;
         } else if (data.code === 'NOT_FOUND') {
-          errorMessage = "BILHETE INVÁLIDO ❌";
-          errorDetails = "O QR Code não foi encontrado na base de dados.";
+          errorMessage = "Ingresso inválido";
+          errorDetails = "Não achamos esse código. Confira se foi digitado por inteiro.";
         } else if (data.code === 'WRONG_EVENT') {
-          errorMessage = "BILHETE DE OUTRO EVENTO ❌";
-          errorDetails = "Este bilhete não pertence a este evento.";
+          errorMessage = "Ingresso de outro evento";
+          errorDetails = "Este ingresso é de outro evento.";
         }
 
         setFeedbackStatus('error');
@@ -258,7 +263,7 @@ export default function CheckInPage() {
         setShowFeedback(true);
         
         // Também mostrar toast
-        toastError(errorMessage.replace('❌', '').trim(), errorDetails);
+        toastError(errorMessage, errorDetails);
         inputRef.current?.focus();
       }
     } catch (err: any) {
@@ -301,10 +306,13 @@ export default function CheckInPage() {
 
   if (loading) {
     return (
-      <div className="min-vh-100 d-flex align-items-center justify-content-center" style={{ background: "#f5f5f7" }}>
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status" style={{ width: "3rem", height: "3rem" }}>
-            <span className="visually-hidden">Carregando...</span>
+      <div className="tx-page">
+        <div className="container" style={{ maxWidth: 1100 }} aria-busy="true">
+          <span role="status" className="visually-hidden">Carregando o check-in</span>
+          <Skeleton width={240} height={36} className="mb-4" />
+          <div className="row g-4">
+            <div className="col-lg-7"><Skeleton height={340} style={{ borderRadius: 16 }} /></div>
+            <div className="col-lg-5"><Skeleton height={340} style={{ borderRadius: 16 }} /></div>
           </div>
         </div>
       </div>
@@ -312,360 +320,123 @@ export default function CheckInPage() {
   }
 
   return (
-    <div className="min-vh-100 checkin-page" style={{ background: "#f5f5f7", padding: "clamp(16px, 4vw, 24px)" }}>
-      <div className="container-fluid" style={{ maxWidth: "1200px" }}>
-        {/* Header - Design Apple com cores da marca */}
-        <div className="mb-4">
-          <h1 className="mb-2" style={{ 
-            fontSize: "clamp(1.5rem, 6vw, 2.5rem)", 
-            fontWeight: "700", 
-            color: "#ff7a00",
-            letterSpacing: "-0.02em"
-          }}>
-            Check-in de Eventos
-          </h1>
-          <p className="text-muted" style={{ fontSize: "clamp(0.875rem, 3vw, 1.1rem)" }}>
-            Valide ingressos rapidamente com leitura de QR Code ou código manual
-          </p>
-        </div>
+    <div className="tx-page checkin-page">
+      <div className="container" style={{ maxWidth: 1100 }}>
+        <BackLink href="/dashboard">Voltar ao painel</BackLink>
+        <h1 className="tx-page-title mb-4">Check-in</h1>
 
-        {/* Status Online/Offline */}
         {!isOnline && (
-          <div className="alert alert-warning mb-4" style={{ 
-            borderRadius: "16px",
-            border: "none",
-            background: "rgba(255, 193, 7, 0.1)",
-            padding: "16px 20px"
-          }}>
-            <i className="fas fa-wifi-slash me-2"></i>
-            <strong>Modo Offline:</strong> As validações serão salvas localmente e sincronizadas quando a conexão voltar.
+          <div className="alert alert-warning" role="status">
+            <Icon name="wifi-off" className="me-2" />
+            <strong>Sem internet.</strong> As validações ficam salvas aqui e são enviadas quando a conexão voltar.
             {pendingValidations.length > 0 && (
-              <span className="ms-2">({pendingValidations.length} pendente{pendingValidations.length !== 1 ? 's' : ''})</span>
+              <span className="ms-1">({pendingValidations.length} pendente{pendingValidations.length !== 1 ? "s" : ""})</span>
             )}
           </div>
         )}
 
-        <div className="row g-4">
-          {/* Coluna Esquerda - Scanner/Input */}
-          <div className="col-12 col-lg-7">
-            {/* Card de Validação - Design Apple */}
-            <div className="card border-0 shadow-sm mb-4" style={{ 
-              borderRadius: "24px",
-              background: "#ffffff",
-              overflow: "hidden"
-            }}>
-              <div className="card-body p-4">
-                {/* Seletor de Evento */}
-                <div className="mb-4">
-                  <label className="form-label fw-semibold mb-2" style={{ fontSize: "0.95rem", color: "#1d1d1f" }}>
-                    Evento
-                  </label>
-                  <select
-                    className="form-select"
-                    value={selectedEventId || ""}
-                    onChange={(e) => setSelectedEventId(e.target.value)}
-                    style={{
-                      borderRadius: "12px",
-                      border: "1px solid #d2d2d7",
-                      padding: "12px 16px",
-                      fontSize: "1rem"
-                    }}
-                  >
-                    {events.map(event => (
-                      <option key={event.id} value={event.id}>
-                        {event.eventName} - {formatEventDate(event.date)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+        {events.length === 0 ? (
+          <div className="card border-0">
+            <EmptyState icon="calendar-plus" title="Nenhum evento para fazer check-in" text="Crie um evento e venda ingressos para validar a entrada por aqui.">
+              <button type="button" className="btn btn-brand" onClick={() => router.push("/dashboard/novo-evento")}>Criar evento</button>
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            <MetricGrid
+              metrics={[
+                { icon: "ticket", label: "Vendidos", value: String(stats.total) },
+                { icon: "circle-check", label: "Validados", value: String(stats.checkedIn) },
+                { icon: "clock", label: "Faltam", value: String(stats.pending) },
+              ]}
+            />
+            <div className="row g-4">
+              <div className="col-lg-7">
+                <div className="card border-0 mb-4">
+                  <div className="card-body p-3 p-md-4">
+                    <label className="form-label fw-semibold" htmlFor="checkin-event">Evento</label>
+                    <select
+                      id="checkin-event"
+                      className="form-select mb-4"
+                      value={selectedEventId || ""}
+                      onChange={(e) => setSelectedEventId(e.target.value)}
+                    >
+                      {events.map((event) => (
+                        <option key={event.id} value={event.id}>{event.eventName} ({formatEventDate(event.date)})</option>
+                      ))}
+                    </select>
 
-                {/* Input de Código - Design Apple */}
-                <form onSubmit={handleSubmit}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold mb-2" style={{ fontSize: "0.95rem", color: "#1d1d1f" }}>
-                      Código do Ingresso
-                    </label>
-                    {/* Botão de Scanner */}
-                    <div className="mb-3">
-                      <button
-                        type="button"
-                        className="btn w-100"
-                        onClick={() => setShowScanner(true)}
-                        disabled={validating || !selectedEventId}
-                        style={{
-                          padding: "16px",
-                          fontSize: "1rem",
-                          fontWeight: "600",
-                          borderRadius: "16px",
-                          background: "linear-gradient(135deg, #ff7a00 0%, #e96e00 100%)",
-                          color: "#fff",
-                          border: "none",
-                          boxShadow: "0 4px 12px rgba(255, 122, 0, 0.3)",
-                          transition: "all 0.2s ease",
-                          minHeight: "44px", // Touch target mínimo
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!e.currentTarget.disabled) {
-                            e.currentTarget.style.transform = "translateY(-2px)";
-                            e.currentTarget.style.boxShadow = "0 6px 16px rgba(255, 122, 0, 0.4)";
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.transform = "translateY(0)";
-                          e.currentTarget.style.boxShadow = "0 4px 12px rgba(255, 122, 0, 0.3)";
-                        }}
-                      >
-                        <i className="fas fa-qrcode me-2"></i>
-                        Escanear QR Code
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-brand btn-lg w-100"
+                      onClick={() => setShowScanner(true)}
+                      disabled={validating || !selectedEventId}
+                    >
+                      <Icon name="scan-line" size={20} className="me-2" />
+                      Escanear QR Code
+                    </button>
 
-                    <div className="text-center mb-3">
-                      <span className="text-muted small">ou</span>
-                    </div>
-
-                    <div className="input-group" style={{ 
-                      borderRadius: "16px",
-                      overflow: "hidden",
-                      border: "2px solid #d2d2d7",
-                      transition: "all 0.2s ease"
-                    }}>
+                    <form onSubmit={handleSubmit} className="border-top mt-4 pt-4">
+                      <label className="form-label fw-semibold" htmlFor="ticket-code">Ou digite o código do ingresso</label>
                       <input
                         ref={inputRef}
+                        id="ticket-code"
                         type="text"
-                        className="form-control border-0"
+                        className="form-control mb-3"
                         value={ticketCode}
-                        onChange={(e) => {
-                          // Preservar o formato original (UUIDs são case-sensitive)
-                          // Mas normalizar para minúsculas para facilitar a digitação
-                          const value = e.target.value.trim();
-                          setTicketCode(value);
-                        }}
-                        placeholder="Digite o código do ingresso (ex: c83f17fe-226c-4265-8bca-1c9f8a8c4b9a)"
-                        disabled={validating || !selectedEventId}
-                        autoFocus
-                        style={{
-                          padding: "16px 20px",
-                          fontSize: "16px", // Mínimo 16px para evitar zoom no iOS
-                          background: "#f5f5f7",
-                          fontFamily: "monospace" // Melhor para códigos UUID
-                        }}
+                        onChange={(e) => setTicketCode(e.target.value.trim())}
+                        aria-describedby="ticket-code-help"
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        disabled={!selectedEventId}
+                        style={{ minHeight: 52, fontFamily: "ui-monospace, Consolas, monospace" }}
                       />
+                      <button type="submit" className="btn btn-secondary btn-lg w-100" disabled={!ticketCode || validating || !selectedEventId}>
+                        {validating ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Validando...</> : "Validar ingresso"}
+                      </button>
+                      <p id="ticket-code-help" className="form-text mb-0">O código fica logo abaixo do QR Code, no ingresso do participante.</p>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-lg-5">
+                <div className="card border-0 mb-4">
+                  <div className="card-body p-3 p-md-4">
+                    <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+                      <h2 className="tx-section-title"><Icon name="clock" size={20} />Últimas entradas</h2>
                       <button
-                        type="submit"
-                        className="btn border-0"
-                        disabled={!ticketCode.trim() || validating || !selectedEventId}
-                        style={{
-                          padding: "16px 32px",
-                          fontSize: "1rem",
-                          fontWeight: "600",
-                          borderRadius: "0",
-                          background: validating ? "#86868b" : "linear-gradient(135deg, #ff7a00 0%, #e96e00 100%)",
-                          color: "#fff",
-                          transition: "all 0.2s ease",
-                          boxShadow: validating ? "none" : "0 4px 12px rgba(255, 122, 0, 0.3)"
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!e.currentTarget.disabled) {
-                            e.currentTarget.style.transform = "scale(1.02)";
-                            e.currentTarget.style.boxShadow = "0 6px 16px rgba(255, 122, 0, 0.4)";
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.transform = "scale(1)";
-                          e.currentTarget.style.boxShadow = "0 4px 12px rgba(255, 122, 0, 0.3)";
-                        }}
+                        className="btn btn-link btn-sm"
+                        onClick={() => router.push(`/dashboard/checkin/historico${selectedEventId ? `?eventId=${selectedEventId}` : ""}`)}
                       >
-                        {validating ? (
-                          <>
-                            <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                            Validando...
-                          </>
-                        ) : (
-                          <>
-                            <i className="fas fa-check-circle me-2"></i>
-                            Validar
-                          </>
-                        )}
+                        Ver histórico
                       </button>
                     </div>
-                    <small className="text-muted mt-2 d-block" style={{ fontSize: "0.85rem" }}>
-                      <i className="fas fa-info-circle me-1"></i>
-                      Digite o código do ingresso (UUID) ou escaneie o QR Code. Pressione Enter ou clique em Validar.
-                    </small>
+                    {recentCheckIns.length === 0 ? (
+                      <EmptyState icon="scan-line" title="Ninguém entrou ainda" text="Cada ingresso validado aparece aqui." />
+                    ) : (
+                      <ul className="list-unstyled mb-0" style={{ maxHeight: 400, overflowY: "auto" }}>
+                        {recentCheckIns.map((checkIn, index) => (
+                          <li key={index} className="d-flex justify-content-between align-items-center gap-3 py-2 border-bottom">
+                            <span>
+                              <span className="d-block fw-semibold">{checkIn.buyerName}</span>
+                              <span className="text-muted small tx-num">
+                                {checkIn.checkedInAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                              </span>
+                            </span>
+                            <span className="badge badge-status-active">{checkIn.quantity} {checkIn.quantity === 1 ? "entrada" : "entradas"}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                </form>
+                </div>
+                <SecurityMonitorCard eventId={selectedEventId} organizerUid={user?.uid} />
               </div>
             </div>
-
-            {/* Estatísticas - Design Apple com cores da marca */}
-            <div className="row g-3">
-              <div className="col-4">
-                <div className="card border-0 shadow-sm" style={{ 
-                  borderRadius: "20px",
-                  background: "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
-                  color: "#fff",
-                  padding: "24px",
-                  transition: "all 0.2s ease"
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                  e.currentTarget.style.boxShadow = "0 8px 20px rgba(255, 122, 0, 0.3)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(255, 122, 0, 0.2)";
-                }}
-                >
-                  <div className="text-center">
-                    <div style={{ fontSize: "2.5rem", fontWeight: "700", marginBottom: "8px" }}>
-                      {stats.total}
-                    </div>
-                    <div style={{ fontSize: "0.9rem", opacity: 0.95 }}>
-                      Total
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-4">
-                <div className="card border-0 shadow-sm" style={{ 
-                  borderRadius: "20px",
-                  background: "linear-gradient(135deg, #28a745 0%, #20c997 100%)",
-                  color: "#fff",
-                  padding: "24px",
-                  transition: "all 0.2s ease"
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                  e.currentTarget.style.boxShadow = "0 8px 20px rgba(40, 167, 69, 0.3)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(40, 167, 69, 0.2)";
-                }}
-                >
-                  <div className="text-center">
-                    <div style={{ fontSize: "2.5rem", fontWeight: "700", marginBottom: "8px" }}>
-                      {stats.checkedIn}
-                    </div>
-                    <div style={{ fontSize: "0.9rem", opacity: 0.95 }}>
-                      Validados
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="col-4">
-                <div className="card border-0 shadow-sm" style={{ 
-                  borderRadius: "20px",
-                  background: "linear-gradient(135deg, #ffc107 0%, #ff9800 100%)",
-                  color: "#fff",
-                  padding: "24px",
-                  transition: "all 0.2s ease"
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "translateY(-4px)";
-                  e.currentTarget.style.boxShadow = "0 8px 20px rgba(255, 193, 7, 0.3)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "translateY(0)";
-                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(255, 193, 7, 0.2)";
-                }}
-                >
-                  <div className="text-center">
-                    <div style={{ fontSize: "2.5rem", fontWeight: "700", marginBottom: "8px" }}>
-                      {stats.pending}
-                    </div>
-                    <div style={{ fontSize: "0.9rem", opacity: 0.95 }}>
-                      Pendentes
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Coluna Direita - Check-ins Recentes e Segurança */}
-          <div className="col-lg-5">
-            <div className="card border-0 shadow-sm mb-4" style={{ 
-              borderRadius: "24px",
-              background: "#ffffff",
-            }}>
-              <div className="card-body p-4">
-                <div className="d-flex justify-content-between align-items-center mb-4">
-                  <h5 className="mb-0 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-                    <i className="fas fa-clock me-2" style={{ color: "#ff7a00" }}></i>
-                    Check-ins Recentes
-                  </h5>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => router.push(`/dashboard/checkin/historico${selectedEventId ? `?eventId=${selectedEventId}` : ''}`)}
-                    style={{
-                      borderRadius: "12px",
-                      background: "#fff",
-                      color: "#ff7a00",
-                      border: "1px solid #ff7a00",
-                      fontWeight: "600",
-                      padding: "6px 12px",
-                      fontSize: "0.85rem"
-                    }}
-                  >
-                    <i className="fas fa-history me-1"></i>
-                    Ver Histórico
-                  </button>
-                </div>
-                
-                {recentCheckIns.length === 0 ? (
-                  <div className="text-center py-5 text-muted">
-                    <i className="fas fa-ticket-alt fa-3x mb-3 opacity-25"></i>
-                    <p>Nenhum check-in realizado ainda</p>
-                  </div>
-                ) : (
-                  <div style={{ maxHeight: "400px", overflowY: "auto" }}>
-                    {recentCheckIns.map((checkIn, index) => (
-                      <div
-                        key={index}
-                        className="d-flex justify-content-between align-items-center mb-3 p-3"
-                        style={{
-                          borderRadius: "16px",
-                          background: index % 2 === 0 ? "#f5f5f7" : "transparent",
-                          transition: "all 0.2s ease"
-                        }}
-                      >
-                        <div>
-                          <div className="fw-semibold" style={{ fontSize: "0.95rem", color: "#1d1d1f" }}>
-                            {checkIn.buyerName}
-                          </div>
-                          <div className="text-muted small">
-                            {checkIn.checkedInAt.toLocaleTimeString("pt-BR", { 
-                              hour: "2-digit", 
-                              minute: "2-digit" 
-                            })}
-                          </div>
-                        </div>
-                        <div className="text-end">
-                          <div className="badge" style={{
-                            background: "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
-                            color: "#fff",
-                            padding: "8px 12px",
-                            borderRadius: "12px",
-                            fontSize: "0.85rem",
-                            fontWeight: "600",
-                            boxShadow: "0 2px 6px rgba(255, 122, 0, 0.3)"
-                          }}>
-                            {checkIn.quantity}x
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Card de Segurança */}
-            <SecurityMonitorCard eventId={selectedEventId} organizerUid={user?.uid} />
-          </div>
-        </div>
+          </>
+        )}
       </div>
 
       {/* Scanner de QR Code */}

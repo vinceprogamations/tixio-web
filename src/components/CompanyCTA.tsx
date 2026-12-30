@@ -1,109 +1,50 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { auth } from "@/lib/firebase";
+import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
+import { Icon } from "@/components/Icon";
+import { auth } from "@/lib/firebase";
 import styles from "./CompanyCTA.module.css";
 
-interface CompanyCTAProps {
-  className?: string;
-}
+const BARS = [38, 56, 44, 72, 62, 88, 100];
 
-export function CompanyCTA({ className = "" }: CompanyCTAProps) {
-  const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+/** Convite para organizadores, só para quem não está logado. */
+export function CompanyCTA() {
+  const [visitor, setVisitor] = useState(false);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setLoading(false);
-    });
+  useEffect(() => onAuthStateChanged(auth, (user) => setVisitor(!user)), []);
 
-    return () => unsubscribe();
-  }, []);
-
-  const handleCreateEvent = () => {
-    router.push("/dashboard/novo-evento");
-  };
-
-  const handleLogin = () => {
-    router.push("/login");
-  };
-
-  // Não renderizar se o usuário estiver logado
-  if (loading) {
-    return null; // Ou um loading spinner se preferir
-  }
-
-  if (user) {
-    return null; // Usuário logado, não mostrar o CTA
-  }
+  if (!visitor) return null;
 
   return (
-    <section className={`${styles.companyCTA} ${className}`}>
-      <div className={styles.container}>
-        <div className={styles.content}>
-          <div className={styles.textContent}>
-            <h2 className={styles.title}>
-              Organize seus eventos com a <span className={styles.highlight}>Tixio</span>
-            </h2>
-            <p className={styles.description}>
-              Crie, gerencie e venda ingressos para seus eventos de forma simples e profissional. 
-              Tenha controle total sobre suas vendas e seus participantes.
-            </p>
-            <div className={styles.benefits}>
-              <div className={styles.benefit}>
-                <i className="fas fa-chart-line"></i>
-                <span>Relatórios detalhados</span>
-              </div>
-              <div className={styles.benefit}>
-                <i className="fas fa-users"></i>
-                <span>Gestão de participantes</span>
-              </div>
-              <div className={styles.benefit}>
-                <i className="fas fa-credit-card"></i>
-                <span>Pagamentos seguros</span>
-              </div>
-            </div>
-          </div>
-          
+    <section className={styles.section}>
+      <div className={`container ${styles.inner}`}>
+        <div>
+          <h2>Organize seus eventos com a <span>Tixio</span></h2>
+          <p>
+            Crie, gerencie e venda ingressos para seus eventos de forma simples e profissional.
+            Tenha controle total sobre suas vendas e seus participantes.
+          </p>
+          <ul>
+            <li><Icon name="trending-up" size={20} />Relatórios detalhados</li>
+            <li><Icon name="users" size={20} />Gestão de participantes</li>
+            <li><Icon name="credit-card" size={20} />Pagamentos seguros</li>
+          </ul>
           <div className={styles.actions}>
-            <button 
-              className={styles.primaryButton}
-              onClick={handleCreateEvent}
-            >
-              <i className="fas fa-plus"></i>
-              Criar meu primeiro evento
-            </button>
-            <button 
-              className={styles.secondaryButton}
-              onClick={handleLogin}
-            >
-              <i className="fas fa-sign-in-alt"></i>
-              Já tenho conta
-            </button>
+            <Link href="/dashboard/novo-evento" className="btn btn-brand btn-lg gap-2"><Icon name="plus" size={20} />Criar meu primeiro evento</Link>
+            <Link href="/login" className={`btn btn-lg gap-2 ${styles.secondary}`}><Icon name="log-in" size={20} />Já tenho conta</Link>
           </div>
         </div>
-        
-        <div className={styles.visual}>
-          <div className={styles.dashboardMockup}>
-            <div className={styles.mockupHeader}>
-              <div className={styles.mockupDots}>
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-            </div>
-            <div className={styles.mockupContent}>
-              <div className={styles.mockupCard}>
-                <div className={styles.mockupCardHeader}></div>
-                <div className={styles.mockupCardBody}>
-                  <div className={styles.mockupBar}></div>
-                  <div className={styles.mockupBar}></div>
-                  <div className={styles.mockupBar}></div>
-                </div>
+
+        <div className={styles.scene} aria-hidden="true">
+          <div className={styles.window}>
+            <div className={styles.dots}><i /><i /><i /></div>
+            <div className={styles.screen}>
+              <div className={styles.line} style={{ width: "62%" }} />
+              <div className={styles.line} style={{ width: "38%" }} />
+              <div className={styles.chart}>
+                {BARS.map((height, i) => <i key={i} style={{ height: `${height}%`, animationDelay: `${i * 70}ms` }} />)}
               </div>
             </div>
           </div>

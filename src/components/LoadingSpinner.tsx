@@ -51,7 +51,7 @@ export function LoadingSpinner({
 
 export function LoadingCard() {
   return (
-    <div className="card border-0 shadow-sm" style={{ borderRadius: "24px" }}>
+    <div className="card border-0 shadow-sm" style={{ borderRadius: "16px" }}>
       <div className="card-body p-4">
         <div className="d-flex align-items-center justify-content-center" style={{ minHeight: "200px" }}>
           <LoadingSpinner size="md" text="Carregando dados..." />
@@ -63,7 +63,7 @@ export function LoadingCard() {
 
 export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="card border-0 shadow-sm" style={{ borderRadius: "24px" }}>
+    <div className="card border-0 shadow-sm" style={{ borderRadius: "16px" }}>
       <div className="card-body p-4">
         <div className="mb-3">
           <div className="skeleton" style={{ height: "1.5rem", width: "40%", borderRadius: "8px" }}></div>

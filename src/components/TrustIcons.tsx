@@ -1,4 +1,5 @@
 "use client";
+import { Icon, type IconName } from "@/components/Icon";
 
 interface TrustIconProps {
   icon: string;
@@ -9,7 +10,7 @@ interface TrustIconProps {
 function TrustIcon({ icon, text, description }: TrustIconProps) {
   return (
     <div className="d-flex align-items-center gap-2 text-muted">
-      <i className={`${icon} text-success`} style={{ fontSize: "1.2rem" }}></i>
+      <Icon name={icon as IconName} size={20}  />
       <div>
         <div className="small fw-600">{text}</div>
         {description && <div className="small" style={{ fontSize: "0.75rem" }}>{description}</div>}
@@ -24,21 +25,21 @@ export function TrustIcons() {
       <div className="row g-3">
         <div className="col-4">
           <TrustIcon 
-            icon="fas fa-shield-alt" 
+            icon="shield-check" 
             text="100% Seguro" 
             description="Pagamento protegido"
           />
         </div>
         <div className="col-4">
           <TrustIcon 
-            icon="fas fa-check-circle" 
+            icon="circle-check" 
             text="Garantia" 
             description="Ingressos válidos"
           />
         </div>
         <div className="col-4">
           <TrustIcon 
-            icon="fas fa-headset" 
+            icon="headset" 
             text="Suporte" 
             description="24/7 disponível"
           />

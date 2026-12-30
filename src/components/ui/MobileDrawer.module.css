@@ -101,3 +101,6 @@
   -webkit-overflow-scrolling: touch;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .drawer { animation-name: fadeIn; }
+}

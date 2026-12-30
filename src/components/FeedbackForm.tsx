@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { authHeader } from "@/lib/auth-header";
 import { useState } from "react";
 import { useToast } from "./Toast";
@@ -57,11 +58,11 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
   };
 
   return (
-    <div className="card border-0 shadow-sm" style={{ borderRadius: "24px" }}>
+    <div className="card border-0 shadow-sm" style={{ borderRadius: "16px" }}>
       <div className="card-body p-4">
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <h5 className="mb-0 fw-semibold" style={{ fontSize: "1.2rem", color: "#1d1d1f" }}>
-            <i className="fas fa-star me-2" style={{ color: "#ff7a00" }}></i>
+          <h5 className="mb-0 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
+            <Icon name="star" className="me-2" />
             Avalie o Evento
           </h5>
           {onClose && (
@@ -81,7 +82,7 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
         <form onSubmit={handleSubmit}>
           {/* NPS Score */}
           <div className="mb-4">
-            <label className="form-label fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "#495057" }}>
+            <label className="form-label fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
               Em uma escala de 0 a 10, o quanto você recomendaria este evento?
             </label>
             <div className="d-flex justify-content-between align-items-center">
@@ -92,33 +93,16 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
                     <button
                       key={score}
                       type="button"
-                      className="btn"
+                      className="btn btn-secondary"
                       onClick={() => setNpsScore(score)}
                       aria-label={`Avaliar com nota ${score} de 10`}
                       aria-pressed={npsScore === score ? 'true' : 'false'}
                       role="radio"
                       style={{
                         flex: 1,
-                        borderRadius: "12px",
-                        padding: "12px 4px",
                         background: npsScore === score
-                          ? "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)"
+                          ? "var(--action)"
                           : "#f5f5f7",
-                        color: npsScore === score ? "#fff" : "#6b7280",
-                        border: "none",
-                        fontWeight: npsScore === score ? "600" : "400",
-                        transition: "all 0.2s ease",
-                        fontSize: "0.9rem",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (npsScore !== score) {
-                          e.currentTarget.style.background = "#e5e7eb";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (npsScore !== score) {
-                          e.currentTarget.style.background = "#f5f5f7";
-                        }
                       }}
                     >
                       {score}
@@ -136,7 +120,7 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
 
           {/* Rating (Estrelas) */}
           <div className="mb-4">
-            <label className="form-label fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "#495057" }}>
+            <label className="form-label fw-semibold mb-3" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
               Avaliação geral (opcional)
             </label>
             <div className="d-flex gap-2">
@@ -144,27 +128,9 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
                 <button
                   key={star}
                   type="button"
-                  className="btn p-0"
-                  onClick={() => setRating(star)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    fontSize: "2rem",
-                    color: rating && star <= rating ? "#ffc107" : "#d1d5db",
-                    transition: "all 0.2s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!rating || star > rating) {
-                      e.currentTarget.style.color = "#ffc107";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!rating || star > rating) {
-                      e.currentTarget.style.color = "#d1d5db";
-                    }
-                  }}
-                >
-                  <i className="fas fa-star"></i>
+                  className="btn btn-secondary p-0" style={{ width: 44 }} aria-label={`${star} de 5 estrelas`}
+                  onClick={() => setRating(star)}>
+                  <Icon name="star" size={24} filled={star <= (rating ?? 0)} style={{ color: "var(--brand)" }} />
                 </button>
               ))}
             </div>
@@ -172,7 +138,7 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
 
           {/* Feedback Text */}
           <div className="mb-4">
-            <label className="form-label fw-semibold mb-2" style={{ fontSize: "0.95rem", color: "#495057" }}>
+            <label className="form-label fw-semibold mb-2" style={{ fontSize: "0.95rem", color: "var(--text-secondary)" }}>
               Comentários (opcional)
             </label>
             <textarea
@@ -193,21 +159,15 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
           <div className="d-flex gap-2">
             <button
               type="submit"
-              className="btn flex-grow-1"
+              className="btn btn-secondary flex-grow-1"
               disabled={submitting || (!npsScore && !rating)}
               style={{
-                borderRadius: "16px",
-                padding: "14px 24px",
-                fontWeight: "600",
                 background: (!npsScore && !rating) || submitting
                   ? "#d1d5db"
-                  : "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
-                color: "#fff",
-                border: "none",
+                  : "var(--action)",
                 boxShadow: (!npsScore && !rating) || submitting
                   ? "none"
                   : "0 4px 12px rgba(255, 122, 0, 0.3)",
-                transition: "all 0.2s ease",
               }}
             >
               {submitting ? (
@@ -217,7 +177,7 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
                 </>
               ) : (
                 <>
-                  <i className="fas fa-paper-plane me-2"></i>
+                  <Icon name="send" className="me-2" />
                   Enviar Feedback
                 </>
               )}
@@ -225,17 +185,8 @@ export function FeedbackForm({ ticketId, eventName, onSuccess, onClose }: Feedba
             {onClose && (
               <button
                 type="button"
-                className="btn"
-                onClick={onClose}
-                style={{
-                  borderRadius: "16px",
-                  padding: "14px 24px",
-                  fontWeight: "600",
-                  background: "#fff",
-                  color: "#6b7280",
-                  border: "1px solid #d2d2d7",
-                }}
-              >
+                className="btn btn-secondary"
+                onClick={onClose}>
                 Cancelar
               </button>
             )}

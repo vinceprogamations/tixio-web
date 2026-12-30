@@ -1,5 +1,9 @@
 "use client";
 
+import { BackLink } from "@/components/BackLink";
+import { Skeleton } from "@/components/Skeleton";
+import { categoryIcon } from "@/constants";
+import { Icon } from "@/components/Icon";
 export const dynamic = 'force-dynamic';
 
 import { parseEventDate } from "@/utils/dateUtils";
@@ -356,50 +360,49 @@ export default function NovoEventoPage() {
 
   if (loading) {
     return (
-      <div className="min-vh-100 d-flex align-items-center justify-content-center">
-        <div className="d-flex align-items-center gap-2 text-muted">
-          <span className="me-2">Carregando</span>
-          <span className="spinner-border" role="status" aria-label="Carregando"></span>
+      <div className="tx-page" aria-busy="true">
+        <p role="status" className="visually-hidden">Carregando</p>
+        <div className="container d-grid gap-4" style={{ maxWidth: 800 }}>
+          <Skeleton width={240} height={36} />
+          <Skeleton height={520} style={{ borderRadius: 16 }} />
+          <Skeleton height={320} style={{ borderRadius: 16 }} />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="container py-4" style={{ maxWidth: 1000, background: "var(--bg)" }}>
-      <div className="d-flex align-items-center mb-4">
-        <button className="btn btn-link me-2" onClick={() => router.push("/dashboard")}>← Voltar</button>
-        <h4 className="m-0 text-primary-brand">Criar Novo Evento</h4>
-      </div>
+    <div className="tx-page">
+    <div className="container" style={{ maxWidth: 800 }}>
+      <BackLink href="/dashboard">Voltar ao painel</BackLink>
+      <h1 className="tx-page-title mb-4">Criar evento</h1>
 
       {/* Feedback Messages */}
       {error && (
         <div className="alert alert-danger py-3 mb-4" role="alert">
-          <i className="fas fa-exclamation-triangle me-2"></i>
+          <Icon name="triangle-alert" className="me-2" />
           {error}
         </div>
       )}
       
       {success && (
         <div className="alert alert-success py-3 mb-4" role="alert">
-          <i className="fas fa-check-circle me-2"></i>
+          <Icon name="circle-check" className="me-2" />
           Evento salvo com sucesso! Redirecionando...
         </div>
       )}
 
       <form onSubmit={handleCreate} className="event-form">
         {/* Seção 1: Informações Básicas e Identidade */}
-        <div className="form-section mb-5">
-          <div className="section-header mb-4">
-            <h5 className="section-title">📝 Informações Básicas e Identidade</h5>
-            <p className="section-subtitle">O que o cliente verá primeiro (Título, Imagem, Gênero)</p>
-          </div>
+        <section className="card p-4 mb-4">
+          <h2 className="tx-section-title mb-3"><Icon name="pencil" size={20} />Informações básicas</h2>
           
           <div className="row g-4">
             <div className="col-12">
-              <label className="form-label fw-semibold">Nome do Evento *</label>
-              <input 
-                className={`form-control form-control-lg ${fieldErrors.eventName ? 'is-invalid' : touchedFields.eventName && eventName.trim() ? 'is-valid' : ''}`}
+              <label className="form-label fw-semibold" htmlFor="c-nome-do-evento">Nome do evento</label>
+              <input
+                id="c-nome-do-evento" 
+                className={`form-control ${fieldErrors.eventName ? 'is-invalid' : ''}`}
                 value={eventName} 
                 onChange={(e) => {
                   setEventName(e.target.value);
@@ -429,19 +432,19 @@ export default function NovoEventoPage() {
                 </div>
               )}
               <div className="form-text">
-                <i className="fas fa-info-circle me-1"></i>
                 Limite de 80 caracteres
               </div>
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Categorias *</label>
-              <div className={`category-pills mb-3 ${fieldErrors.categories ? 'border border-danger rounded p-2' : ''}`}>
+              <label className="form-label fw-semibold">Categorias</label>
+              <div className={`d-flex flex-wrap gap-2 mb-3 ${fieldErrors.categories ? 'border border-danger rounded p-2' : ''}`}>
                 {PREDEFINED_CATEGORIES.map((cat) => (
                   <button
                     key={cat}
                     type="button"
-                    className={`category-pill ${selectedCategories.includes(cat) ? 'active' : ''}`}
+                    className={`chip ${selectedCategories.includes(cat) ? 'active' : ''}`}
+                    aria-pressed={selectedCategories.includes(cat)}
                     onClick={() => {
                       setSelectedCategories((prev) => {
                         const newCategories = prev.includes(cat) 
@@ -459,6 +462,7 @@ export default function NovoEventoPage() {
                       setTouchedFields(prev => ({ ...prev, categories: true }));
                     }}
                   >
+                    <Icon name={categoryIcon(cat)} size={16} />
                     {cat}
                   </button>
                 ))}
@@ -470,24 +474,25 @@ export default function NovoEventoPage() {
               )}
               
               <div className="mt-3">
-                <label className="form-label">Categorias Personalizadas</label>
+                <label className="form-label fw-semibold" htmlFor="c-categorias-personalizadas">Outras categorias</label>
                 <input
+                id="c-categorias-personalizadas"
                   className="form-control"
-                  placeholder="Use para sub-gêneros ou tags específicas (ex: 'Rock Clássico', 'Startups')"
+                  placeholder="Ex.: Rock clássico, Startups"
                   value={customCategories}
                   onChange={(e) => setCustomCategories(e.target.value)}
                 />
                 <div className="form-text">
-                  <i className="fas fa-lightbulb me-1"></i>
                   Separe por vírgulas. Escolha ao menos uma categoria.
                 </div>
               </div>
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Descrição *</label>
-              <textarea 
-                className={`form-control ${fieldErrors.descricao ? 'is-invalid' : touchedFields.descricao && descricao.trim() ? 'is-valid' : ''}`}
+              <label className="form-label fw-semibold" htmlFor="c-descric-a-o">Descrição</label>
+              <textarea
+                id="c-descric-a-o" 
+                className={`form-control ${fieldErrors.descricao ? 'is-invalid' : ''}`}
                 rows={4}
                 value={descricao} 
                 onChange={(e) => {
@@ -516,15 +521,12 @@ export default function NovoEventoPage() {
                   {fieldErrors.descricao}
                 </div>
               )}
-              <div className="form-text">
-                <i className="fas fa-edit me-1"></i>
-                Inclua detalhes do evento, atrações e regras importantes.
-              </div>
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Instruções para o Ingresso</label>
-              <textarea 
+              <label className="form-label fw-semibold" htmlFor="c-instruc-o-es-para-o-ingresso">Instruções no ingresso (opcional)</label>
+              <textarea
+                id="c-instruc-o-es-para-o-ingresso" 
                 className="form-control" 
                 rows={3}
                 value={instrucoes} 
@@ -532,15 +534,15 @@ export default function NovoEventoPage() {
                 placeholder="Instruções específicas que aparecerão no ingresso (ex: trazer documento, chegar 30min antes, etc.)"
               />
               <div className="form-text">
-                <i className="fas fa-ticket-alt me-1"></i>
                 Estas instruções aparecerão no PDF do ingresso para orientar os participantes.
               </div>
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Classificação Indicativa</label>
+              <label className="form-label fw-semibold" htmlFor="c-classificac-a-o-indicativa">Classificação indicativa</label>
               <div className="mb-3">
                 <select
+                id="c-classificac-a-o-indicativa"
                   className="form-select"
                   value={ageRating}
                   onChange={(e) => setAgeRating(e.target.value as AgeRating)}
@@ -556,8 +558,9 @@ export default function NovoEventoPage() {
               </div>
               {ageRating !== "L" && (
                 <div className="mb-3">
-                  <label className="form-label small">Motivo da Classificação (Opcional)</label>
+                  <label className="form-label fw-semibold" htmlFor="c-motivo-da-classificac-a-o-opcional">Motivo da classificação (opcional)</label>
                   <input
+                id="c-motivo-da-classificac-a-o-opcional"
                     className="form-control"
                     type="text"
                     value={ageRatingReason}
@@ -566,7 +569,6 @@ export default function NovoEventoPage() {
                     maxLength={100}
                   />
                   <div className="form-text">
-                    <i className="fas fa-info-circle me-1"></i>
                     Informe o motivo que será exibido aos usuários (ex: "Open Bar", "Linguagem Imprópria")
                   </div>
                 </div>
@@ -574,32 +576,26 @@ export default function NovoEventoPage() {
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Imagem do Evento</label>
+              <label className="form-label fw-semibold">Imagem</label>
               <div className="image-upload-area">
                 {imageUrl ? (
                   <div className="image-preview">
-                    <Image src={imageUrl} alt="Preview" className="preview-image" width={400} height={300} unoptimized />
-                    <div className="image-actions">
+                    <Image src={imageUrl} alt="Imagem escolhida para o evento" className="w-100 h-auto rounded-3 mb-2" width={800} height={400} unoptimized />
+                    <div className="d-flex gap-2">
                       <button type="button" className="btn btn-sm btn-outline-primary" onClick={handlePickImage}>
-                        <i className="fas fa-edit me-1"></i>Alterar
+                        <Icon name="pencil" className="me-1" />Alterar
                       </button>
                       <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setImageUrl("")}>
-                        <i className="fas fa-trash me-1"></i>Remover
+                        <Icon name="trash-2" className="me-1" />Remover
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="upload-placeholder" onClick={handlePickImage}>
-                    <i className="fas fa-cloud-upload-alt fa-3x mb-3"></i>
-                    <h6>Arraste e solte uma imagem aqui</h6>
-                    <p className="text-muted">ou clique para selecionar</p>
-                    <div className="upload-info">
-                      <small className="text-muted">
-                        <i className="fas fa-info-circle me-1"></i>
-                        Recomendado: 1200x600px
-                      </small>
-                    </div>
-                  </div>
+                  <button type="button" className="tx-upload" onClick={handlePickImage} disabled={uploading}>
+                    <Icon name="image-plus" size={32} />
+                    <strong>Escolher imagem</strong>
+                    <span className="text-muted">JPG, PNG ou WebP, de preferência 1200x600</span>
+                  </button>
                 )}
                 <input 
                   id="event-image-file" 
@@ -616,27 +612,26 @@ export default function NovoEventoPage() {
                 )}
                 {uploadError && (
                   <div className="text-danger small mt-2">
-                    <i className="fas fa-exclamation-triangle me-1"></i>
+                    <Icon name="triangle-alert" className="me-1" />
                     {uploadError}
                   </div>
                 )}
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Seção 2: Local e Geocalização */}
-        <div className="form-section mb-5">
-          <div className="section-header mb-4">
-            <h5 className="section-title">📍 Local e Geocalização</h5>
-            <p className="section-subtitle">Clareza na localização e uso eficiente do mapa</p>
-          </div>
+        <section className="card p-4 mb-4">
+          <h2 className="tx-section-title mb-3"><Icon name="map-pin" size={20} />Local</h2>
+          <p className="text-muted">Sem mapa, o endereço digitado já basta.</p>
           
           <div className="row g-4">
             <div className="col-12">
-              <label className="form-label fw-semibold">Local *</label>
-              <input 
-                className={`form-control ${fieldErrors.local ? 'is-invalid' : touchedFields.local && local.trim() ? 'is-valid' : ''}`}
+              <label className="form-label fw-semibold" htmlFor="c-local">Endereço ou nome do local</label>
+              <input
+                id="c-local" 
+                className={`form-control ${fieldErrors.local ? 'is-invalid' : ''}`}
                 value={local} 
                 onChange={(e) => {
                   setLocal(e.target.value);
@@ -654,7 +649,7 @@ export default function NovoEventoPage() {
                     setFieldErrors(prev => ({ ...prev, local: "Local deve ter pelo menos 3 caracteres" }));
                   }
                 }}
-                placeholder="Endereço ou local"
+                placeholder="Ex.: Criciúma, SC - Centro"
                 name="local"
                 aria-invalid={!!fieldErrors.local}
                 aria-describedby={fieldErrors.local ? 'local-error' : undefined}
@@ -667,7 +662,7 @@ export default function NovoEventoPage() {
             </div>
             
             <div className="col-12">
-              <label className="form-label fw-semibold">Selecione no Mapa</label>
+              <label className="form-label fw-semibold">Marcar no mapa (opcional)</label>
               <div className="map-container">
                 <MapPicker
                   onLocationSelect={(loc) => {
@@ -677,34 +672,25 @@ export default function NovoEventoPage() {
                   }}
                 />
               </div>
-              <div className="address-status mt-2">
-                <div className="status-item">
-                  <strong>Endereço:</strong> {local || "—"}
-                </div>
-                <div className="status-item">
-                  <strong>Lat:</strong> {lat || "—"} | <strong>Lon:</strong> {lon || "—"}
-                </div>
-              </div>
+              {lat && lon && <p className="text-muted small mt-2 mb-0">Ponto marcado no mapa: {local}</p>}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Seção 3: Logística e Venda */}
-        <div className="form-section mb-5">
-          <div className="section-header mb-4">
-            <h5 className="section-title">🎫 Logística e Venda</h5>
-            <p className="section-subtitle">Dados cruciais para a transação e o controle de estoque</p>
-          </div>
+        <section className="card p-4 mb-4">
+          <h2 className="tx-section-title mb-3"><Icon name="ticket" size={20} />Data, preço e ingressos</h2>
           
           <div className="row g-4">
-            <div className="col-md-3">
-              <label className="form-label fw-semibold">Preço *</label>
+            <div className="col-sm-6">
+              <label className="form-label fw-semibold" htmlFor="c-prec-o">Preço</label>
               <div className="input-group">
                 <span className="input-group-text">R$</span>
-                <input 
+                <input
+                id="c-prec-o" 
                   type="number" 
                   step="0.01" 
-                  className={`form-control ${fieldErrors.preco ? 'is-invalid' : touchedFields.preco && preco ? 'is-valid' : ''}`}
+                  className={`form-control ${fieldErrors.preco ? 'is-invalid' : ''}`}
                   value={preco} 
                   onChange={(e) => {
                     setPreco(e.target.value);
@@ -740,11 +726,12 @@ export default function NovoEventoPage() {
               )}
             </div>
             
-            <div className="col-md-3">
-              <label className="form-label fw-semibold">Data *</label>
-              <input 
+            <div className="col-sm-6">
+              <label className="form-label fw-semibold" htmlFor="c-data">Data</label>
+              <input
+                id="c-data" 
                 type="date" 
-                className={`form-control ${fieldErrors.data ? 'is-invalid' : touchedFields.data && data ? 'is-valid' : ''}`}
+                className={`form-control ${fieldErrors.data ? 'is-invalid' : ''}`}
                 value={data} 
                 onChange={(e) => {
                   setData(e.target.value);
@@ -781,11 +768,12 @@ export default function NovoEventoPage() {
               )}
             </div>
             
-            <div className="col-md-3">
-              <label className="form-label fw-semibold">Tickets *</label>
-              <input 
+            <div className="col-sm-6">
+              <label className="form-label fw-semibold" htmlFor="c-tickets">Ingressos à venda</label>
+              <input
+                id="c-tickets" 
                 type="number" 
-                className={`form-control ${fieldErrors.tickets ? 'is-invalid' : touchedFields.tickets && tickets ? 'is-valid' : ''}`}
+                className={`form-control ${fieldErrors.tickets ? 'is-invalid' : ''}`}
                 value={tickets} 
                 onChange={(e) => {
                   setTickets(e.target.value);
@@ -819,14 +807,14 @@ export default function NovoEventoPage() {
                 </div>
               )}
               <div className="form-text">
-                <i className="fas fa-info-circle me-1"></i>
-                Quantidade de ingressos disponíveis para venda
+                Quantos podem ser comprados
               </div>
             </div>
             
-            <div className="col-md-3">
-              <label className="form-label fw-semibold">Capacidade</label>
-              <input 
+            <div className="col-sm-6">
+              <label className="form-label fw-semibold" htmlFor="c-capacidade">Capacidade (opcional)</label>
+              <input
+                id="c-capacidade" 
                 type="number" 
                 className="form-control" 
                 value={capacidade} 
@@ -834,8 +822,7 @@ export default function NovoEventoPage() {
                 placeholder="0" 
               />
               <div className="form-text">
-                <i className="fas fa-info-circle me-1"></i>
-                Limite físico do local
+                Quantas pessoas cabem
               </div>
             </div>
             
@@ -850,37 +837,29 @@ export default function NovoEventoPage() {
                     onChange={(e) => setAtivo(e.target.checked)} 
                   />
                   <label className="form-check-label fw-semibold" htmlFor="ativo">
-                    {ativo ? "Evento Ativo (Visível para o público)" : "Evento Inativo (Rascunho)"}
+                    {ativo ? "Ativo: aparece no site" : "Inativo: só você vê"}
                   </label>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Seção 4: Tipos de Ingresso (Advanced) */}
-        <div className="form-section mb-5">
-          <div className="section-header mb-4">
-            <h5 className="section-title">🎟️ Configurações Avançadas: Tipos de Ingresso</h5>
-            <p className="section-subtitle">Lotes, VIP, Meia-entrada</p>
-          </div>
+        <section className="card p-4 mb-4">
+          <h2 className="tx-section-title mb-3"><Icon name="layers" size={20} />Tipos de ingresso</h2>
+          <p className="text-muted">Lotes, VIP, meia-entrada. Sem nenhum tipo, valem o preço e a quantidade acima.</p>
           
-          <div className="help-text mb-3">
-            <div className="alert alert-info">
-              <i className="fas fa-info-circle me-2"></i>
-              <strong>Se vazio, usa o preço e tickets gerais.</strong> Esta é uma regra fundamental.
-            </div>
-          </div>
           
           <div className="ticket-types-table">
             <div className="table-responsive">
-              <table className="table table-hover">
-                <thead className="table-light">
+              <table className="table align-middle">
+                <thead>
                   <tr>
                     <th>Nome</th>
                     <th>Preço</th>
-                    <th>Tickets</th>
-                    <th style={{ width: '100px' }}>Ações</th>
+                    <th>Quantidade</th>
+                    <th style={{ width: '100px' }}><span className="visually-hidden">Remover</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -929,9 +908,9 @@ export default function NovoEventoPage() {
                           onClick={() => {
                             setTicketTypes(prev => prev.filter((_, i) => i !== idx));
                           }}
-                          title="Remover tipo de ingresso"
+                          aria-label="Remover tipo de ingresso"
                         >
-                          <i className="fas fa-trash"></i>
+                          <Icon name="trash-2" />
                         </button>
                       </td>
                     </tr>
@@ -952,10 +931,10 @@ export default function NovoEventoPage() {
                 }]);
               }}
             >
-              <i className="fas fa-plus me-2"></i>Adicionar Tipo de Ingresso
+              <Icon name="plus" className="me-2" />Adicionar tipo
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Ação Final (Rodapé do Formulário) */}
         <div className="form-actions">
@@ -972,8 +951,8 @@ export default function NovoEventoPage() {
                 </>
               ) : (
                 <>
-                  <i className="fas fa-save me-2"></i>
-                  Salvar Evento
+                  <Icon name="save" className="me-2" />
+                  Publicar evento
                 </>
               )}
             </button>
@@ -991,8 +970,8 @@ export default function NovoEventoPage() {
                 </>
               ) : (
                 <>
-                  <i className="fas fa-file-alt me-2"></i>
-                  Salvar como Rascunho
+                  <Icon name="file-text" className="me-2" />
+                  Salvar rascunho
                 </>
               )}
             </button>
@@ -1000,7 +979,6 @@ export default function NovoEventoPage() {
         </div>
       </form>
     </div>
+    </div>
   );
 }
-
-

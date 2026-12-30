@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, type IconName } from "./Icon";
 import { useEffect, useState } from "react";
 
 export interface NotificationProps {
@@ -43,13 +44,13 @@ export default function Notification({
     }
   };
 
-  const getIcon = () => {
+  const getIcon = (): IconName => {
     switch (type) {
-      case "success": return "✓";
-      case "error": return "✕";
-      case "warning": return "⚠";
-      case "info": return "ℹ";
-      default: return "ℹ";
+      case "success": return "circle-check";
+      case "error": return "circle-alert";
+      case "warning": return "triangle-alert";
+      case "info": return "info";
+      default: return "info";
     }
   };
 
@@ -69,9 +70,7 @@ export default function Notification({
       }}
     >
       <div className="d-flex align-items-center">
-        <span className="me-2" style={{ fontSize: '1.2em' }}>
-          {getIcon()}
-        </span>
+        <Icon name={getIcon()} size={20} className="me-2" />
         <span className="flex-grow-1">{message}</span>
         <button
           type="button"

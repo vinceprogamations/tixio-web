@@ -62,13 +62,13 @@ export function PriceRangeSlider({
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div className="text-center">
           <small className="text-muted d-block mb-1">Mínimo</small>
-          <strong style={{ color: "#ff7a00", fontSize: "0.9rem" }}>
+          <strong style={{ color: "var(--brand-text)", fontSize: "0.9rem" }}>
             {formatCurrency(localValue[0])}
           </strong>
         </div>
         <div className="text-center">
           <small className="text-muted d-block mb-1">Máximo</small>
-          <strong style={{ color: "#ff7a00", fontSize: "0.9rem" }}>
+          <strong style={{ color: "var(--brand-text)", fontSize: "0.9rem" }}>
             {formatCurrency(localValue[1])}
           </strong>
         </div>
@@ -95,7 +95,7 @@ export function PriceRangeSlider({
             height: "4px",
             left: `${minPercent}%`,
             width: `${maxPercent - minPercent}%`,
-            background: "linear-gradient(135deg, #ff7a00 0%, #ff9500 100%)",
+            background: "var(--action)",
             borderRadius: "2px",
             top: "50%",
             transform: "translateY(-50%)",

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 export default function PontosVendaPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -62,7 +63,7 @@ export default function PontosVendaPage() {
             </div>
 
             <div className="alert alert-info border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
-              <i className="fas fa-info-circle me-2"></i>
+              <Icon name="info" className="me-2" />
               <strong>Importante</strong>
               <p className="mb-0 mt-2">A disponibilidade de pontos físicos pode variar conforme o evento. Sempre consulte as informações específicas na página do evento.</p>
             </div>

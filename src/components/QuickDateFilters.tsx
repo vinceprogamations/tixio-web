@@ -29,10 +29,10 @@ export function QuickDateFilters({ onSelect, selectedDate, className = "" }: Qui
     };
 
     return [
-      { label: "Hoje", value: formatDate(today), icon: "fa-calendar-day" },
-      { label: "Amanhã", value: formatDate(tomorrow), icon: "fa-calendar-plus" },
-      { label: "Este Fim de Semana", value: formatDate(thisWeekend), icon: "fa-calendar-week" },
-      { label: "Próxima Semana", value: formatDate(nextWeek), icon: "fa-calendar-alt" },
+      { label: "Hoje", value: formatDate(today) },
+      { label: "Amanhã", value: formatDate(tomorrow) },
+      { label: "Sábado", value: formatDate(thisWeekend) },
+      { label: "Daqui a 7 dias", value: formatDate(nextWeek) },
     ];
   }, []);
 
@@ -45,8 +45,7 @@ export function QuickDateFilters({ onSelect, selectedDate, className = "" }: Qui
           onClick={() => onSelect("")}
           aria-pressed={selectedDate === ""}
         >
-          <i className="fas fa-times me-1"></i>
-          Todas as Datas
+          Todas as datas
         </button>
         {quickDates.map((date) => (
           <button
@@ -56,7 +55,6 @@ export function QuickDateFilters({ onSelect, selectedDate, className = "" }: Qui
             onClick={() => onSelect(date.value)}
             aria-pressed={selectedDate === date.value}
           >
-            <i className={`fas ${date.icon} me-1`}></i>
             {date.label}
           </button>
         ))}

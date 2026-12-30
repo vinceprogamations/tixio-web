@@ -6,23 +6,14 @@ export function PWARegister() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Registrar Service Worker
+    // O navegador já confere se há versão nova a cada navegação
+    const register = () =>
+      navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('Modo offline indisponível neste navegador:', error));
+
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then((registration) => {
-            console.log('Service Worker registrado com sucesso:', registration.scope);
-            
-            // Verificar atualizações periodicamente
-            setInterval(() => {
-              registration.update();
-            }, 60000); // A cada minuto
-          })
-          .catch((error) => {
-            console.error('Erro ao registrar Service Worker:', error);
-          });
-      });
+      // A página costuma terminar de carregar antes deste código rodar
+      if (document.readyState === 'complete') register();
+      else window.addEventListener('load', register, { once: true });
     }
 
     // Detectar quando o app pode ser instalado (PWA)

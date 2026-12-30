@@ -1,8 +1,29 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
+import { EmptyState } from "@/components/EmptyState";
+import { SkeletonRows } from "@/components/Skeleton";
+import { useToast } from "@/components/Toast";
 import { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
 import { collection, query, where, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
+
+const DAYS: Record<string, string> = {
+  monday: 'toda segunda-feira', tuesday: 'toda terça-feira', wednesday: 'toda quarta-feira', thursday: 'toda quinta-feira',
+  friday: 'toda sexta-feira', saturday: 'todo sábado', sunday: 'todo domingo',
+};
+const describeReport = (config: Automation['config']) => {
+  const when = config.schedule === 'daily' ? 'todos os dias' : config.schedule === 'monthly' ? 'todo dia 1º' : DAYS[config.scheduleDay];
+  return `${config.reportType === 'participants' ? 'Lista de participantes' : 'Resumo de vendas'} para ${config.email}, ${when}`;
+};
+const describeAlert = (config: Automation['config']) => {
+  const reached: Record<string, string> = {
+    sales_reach: `Quando as vendas chegarem a ${config.conditionValue}% da capacidade`,
+    sales_stop: `Quando ficar ${config.conditionValue} horas sem vender`,
+    checkins_reach: `Quando ${config.conditionValue} pessoas fizerem check-in`,
+  };
+  return config.action === 'email' ? `${reached[config.condition]}, avisar ${config.actionValue}` : reached[config.condition];
+};
 
 interface Automation {
   id?: string;
@@ -21,6 +42,7 @@ interface AutomationsManagerProps {
 }
 
 export function AutomationsManager({ eventId, organizerUid }: AutomationsManagerProps) {
+  const toast = useToast();
   const [automations, setAutomations] = useState<Automation[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -54,7 +76,7 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
       setAutomations(automations.filter(a => a.id !== automationId));
     } catch (error) {
       console.error('Erro ao excluir automação:', error);
-      alert('Erro ao excluir automação');
+      toast.error("Não foi possível excluir", "Tente de novo.");
     }
   };
 
@@ -62,14 +84,14 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
     <div className="card shadow-sm border-0 mb-4">
       <div className="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
         <h5 className="mb-0">
-          <i className="fas fa-robot me-2 text-primary"></i>
+          <Icon name="bot" className="me-2" />
           Automações
         </h5>
         <button
           className="btn btn-primary btn-sm"
           onClick={() => setShowForm(!showForm)}
         >
-          <i className="fas fa-plus me-2"></i>
+          <Icon name="plus" className="me-2" />
           Nova Automação
         </button>
       </div>
@@ -89,17 +111,9 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
         )}
 
         {loading ? (
-          <div className="text-center py-4">
-            <div className="spinner-border text-primary" role="status">
-              <span className="visually-hidden">Carregando...</span>
-            </div>
-          </div>
+          <SkeletonRows rows={2} />
         ) : automations.length === 0 ? (
-          <div className="text-center py-4 text-muted">
-            <i className="fas fa-robot fa-3x mb-3"></i>
-            <p>Nenhuma automação configurada.</p>
-            <p className="small">Crie automações para receber relatórios agendados ou alertas automáticos.</p>
-          </div>
+          <EmptyState icon="bot" title="Nenhuma automação configurada" text="Crie uma para receber relatórios agendados ou alertas." />
         ) : (
           <div className="list-group">
             {automations.map(automation => (
@@ -116,20 +130,20 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
                     </h6>
                     <p className="mb-1 small text-muted">
                       {automation.type === 'scheduled_report' 
-                        ? '📧 Relatório Agendado' 
-                        : '🔔 Alerta de Gatilho'}
+                        ? 'Relatório Agendado' 
+                        : 'Alerta de Gatilho'}
                     </p>
                     <small className="text-muted">
                       {automation.type === 'scheduled_report' 
-                        ? `Enviar ${automation.config.reportType} para ${automation.config.email} ${automation.config.schedule}`
-                        : `SE ${automation.config.condition} ENTÃO ${automation.config.action}`}
+                        ? describeReport(automation.config)
+                        : describeAlert(automation.config)}
                     </small>
                   </div>
                   <button
                     className="btn btn-sm btn-outline-danger"
                     onClick={() => automation.id && handleDelete(automation.id)}
                   >
-                    <i className="fas fa-trash"></i>
+                    <Icon name="trash-2" size={16} className="me-2" />Excluir
                   </button>
                 </div>
               </div>
@@ -157,6 +171,7 @@ function AutomationForm({
   onSuccess: () => void;
   onCancel: () => void;
 }) {
+  const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -164,7 +179,6 @@ function AutomationForm({
     reportType: 'participants',
     schedule: 'weekly',
     scheduleDay: 'monday',
-    scheduleTime: '09:00',
     condition: 'sales_reach',
     conditionValue: '80',
     action: 'email',
@@ -187,8 +201,7 @@ function AutomationForm({
               reportType: formData.reportType,
               email: formData.email,
               schedule: formData.schedule,
-              scheduleDay: formData.scheduleDay,
-              scheduleTime: formData.scheduleTime
+              scheduleDay: formData.scheduleDay
             }
           : {
               condition: formData.condition,
@@ -203,7 +216,7 @@ function AutomationForm({
       onSuccess();
     } catch (error) {
       console.error('Erro ao criar automação:', error);
-      alert('Erro ao criar automação');
+      toast.error("Não foi possível criar a automação", "Tente de novo.");
     } finally {
       setSaving(false);
     }
@@ -220,14 +233,14 @@ function AutomationForm({
               className={`btn ${type === 'scheduled_report' ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => onTypeChange('scheduled_report')}
             >
-              📧 Relatório Agendado
+              Relatório Agendado
             </button>
             <button
               type="button"
               className={`btn ${type === 'trigger_alert' ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => onTypeChange('trigger_alert')}
             >
-              🔔 Alerta de Gatilho
+              Alerta de Gatilho
             </button>
           </div>
         </div>
@@ -300,16 +313,7 @@ function AutomationForm({
                     </select>
                   </div>
                 )}
-                <div className="col-md-6 mb-3">
-                  <label className="form-label">Horário</label>
-                  <input
-                    type="time"
-                    className="form-control"
-                    value={formData.scheduleTime}
-                    onChange={(e) => setFormData({ ...formData, scheduleTime: e.target.value })}
-                    required
-                  />
-                </div>
+                <p className="form-text col-12 mt-0">O relatório chega por volta das 9h, no horário de Brasília. O mensal sai no dia 1º.</p>
               </div>
             </>
           ) : (
@@ -329,7 +333,8 @@ function AutomationForm({
               <div className="mb-3">
                 <label className="form-label">Valor da Condição</label>
                 <input
-                  type="text"
+                  type="number"
+                  min="1"
                   className="form-control"
                   value={formData.conditionValue}
                   onChange={(e) => setFormData({ ...formData, conditionValue: e.target.value })}
@@ -345,8 +350,8 @@ function AutomationForm({
                   onChange={(e) => setFormData({ ...formData, action: e.target.value })}
                 >
                   <option value="email">Enviar email</option>
-                  <option value="push">Enviar notificação push</option>
-                  <option value="sms">Enviar SMS</option>
+                  <option value="push" disabled>Enviar notificação push (em breve)</option>
+                  <option value="sms" disabled>Enviar SMS (em breve)</option>
                 </select>
               </div>
               {(formData.action === 'email' || formData.action === 'sms') && (

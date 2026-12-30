@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { BackLink } from "@/components/BackLink";
+import { Icon } from "@/components/Icon";
+import { PhotoPicker } from "@/components/PhotoPicker";
+import Link from "next/link";
+import { Skeleton } from "@/components/Skeleton";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
@@ -30,7 +34,6 @@ export default function PerfilPage() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -85,10 +88,6 @@ export default function PerfilPage() {
     }
   }
 
-  async function handlePickLogo() {
-    fileInputRef.current?.click();
-  }
-
   async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !auth.currentUser) return;
@@ -124,7 +123,9 @@ export default function PerfilPage() {
 
       if (data.success) {
         setPhotoURL(data.url);
-        try { success("Logo enviado", "Logo enviado com sucesso! Clique em 'Salvar Alterações' para confirmar."); } catch {}
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { photoURL: data.url });
+        await updateProfile(auth.currentUser, { photoURL: data.url });
+        try { success("Logo atualizado", "Sua nova imagem já aparece na página pública."); } catch {}
       } else {
         throw new Error(data.error || "Falha no upload");
       }
@@ -147,190 +148,93 @@ export default function PerfilPage() {
 
   if (loading) {
     return (
-      <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px" }}>
-        <div className="container-fluid py-4 px-3" style={{ maxWidth: 1400 }}>
-          <div className="d-flex align-items-center justify-content-center py-5">
-            <div className="d-flex align-items-center gap-2 text-muted">
-              <span className="me-2">Carregando</span>
-              <span className="spinner-border" role="status" aria-label="Carregando"></span>
-            </div>
-          </div>
+      <div className="tx-page">
+        <div className="container" style={{ maxWidth: 1000 }} aria-busy="true">
+          <span role="status" className="visually-hidden">Carregando o perfil</span>
+          <Skeleton width={180} height={44} className="mb-2" />
+          <Skeleton width={280} height={36} className="mb-4" />
+          <Skeleton height={420} style={{ borderRadius: 16 }} />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="perfil-page" style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "clamp(60px, 10vw, 100px)" }}>
-      <div className="container-fluid py-4 px-3" style={{ maxWidth: 1000 }}>
-        <div className="d-flex align-items-center mb-4 flex-wrap gap-2">
-          <button 
-            className="btn btn-link p-0" 
-            onClick={() => router.push("/dashboard")}
-            style={{ 
-              minHeight: "44px",
-              padding: "0.5rem 1rem",
-              fontSize: "clamp(0.875rem, 3vw, 1rem)"
-            }}
-          >
-            ← Voltar ao Dashboard
-          </button>
-          <h4 className="m-0" style={{ fontSize: "clamp(1.125rem, 4vw, 1.5rem)" }}>Perfil da Empresa</h4>
-        </div>
+    <div className="tx-page">
+      <div className="container" style={{ maxWidth: 1000 }}>
+        <BackLink href="/dashboard">Voltar ao painel</BackLink>
+        <h1 className="tx-page-title mb-4">Perfil da empresa</h1>
 
-        <div className="card shadow-sm border-0" style={{ borderTop: "4px solid #ff7a00" }}>
-          <div className="card-body p-4">
-            <div className="d-flex align-items-center gap-3 mb-4 flex-wrap">
-              <div className="position-relative" style={{ width: "clamp(80px, 20vw, 120px)", height: "clamp(80px, 20vw, 120px)", flexShrink: 0 }}>
-                <Image
-                  src={photoURL || "https://via.placeholder.com/120x120.png?text=Logo"}
-                  alt="Logo da Empresa"
-                  width={120}
-                  height={120}
-                  className="rounded w-100 h-100"
-                  unoptimized
-                  style={{ objectFit: 'cover', border: '2px solid #ddd' }}
-                />
-                <button
-                  type="button"
-                  className="btn btn-sm btn-dark position-absolute"
-                  title="Alterar logo"
-                  onClick={handlePickLogo}
-                  disabled={uploading}
-                  style={{
-                    left: 0,
-                    top: 0,
-                    width: '100%',
-                    height: '100%',
-                    opacity: 0,
-                    transition: 'opacity .2s',
-                  }}
-                  onMouseEnter={(ev) => { (ev.currentTarget as HTMLButtonElement).style.opacity = '0.8'; }}
-                  onMouseLeave={(ev) => { (ev.currentTarget as HTMLButtonElement).style.opacity = '0'; }}
-                >
-                  {uploading ? "Enviando..." : "✎ Alterar Logo"}
-                </button>
-                <input 
-                  ref={fileInputRef} 
-                  type="file" 
-                  accept="image/jpeg,image/png,image/webp" 
-                  className="d-none" 
-                  onChange={handleLogoFileChange} 
-                />
-                {uploading && (
-                  <div className="position-absolute top-50 start-50 translate-middle text-white small fw-bold">
-                    <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                    Enviando...
-                  </div>
-                )}
-              </div>
-              <div style={{ flex: "1", minWidth: "200px" }}>
-                <h5 className="m-0" style={{ fontSize: "clamp(1rem, 4vw, 1.25rem)" }}>Gerenciar Perfil da Empresa</h5>
-                <small className="text-muted" style={{ fontSize: "clamp(0.75rem, 3vw, 0.875rem)" }}>Atualize as informações públicas da sua empresa</small>
-              </div>
-            </div>
-
-            {error && (
-              <div className="alert alert-danger py-2" role="alert">{error}</div>
-            )}
-            {saved && (
-              <div className="alert alert-success py-2" role="alert">
-                <i className="fas fa-check-circle me-2"></i>
-                Alterações salvas com sucesso!
-              </div>
-            )}
-
-            <form onSubmit={handleSave}>
-              {/* Seção 1: Perfil Público */}
-              <div className="mb-4">
-                <h6 className="mb-3">
-                  <i className="fas fa-building me-2"></i>
-                  Perfil Público da Empresa
-                </h6>
-                
-                <div className="row g-3">
-                  <div className="col-12">
-                    <label className="form-label fw-semibold">Nome da Empresa *</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Ex: Benedet Eventos Ltda."
-                      required
-                    />
-                    <div className="form-text">
-                      Este nome aparecerá publicamente nos eventos que você criar.
-                    </div>
-                  </div>
-
-                  <div className="col-12">
-                    <label className="form-label fw-semibold">Descrição Curta (Opcional)</label>
-                    <textarea
-                      className="form-control"
-                      rows={3}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Escreva uma breve descrição sobre sua empresa (ex: 'Empresa especializada em eventos corporativos e culturais')"
-                      maxLength={200}
-                    />
-                    <div className="form-text">
-                      <i className="fas fa-info-circle me-1"></i>
-                      Esta descrição pode aparecer na página pública dos seus eventos. Máximo de 200 caracteres.
-                    </div>
-                  </div>
+        <form onSubmit={handleSave} className="card border-0">
+          <div className="card-body p-3 p-md-4">
+            <div className="row g-4">
+              <div className="col-md-4 text-center text-md-start">
+                <div className="d-flex flex-column align-items-center align-items-md-start">
+                  <PhotoPicker src={photoURL} name={name} size={136} label={photoURL ? "Trocar logo" : "Adicionar logo"} uploading={uploading} onChange={handleLogoFileChange} />
+                  <p className="form-text mt-3 mb-3">Clique na imagem para trocar. JPG, PNG ou WEBP, até 5 MB.</p>
+                  <p className="h4 mb-1" style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600, overflowWrap: "anywhere" }}>{name || "Sua empresa"}</p>
+                  <p className="text-muted small mb-3">{description || "Escreva uma descrição para o público conhecer sua empresa."}</p>
+                  <Link href={`/organizador/${userDoc?.uid}`} className="btn btn-secondary"><Icon name="eye" size={16} className="me-2" />Ver página pública</Link>
                 </div>
               </div>
 
-
-              {/* Botão Salvar - Design Apple/Don Norman */}
-              <div className="d-flex justify-content-end gap-2 border-top pt-4 flex-wrap" style={{ gap: "0.75rem" }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => router.push("/dashboard")}
-                  style={{
-                    minHeight: "44px",
-                    borderRadius: "12px",
-                    fontWeight: "600",
-                    padding: "0.75rem 1.5rem",
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-warning"
-                  disabled={saving || uploading}
-                  style={{
-                    minHeight: "44px",
-                    borderRadius: "12px",
-                    fontWeight: "600",
-                    padding: "0.75rem 1.5rem",
-                    background: saving || uploading ? "#86868b" : "#ff7a00",
-                    border: "none",
-                    boxShadow: saving || uploading ? "none" : "0 4px 12px rgba(255, 122, 0, 0.3)",
-                    transition: "all 0.2s ease",
-                  }}
-                >
-                  {saving ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                      Salvando...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-save me-2"></i>
-                      Salvar Alterações
-                    </>
-                  )}
-                </button>
+              <div className="col-md-8">
+                <h2 className="tx-section-title mb-1"><Icon name="building-2" size={20} />Perfil público da empresa</h2>
+                <p className="text-muted mb-4">Atualize as informações que o público vê nos seus eventos.</p>
+                {error && <div className="alert alert-danger" role="alert">{error}</div>}
+                {saved && (
+                  <div className="alert alert-success" role="status">
+                    <Icon name="circle-check" className="me-2" />
+                    Alterações salvas
+                  </div>
+                )}
+                <div className="mb-4">
+                  <label className="form-label fw-semibold" htmlFor="company-name">Nome da empresa</label>
+                  <input
+                    id="company-name"
+                    type="text"
+                    className="form-control"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoComplete="organization"
+                    placeholder="Ex.: Benedet Eventos Ltda."
+                    required
+                  />
+                  <div className="form-text">Aparece em todos os eventos que você criar.</div>
+                </div>
+                <div className="mb-4">
+                  <label className="form-label fw-semibold" htmlFor="company-description">Descrição curta (opcional)</label>
+                  <textarea
+                    id="company-description"
+                    className="form-control"
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    maxLength={200}
+                    placeholder="Ex.: empresa especializada em eventos corporativos e culturais"
+                    aria-describedby="company-description-help"
+                  />
+                  <div id="company-description-help" className="form-text d-flex justify-content-between gap-3">
+                    <span>Aparece na sua página pública de organizador.</span>
+                    <span className="tx-num">{description.length}/200</span>
+                  </div>
+                </div>
+                <div className="mb-4">
+                  <label className="form-label fw-semibold" htmlFor="company-email">E-mail da conta</label>
+                  <input id="company-email" type="email" className="form-control" value={auth.currentUser?.email ?? ""} readOnly aria-describedby="company-email-help" />
+                  <div id="company-email-help" className="form-text">Os avisos de venda chegam aqui. <Link href="/configuracoes">Escolher o que recebo</Link></div>
+                </div>
+                <div className="d-flex justify-content-end gap-2">
+                  <button type="button" className="btn btn-secondary" onClick={() => router.push("/dashboard")}>Cancelar</button>
+                  <button type="submit" className="btn btn-brand" disabled={saving || uploading}>
+                    {saving ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Salvando...</> : <><Icon name="save" size={16} className="me-2" />Salvar alterações</>}
+                  </button>
+                </div>
               </div>
-            </form>
+            </div>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );
 }
-

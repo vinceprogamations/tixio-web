@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { readPreferences } from '@/utils/preferences';
 
 /**
  * Componente para coletar métricas Web Vitals
@@ -8,7 +9,7 @@ import { useEffect } from 'react';
  */
 export default function WebVitals() {
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !readPreferences().allowDataCollection) return;
 
     // Verificar se o navegador suporta PerformanceObserver
     if (!('PerformanceObserver' in window)) return;
