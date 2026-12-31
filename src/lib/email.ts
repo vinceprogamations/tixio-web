@@ -22,7 +22,8 @@ const FROM = process.env.EMAIL_FROM || "Tixio <onboarding@resend.dev>";
 const RESERVED = /@(.+\.)?example\.(com|org|net)$|\.(test|invalid|localhost)$/i;
 const CLAIM_MS = 5 * 60 * 1000;
 
-export const baseUrl = () => (process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000").replace(/\/$/, "");
+const defaultUrl = () => (process.env.NODE_ENV === "production" ? "https://tixio.vercel.app" : "http://localhost:3000");
+export const baseUrl = () => (process.env.NEXT_PUBLIC_BASE_URL || defaultUrl()).replace(/\/$/, "");
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
 /** Reserva o envio no banco, para que avisos simultâneos da mesma compra gerem um e-mail só. */
