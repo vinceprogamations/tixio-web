@@ -14,6 +14,7 @@ import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { parseQuantity, ticketOptions } from "@/utils/ticketOptions";
 import { validateEmail, validateCPF } from "@/utils/validation";
 import type { EventData } from "@/types/event";
 import type { User } from "firebase/auth";
@@ -50,10 +51,6 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FormErrors, boolean>>>({});
   
-  // Quantidade e tipo de ingresso (vem da query string)
-  const quantity = parseInt(searchParams.get("qty") || "1");
-  const ticketTypeId = searchParams.get("ticketType") || null;
-  
   // Cupom
   const [couponCode, setCouponCode] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState(0);
@@ -88,7 +85,7 @@ export default function CheckoutPage() {
         return;
       }
       if (!snap.exists()) {
-        router.push(`/evento/${params.id}`);
+        router.replace(`/evento/${params.id}`);
         return;
       }
       const payload = { id: snap.id, ...snap.data() } as EventData;
@@ -98,24 +95,11 @@ export default function CheckoutPage() {
     return () => unsub();
   }, [params.id, router]);
 
-  const ticketTypes: Array<{ id: string; label: string; price: number; tickets?: number }> = useMemo(() => {
-    const arr = Array.isArray(eventData?.ticketTypes) ? eventData.ticketTypes : [];
-    return arr.map((x) => ({ 
-      id: x.id, 
-      label: x.label, 
-      price: Number(x.price || eventData?.price || 0), 
-      tickets: x.tickets 
-    }));
-  }, [eventData]);
-
-  const unitPrice = useMemo(() => {
-    const fallback = Number(eventData?.price || 0);
-    if (ticketTypeId) {
-      const found = ticketTypes.find(t => t.id === ticketTypeId);
-      return found?.price ?? fallback;
-    }
-    return ticketTypes[0]?.price ?? fallback;
-  }, [ticketTypeId, ticketTypes, eventData]);
+  const options = useMemo(() => ticketOptions(eventData ?? {}), [eventData]);
+  const selected = options.find((option) => option.id === searchParams.get("ticketType")) ?? options[0];
+  const ticketTypeId = selected.id;
+  const unitPrice = selected.price;
+  const quantity = parseQuantity(searchParams.get("qty"), selected.available);
 
   const feePercent = Number(eventData?.feePercent || 0);
   
@@ -227,7 +211,7 @@ export default function CheckoutPage() {
         break;
     }
     
-    setErrors(newErrors);
+    setErrors((current) => ({ ...current, [field]: newErrors[field] }));
   };
 
   const formatCPF = (value: string) => {
@@ -266,8 +250,6 @@ export default function CheckoutPage() {
     setCpf("529.982.247-25");
     setErrors({});
   };
-
-  const selectedTicketType = ticketTypes.find(t => t.id === ticketTypeId) || ticketTypes[0];
 
   if (loading) {
     return (
@@ -361,7 +343,8 @@ export default function CheckoutPage() {
                   }
                   // Revalidar confirmação se já foi tocada
                   if (touched.emailConfirmation) {
-                    validateField('emailConfirmation', emailConfirmation);
+                    setErrors(({ emailConfirmation: _, ...others }) =>
+                      e.target.value === emailConfirmation ? others : { ...others, emailConfirmation: 'Os e-mails não coincidem' });
                   }
                 }}
                 onBlur={() => {
@@ -477,7 +460,7 @@ export default function CheckoutPage() {
             </p>
 
             <dl className={styles.lines} aria-live="polite">
-              <div><dt>{quantity} x {selectedTicketType?.label || "Ingresso"}</dt><dd>{brl(subtotal)}</dd></div>
+              <div><dt>{quantity} x {selected.label}</dt><dd>{brl(subtotal)}</dd></div>
               {appliedDiscount > 0 && <div className="text-success"><dt>Cupom {couponCode}</dt><dd>-{brl(appliedDiscount)}</dd></div>}
               {fee > 0 && <div><dt>Taxa de serviço ({feePercent}%)</dt><dd>{brl(fee)}</dd></div>}
               <div className={styles.total}><dt>Total a pagar</dt><dd>{brl(totalWithDiscount)}<ApproxPrice value={totalWithDiscount} /></dd></div>

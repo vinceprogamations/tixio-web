@@ -25,6 +25,13 @@ import { POST as confirmPayment } from '@/app/api/confirm-payment/route';
 import { POST as stripeWebhook } from '@/app/api/stripe-webhook/route';
 import { POST as validateTicket } from '@/app/api/validate-ticket/route';
 import { GET as participants } from '@/app/api/reports/participants/route';
+import { POST as exportReport } from '@/app/api/reports/export/route';
+import { POST as validateCoupon } from '@/app/api/validate-coupon/route';
+import { POST as submitFeedback } from '@/app/api/submit-feedback/route';
+import { GET as validationAttempts } from '@/app/api/validation-attempts/route';
+import { GET as myReview, POST as sendReview } from '@/app/api/reviews/route';
+import { DELETE as deleteEvent, PATCH as editEvent } from '@/app/api/events/[id]/route';
+import { brazilDay } from '@/lib/brazil-day';
 
 let ip = 0;
 const headers = (uid?: string) => ({ 'x-forwarded-for': String(ip++), ...(uid && { 'x-test-uid': uid }) });
@@ -37,7 +44,7 @@ const buy = async (extra = {}) => {
 };
 
 beforeEach(async () => {
-  for (const name of ['events', 'tickets', 'users', 'cupons', 'validationAttempts']) {
+  for (const name of ['events', 'tickets', 'users', 'cupons', 'validationAttempts', 'feedback', 'reviews']) {
     const snap = await adminDb.collection(name).get();
     await Promise.all(snap.docs.map((doc) => doc.ref.delete()));
   }
@@ -158,5 +165,197 @@ describe('aviso do Stripe', () => {
     intents[payment.paymentIntentId].status = 'requires_payment_method';
     await notify(payment.paymentIntentId);
     expect(await tickets()).toHaveLength(0);
+  });
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const show = async () => (await adminDb.doc('events/show').get()).data()!;
+const allTickets = async () => (await adminDb.collection('tickets').get()).docs.map((doc) => doc.data());
+
+it('não vende evento que já aconteceu, mas vende no próprio dia', async () => {
+  await adminDb.doc('events/show').update({ date: brazilDay(Date.now() - DAY) });
+  expect((await post(createPayment, { eventId: 'show', quantity: 1 })).status).toBe(409);
+  await adminDb.doc('events/show').update({ date: brazilDay(Date.now()) });
+  expect((await post(createPayment, { eventId: 'show', quantity: 1 })).status).toBe(200);
+});
+
+it('devolve o dinheiro se o evento foi excluído durante o pagamento', async () => {
+  const payment = await buy();
+  await adminDb.doc('events/show').delete();
+  const reply = await post(confirmPayment, payment);
+  expect(reply.status).toBe(409);
+  expect((await reply.json()).code).toBe('REFUNDED');
+  expect(refund).toHaveBeenLastCalledWith({ payment_intent: payment.paymentIntentId }, expect.anything());
+});
+
+it('não inventa o motivo quando a devolução já tinha sido feita pelo aviso do Stripe', async () => {
+  const payment = await buy();
+  await adminDb.doc('events/show').delete();
+  await post(confirmPayment, payment);
+  const again = await post(confirmPayment, payment);
+  expect(again.status).toBe(409);
+  expect((await again.json()).error).not.toMatch(/ingressos acabaram/);
+});
+
+it('recusa logo o cupom que deixa o total abaixo do mínimo do cartão', async () => {
+  await adminDb.doc('cupons/tudo').set({ organizerUid: 'org', codigo: 'TUDO', tipo: 'percent', valor: 100 });
+  const reply = await post(validateCoupon, { eventId: 'show', quantity: 1, couponCode: 'TUDO' });
+  expect(reply.status).toBe(400);
+  expect((await reply.json()).error).toContain('R$ 0,50');
+});
+
+it('exporta participantes com tipo, quantidade, cupom e sem fórmula executável', async () => {
+  await adminDb.doc('events/show').update({ ticketTypes: [{ id: 'vip', label: 'VIP', price: 100, tickets: 5 }] });
+  await adminDb.doc('cupons/dez').set({ organizerUid: 'org', codigo: 'DEZ', tipo: 'percent', valor: 10 });
+  const payment = await buy({ quantity: 2, couponCode: 'DEZ' });
+  await post(confirmPayment, { ...payment, buyerName: '=HYPERLINK("http://x")' });
+  await adminDb.doc(`tickets/${payment.paymentIntentId}`).update({ createdAt: new Date('2026-05-10T01:30:00Z') });
+
+  const reply = await (await post(exportReport as never, { eventId: 'show', organizerUid: 'org' }, 'org')).json();
+  const [header, line] = decodeURIComponent(reply.downloadUrl.split(',').slice(1).join(',')).split('\n');
+  expect(header).toContain('Quantidade');
+  expect(line).toContain(`"'=HYPERLINK`);
+  expect(line).toContain('"VIP","2"');
+  expect(line).toContain('"DEZ"');
+  expect(line).toContain('09/05/2026');
+});
+
+it('exporta só os ingressos que estão na tela, na mesma ordem', async () => {
+  for (const id of ['a', 'b', 'c']) {
+    await adminDb.doc(`tickets/${id}`).set({ eventId: 'show', organizerUid: 'org', buyerName: `Pessoa ${id}`, quantity: 1, price: 1, createdAt: new Date() });
+  }
+  await adminDb.doc('tickets/alheio').set({ eventId: 'outro', organizerUid: 'outro', buyerName: 'Pessoa alheia' });
+  const body = { eventId: 'show', organizerUid: 'org', scope: 'page', ticketIds: ['c', 'a', 'alheio'] };
+  const reply = await (await post(exportReport as never, body, 'org')).json();
+  const lines = decodeURIComponent(reply.downloadUrl.split(',').slice(1).join(',')).split('\n').slice(1);
+  expect(lines.map((line) => line.split(',')[0])).toEqual(['"Pessoa c"', '"Pessoa a"']);
+});
+
+it('deixa a portaria validar mais de 30 ingressos por minuto na mesma rede', async () => {
+  const statuses = [];
+  for (let i = 0; i < 40; i++) {
+    const request = new Request('http://localhost/api/fila', { method: 'POST', headers: { 'x-forwarded-for': 'portaria', 'x-test-uid': 'org', authorization: 'Bearer org' }, body: '{}' });
+    statuses.push((await validateTicket(request)).status);
+  }
+  expect(statuses).not.toContain(429);
+});
+
+it('guarda um feedback só, mesmo com envios simultâneos', async () => {
+  await adminDb.doc('tickets/t').set({ userUid: 'ana', eventId: 'show', organizerUid: 'org' });
+  const replies = await Promise.all([1, 2, 3].map(() => post(submitFeedback, { ticketId: 't', npsScore: 0 }, 'ana')));
+  expect(replies.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+  expect((await adminDb.collection('feedback').get()).docs.map((doc) => doc.data().npsScore)).toEqual([0]);
+});
+
+it('conta só as tentativas do evento pedido', async () => {
+  for (const eventId of ['show', 'outro']) {
+    await adminDb.collection('validationAttempts').add({ organizerUid: 'org', eventId, status: 'failed', ticketCode: 'x', timestamp: new Date() });
+  }
+  const reply = await validationAttempts(new Request('http://localhost/api?eventId=show', { headers: headers('org') }));
+  expect((await reply.json()).totalAttempts).toBe(1);
+});
+
+it('não revela detalhes internos quando o servidor falha', async () => {
+  const reply = await post(createPayment, null);
+  expect(reply.status).toBe(500);
+  expect((await reply.json()).error).not.toMatch(/undefined|null|property|destructure/i);
+});
+
+describe('avaliações', () => {
+  const review = { eventId: 'show', rating: 5, comment: ' Ótimo ' };
+  beforeEach(async () => {
+    await adminDb.doc('events/show').update({ eventName: 'Show', date: brazilDay(Date.now() - DAY) });
+    await adminDb.doc('tickets/t').set({ userUid: 'ana', eventId: 'show', organizerUid: 'org' });
+  });
+
+  it('aceita uma por pessoa, só de quem foi ao evento', async () => {
+    expect((await post(sendReview, review)).status).toBe(401);
+    expect((await post(sendReview, review, 'bia')).status).toBe(403);
+    expect((await post(sendReview, { ...review, rating: 9 }, 'ana')).status).toBe(400);
+    expect((await post(sendReview, { ...review, comment: { x: 1 } }, 'ana')).status).toBe(400);
+    const replies = await Promise.all([1, 2].map(() => post(sendReview, { ...review, organizerUid: 'rival' }, 'ana')));
+    expect(replies.map((r) => r.status).sort()).toEqual([200, 409]);
+    const saved = (await adminDb.collection('reviews').get()).docs.map((doc) => doc.data());
+    expect(saved).toEqual([expect.objectContaining({ organizerUid: 'org', userUid: 'ana', eventName: 'Show', rating: 5, comment: 'Ótimo' })]);
+    const seen = await myReview(new Request('http://localhost/api/reviews/?eventId=show', { headers: headers('ana') }));
+    expect(await seen.json()).toEqual({ reviewed: true });
+  });
+
+  it('recusa antes de o evento acontecer', async () => {
+    await adminDb.doc('events/show').update({ date: brazilDay(Date.now() + DAY) });
+    expect((await post(sendReview, review, 'ana')).status).toBe(409);
+  });
+});
+
+describe('edição do evento pelo organizador', () => {
+  const context = { params: Promise.resolve({ id: 'show' }) };
+  const patch = (body: unknown, uid = 'org') =>
+    editEvent(new Request('http://localhost/api', { method: 'PATCH', headers: headers(uid), body: JSON.stringify(body) }), context);
+  const remove = (uid = 'org') => deleteEvent(new Request('http://localhost/api', { method: 'DELETE', headers: headers(uid) }), context);
+
+  it('leva o novo preço e o novo estoque até o checkout', async () => {
+    await adminDb.doc('events/show').update({ ticketTypes: [{ id: 'default', label: 'Inteira', price: 100, tickets: 5 }] });
+    expect((await patch({ price: 80, ticketsDelta: 10 })).status).toBe(200);
+    expect(await show()).toMatchObject({ price: 80, tickets: 15, ticketTypes: [{ price: 80, tickets: 15 }] });
+    await post(createPayment, { eventId: 'show', quantity: 1 });
+    expect(createIntent).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 8800 }));
+  });
+
+  it('soma ao estoque atual, sem devolver o que foi vendido enquanto o formulário estava aberto', async () => {
+    await post(confirmPayment, await buy({ quantity: 3 }));
+    await patch({ ticketsDelta: 1 });
+    expect((await show()).tickets).toBe(3);
+    await patch({ ticketsDelta: -50 });
+    expect((await show()).tickets).toBe(0);
+  });
+
+  it('edita um tipo sem mexer nos outros', async () => {
+    await adminDb.doc('events/show').update({ ticketTypes: [{ id: 'default', price: 100, tickets: 5 }, { id: 'vip', price: 200, tickets: 0 }] });
+    expect((await patch({ ticketTypes: [{ id: 'vip', price: 250, ticketsDelta: 8 }] })).status).toBe(200);
+    expect(await show()).toMatchObject({ price: 100, tickets: 8, ticketTypes: [{ price: 100, tickets: 5 }, { price: 250, tickets: 8 }] });
+  });
+
+  it('mexer no estoque de um tipo não põe à venda lugares já vendidos', async () => {
+    const types = [{ id: 'a', price: 100, tickets: 40 }, { id: 'b', price: 100, tickets: 100 }];
+    await adminDb.doc('events/show').update({ tickets: 40, ticketTypes: types });
+    await patch({ ticketTypes: [{ id: 'b', ticketsDelta: -10 }] });
+    expect(await show()).toMatchObject({ tickets: 40, ticketTypes: [{ tickets: 40 }, { tickets: 90 }] });
+    await patch({ ticketTypes: [{ id: 'b', ticketsDelta: 1 }] });
+    expect((await show()).tickets).toBe(41);
+  });
+
+  it('troca a categoria também na lista usada pelas recomendações', async () => {
+    await adminDb.doc('events/show').update({ category: 'Música', categories: ['Música', 'Arte'] });
+    await patch({ category: 'Teatro' });
+    expect(await show()).toMatchObject({ category: 'Teatro', categories: ['Teatro', 'Arte'] });
+  });
+
+  it('recusa valor inválido e quem não é dono', async () => {
+    for (const body of [{ price: 0 }, { price: -1 }, { price: 'x' }, { ticketsDelta: 1.5 }, { date: '' }, { date: '31/12/2026' }, { eventName: ' ' }, { ticketTypes: [{ id: 'nada', price: 5 }] }, { organizerUid: 'outro' }, {}]) {
+      expect([body, (await patch(body)).status]).toEqual([body, 400]);
+    }
+    expect((await patch({ price: 1 }, 'outro')).status).toBe(403);
+    expect(await show()).toMatchObject({ price: 100, organizerUid: 'org' });
+  });
+
+  it('publica o rascunho completo e explica o que falta no incompleto', async () => {
+    await adminDb.doc('events/show').set({ organizerUid: 'org', draft: true, active: false, eventName: 'Show' });
+    const missing = await patch({ publish: true });
+    expect(missing.status).toBe(400);
+    expect((await missing.json()).error).toMatch(/data.*local.*preço.*ingressos/i);
+    await patch({ date: brazilDay(Date.now() + DAY), location: 'Arena', price: 50, ticketsDelta: 10 });
+    expect((await patch({ publish: true })).status).toBe(200);
+    expect((await post(createPayment, { eventId: 'show', quantity: 1 })).status).toBe(200);
+  });
+
+  it('não exclui evento com ingresso vendido', async () => {
+    expect((await remove('outro')).status).toBe(403);
+    await post(confirmPayment, await buy());
+    expect((await remove()).status).toBe(409);
+    expect(await allTickets()).toHaveLength(1);
+    expect(await show()).toBeDefined();
+    await Promise.all((await adminDb.collection('tickets').get()).docs.map((doc) => doc.ref.delete()));
+    expect((await remove()).status).toBe(200);
+    expect(await show()).toBeUndefined();
   });
 });

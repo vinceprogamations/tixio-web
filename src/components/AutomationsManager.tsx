@@ -4,9 +4,10 @@ import { Icon } from "@/components/Icon";
 import { EmptyState } from "@/components/EmptyState";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
-import { useState, useEffect } from "react";
-import { auth, db } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
+import { useState, useEffect, useCallback } from "react";
+import { LoadError } from "@/components/LoadError";
+import { db } from "@/lib/firebase";
+import { collection, query, where, getDocsFromServer, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
 
 const DAYS: Record<string, string> = {
   monday: 'toda segunda-feira', tuesday: 'toda terça-feira', wednesday: 'toda quarta-feira', thursday: 'toda quinta-feira',
@@ -45,28 +46,31 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
   const toast = useToast();
   const [automations, setAutomations] = useState<Automation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState<'scheduled_report' | 'trigger_alert'>('scheduled_report');
 
-  useEffect(() => {
-    loadAutomations();
-  }, [eventId, organizerUid]);
-
-  const loadAutomations = async () => {
+  const loadAutomations = useCallback(async () => {
     try {
       const q = query(
         collection(db, 'automations'),
         where('eventId', '==', eventId),
         where('organizerUid', '==', organizerUid)
       );
-      const snap = await getDocs(q);
+      const snap = await getDocsFromServer(q);
       setAutomations(snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Automation)));
+      setFailed(false);
     } catch (error) {
       console.error('Erro ao carregar automações:', error);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [eventId, organizerUid]);
+
+  useEffect(() => {
+    loadAutomations();
+  }, [loadAutomations]);
 
   const handleDelete = async (automationId: string) => {
     if (!confirm('Tem certeza que deseja excluir esta automação?')) return;
@@ -83,10 +87,7 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
   return (
     <div className="card shadow-sm border-0 mb-4">
       <div className="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
-        <h5 className="mb-0">
-          <Icon name="bot" className="me-2" />
-          Automações
-        </h5>
+        <h2 className="tx-section-title mb-0"><Icon name="bot" size={20} />Automações</h2>
         <button
           className="btn btn-primary btn-sm"
           onClick={() => setShowForm(!showForm)}
@@ -110,7 +111,9 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
           />
         )}
 
-        {loading ? (
+        {failed ? (
+          <LoadError title="Não conseguimos carregar as automações" onRetry={loadAutomations} />
+        ) : loading ? (
           <SkeletonRows rows={2} />
         ) : automations.length === 0 ? (
           <EmptyState icon="bot" title="Nenhuma automação configurada" text="Crie uma para receber relatórios agendados ou alertas." />
@@ -120,14 +123,14 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
               <div key={automation.id} className="list-group-item">
                 <div className="d-flex justify-content-between align-items-start">
                   <div>
-                    <h6 className="mb-1">
+                    <h3 className="h6 mb-1">
                       {automation.name}
                       {automation.active ? (
                         <span className="badge bg-success ms-2">Ativa</span>
                       ) : (
                         <span className="badge bg-secondary ms-2">Inativa</span>
                       )}
-                    </h6>
+                    </h3>
                     <p className="mb-1 small text-muted">
                       {automation.type === 'scheduled_report' 
                         ? 'Relatório Agendado' 
@@ -140,6 +143,8 @@ export function AutomationsManager({ eventId, organizerUid }: AutomationsManager
                     </small>
                   </div>
                   <button
+                    type="button"
+                    aria-label={`Excluir ${automation.name}`}
                     className="btn btn-sm btn-outline-danger"
                     onClick={() => automation.id && handleDelete(automation.id)}
                   >
@@ -226,10 +231,11 @@ function AutomationForm({
     <div className="card mb-4" style={{ backgroundColor: '#f8f9fa' }}>
       <div className="card-body">
         <div className="mb-3">
-          <label className="form-label">Tipo de Automação</label>
-          <div className="btn-group w-100" role="group">
+          <span id="automacao-tipo" className="form-label d-block">Tipo de Automação</span>
+          <div className="btn-group w-100" role="group" aria-labelledby="automacao-tipo">
             <button
               type="button"
+              aria-pressed={type === 'scheduled_report'}
               className={`btn ${type === 'scheduled_report' ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => onTypeChange('scheduled_report')}
             >
@@ -237,6 +243,7 @@ function AutomationForm({
             </button>
             <button
               type="button"
+              aria-pressed={type === 'trigger_alert'}
               className={`btn ${type === 'trigger_alert' ? 'btn-primary' : 'btn-outline-primary'}`}
               onClick={() => onTypeChange('trigger_alert')}
             >
@@ -247,8 +254,9 @@ function AutomationForm({
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
-            <label className="form-label">Nome da Automação</label>
+            <label className="form-label" htmlFor="automacao-campo-1">Nome da Automação</label>
             <input
+              id="automacao-campo-1"
               type="text"
               className="form-control"
               value={formData.name}
@@ -261,8 +269,9 @@ function AutomationForm({
           {type === 'scheduled_report' ? (
             <>
               <div className="mb-3">
-                <label className="form-label">Enviar relatório para</label>
+                <label className="form-label" htmlFor="automacao-campo-2">Enviar relatório para</label>
                 <input
+                  id="automacao-campo-2"
                   type="email"
                   className="form-control"
                   value={formData.email}
@@ -272,8 +281,9 @@ function AutomationForm({
                 />
               </div>
               <div className="mb-3">
-                <label className="form-label">Tipo de Relatório</label>
+                <label className="form-label" htmlFor="automacao-campo-3">Tipo de Relatório</label>
                 <select
+                  id="automacao-campo-3"
                   className="form-select"
                   value={formData.reportType}
                   onChange={(e) => setFormData({ ...formData, reportType: e.target.value })}
@@ -284,8 +294,9 @@ function AutomationForm({
               </div>
               <div className="row">
                 <div className="col-md-6 mb-3">
-                  <label className="form-label">Frequência</label>
+                  <label className="form-label" htmlFor="automacao-campo-4">Frequência</label>
                   <select
+                    id="automacao-campo-4"
                     className="form-select"
                     value={formData.schedule}
                     onChange={(e) => setFormData({ ...formData, schedule: e.target.value })}
@@ -297,8 +308,9 @@ function AutomationForm({
                 </div>
                 {formData.schedule === 'weekly' && (
                   <div className="col-md-6 mb-3">
-                    <label className="form-label">Dia da Semana</label>
+                    <label className="form-label" htmlFor="automacao-campo-5">Dia da Semana</label>
                     <select
+                      id="automacao-campo-5"
                       className="form-select"
                       value={formData.scheduleDay}
                       onChange={(e) => setFormData({ ...formData, scheduleDay: e.target.value })}
@@ -319,8 +331,9 @@ function AutomationForm({
           ) : (
             <>
               <div className="mb-3">
-                <label className="form-label">Condição (SE)</label>
+                <label className="form-label" htmlFor="automacao-campo-6">Condição (SE)</label>
                 <select
+                  id="automacao-campo-6"
                   className="form-select"
                   value={formData.condition}
                   onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
@@ -331,8 +344,9 @@ function AutomationForm({
                 </select>
               </div>
               <div className="mb-3">
-                <label className="form-label">Valor da Condição</label>
+                <label className="form-label" htmlFor="automacao-campo-7">Valor da Condição</label>
                 <input
+                  id="automacao-campo-7"
                   type="number"
                   min="1"
                   className="form-control"
@@ -343,8 +357,9 @@ function AutomationForm({
                 />
               </div>
               <div className="mb-3">
-                <label className="form-label">Ação (ENTÃO)</label>
+                <label className="form-label" htmlFor="automacao-campo-8">Ação (ENTÃO)</label>
                 <select
+                  id="automacao-campo-8"
                   className="form-select"
                   value={formData.action}
                   onChange={(e) => setFormData({ ...formData, action: e.target.value })}
@@ -356,10 +371,11 @@ function AutomationForm({
               </div>
               {(formData.action === 'email' || formData.action === 'sms') && (
                 <div className="mb-3">
-                  <label className="form-label">
+                  <label className="form-label" htmlFor="automacao-campo-9">
                     {formData.action === 'email' ? 'Email' : 'Telefone'}
                   </label>
                   <input
+                    id="automacao-campo-9"
                     type={formData.action === 'email' ? 'email' : 'tel'}
                     className="form-control"
                     value={formData.actionValue}

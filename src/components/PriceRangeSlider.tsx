@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import styles from "./PriceRangeSlider.module.css";
 
 interface PriceRangeSliderProps {
   min: number;
@@ -11,172 +11,50 @@ interface PriceRangeSliderProps {
   className?: string;
 }
 
-export function PriceRangeSlider({
-  min,
-  max,
-  value,
-  onChange,
-  step = 1,
-  className = "",
-}: PriceRangeSliderProps) {
-  const [localValue, setLocalValue] = useState<[number, number]>(value);
+const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
-  useEffect(() => {
-    setLocalValue(value);
-  }, [value]);
+export function PriceRangeSlider({ min, max, value, onChange, step = 1, className = "" }: PriceRangeSliderProps) {
+  const [low, high] = value;
+  const percent = (amount: number) => (max > min ? Math.min(100, Math.max(0, ((amount - min) / (max - min)) * 100)) : amount === low ? 0 : 100);
 
-  const handleMinChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newMin = Math.min(Number(e.target.value), localValue[1] - step);
-      const newValue: [number, number] = [newMin, localValue[1]];
-      setLocalValue(newValue);
-      onChange(newValue);
-    },
-    [localValue, onChange, step]
-  );
-
-  const handleMaxChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newMax = Math.max(Number(e.target.value), localValue[0] + step);
-      const newValue: [number, number] = [localValue[0], newMax];
-      setLocalValue(newValue);
-      onChange(newValue);
-    },
-    [localValue, onChange, step]
-  );
-
-  const minPercent = ((localValue[0] - min) / (max - min)) * 100;
-  const maxPercent = ((localValue[1] - min) / (max - min)) * 100;
-
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
+  const ends = [
+    { label: "Mínimo", name: "Preço mínimo", amount: low, change: (next: number) => onChange([Math.min(next, high), high]) },
+    { label: "Máximo", name: "Preço máximo", amount: high, change: (next: number) => onChange([low, Math.max(next, low)]) },
+  ];
 
   return (
-    <div className={`price-range-slider ${className}`}>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div className="text-center">
-          <small className="text-muted d-block mb-1">Mínimo</small>
-          <strong style={{ color: "var(--brand-text)", fontSize: "0.9rem" }}>
-            {formatCurrency(localValue[0])}
-          </strong>
-        </div>
-        <div className="text-center">
-          <small className="text-muted d-block mb-1">Máximo</small>
-          <strong style={{ color: "var(--brand-text)", fontSize: "0.9rem" }}>
-            {formatCurrency(localValue[1])}
-          </strong>
-        </div>
+    <div className={className}>
+      <div className="d-flex justify-content-between align-items-center mb-2">
+        {ends.map(({ label, amount }) => (
+          <div key={label} className="text-center">
+            <small className="text-muted d-block mb-1">{label}</small>
+            <strong style={{ color: "var(--brand-text)", fontSize: "0.9rem" }}>{currency(amount)}</strong>
+          </div>
+        ))}
       </div>
 
-      <div className="position-relative" style={{ height: "40px", paddingTop: "20px" }}>
-        {/* Track */}
-        <div
-          className="position-absolute"
-          style={{
-            height: "4px",
-            width: "100%",
-            background: "#e5e7eb",
-            borderRadius: "2px",
-            top: "50%",
-            transform: "translateY(-50%)",
-          }}
-        />
-
-        {/* Active Range */}
-        <div
-          className="position-absolute"
-          style={{
-            height: "4px",
-            left: `${minPercent}%`,
-            width: `${maxPercent - minPercent}%`,
-            background: "var(--action)",
-            borderRadius: "2px",
-            top: "50%",
-            transform: "translateY(-50%)",
-          }}
-        />
-
-        {/* Min Thumb */}
-        <input
-          type="range"
-          min={min}
-          max={max}
-          value={localValue[0]}
-          step={step}
-          onChange={handleMinChange}
-          className="position-absolute"
-          style={{
-            width: "100%",
-            height: "20px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            opacity: 0,
-            cursor: "pointer",
-            zIndex: 2,
-          }}
-        />
-
-        {/* Max Thumb */}
-        <input
-          type="range"
-          min={min}
-          max={max}
-          value={localValue[1]}
-          step={step}
-          onChange={handleMaxChange}
-          className="position-absolute"
-          style={{
-            width: "100%",
-            height: "20px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            opacity: 0,
-            cursor: "pointer",
-            zIndex: 3,
-          }}
-        />
-
-        {/* Visual Thumbs */}
-        <div
-          className="position-absolute"
-          style={{
-            left: `calc(${minPercent}% - 10px)`,
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: "20px",
-            height: "20px",
-            background: "#fff",
-            border: "3px solid #ff7a00",
-            borderRadius: "50%",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-            pointerEvents: "none",
-            zIndex: 1,
-          }}
-        />
-        <div
-          className="position-absolute"
-          style={{
-            left: `calc(${maxPercent}% - 10px)`,
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: "20px",
-            height: "20px",
-            background: "#fff",
-            border: "3px solid #ff7a00",
-            borderRadius: "50%",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-            pointerEvents: "none",
-            zIndex: 1,
-          }}
-        />
+      <div className={styles.slider}>
+        <div className={styles.track} />
+        <div className={styles.range} style={{ left: `${percent(low)}%`, width: `${Math.max(0, percent(high) - percent(low))}%` }} />
+        {ends.map(({ label, name, amount, change }, index) => (
+          <div key={label}>
+            <input
+              type="range"
+              className={styles.input}
+              // Com as duas bolinhas juntas no fim da linha, a de mínimo fica por cima: é a única que ainda anda
+              style={{ zIndex: index === 0 && percent(low) > 50 ? 3 : 2 }}
+              min={min}
+              max={max}
+              step={step}
+              value={amount}
+              aria-label={name}
+              aria-valuetext={currency(amount)}
+              onChange={(e) => change(Number(e.target.value))}
+            />
+            <div className={styles.thumb} style={{ left: `${percent(amount)}%` }} />
+          </div>
+        ))}
       </div>
     </div>
   );
 }
-

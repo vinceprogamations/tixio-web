@@ -5,24 +5,15 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { PriceRangeSlider } from "./PriceRangeSlider";
 import { QuickDateFilters } from "./QuickDateFilters";
 import { AgeRating } from "./AgeRatingBadge";
+import type { EventFilters, SortOption } from "@/utils/eventFilters";
+
+type ModalFilters = Pick<EventFilters, "minPrice" | "maxPrice" | "date" | "sort" | "ageRating">;
 
 interface FilterModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onApply: (filters: {
-    minPrice: string;
-    maxPrice: string;
-    date: string;
-    sort: string;
-    ageRating?: AgeRating | "";
-  }) => void;
-  currentFilters: {
-    minPrice: string;
-    maxPrice: string;
-    date: string;
-    sort: string;
-    ageRating?: AgeRating | "";
-  };
+  onApply: (filters: ModalFilters) => void;
+  currentFilters: ModalFilters;
   priceRange: { min: number; max: number };
   triggerButtonRef?: React.RefObject<HTMLButtonElement | null>;
 }
@@ -63,6 +54,12 @@ export function FilterModal({
     onClose();
   }, [currentFilters, onClose]);
 
+  // Os eventos chegam ao vivo: sem a referência, cada chegada tirava o foco do campo em uso
+  const closeRef = useRef(handleClose);
+  useEffect(() => {
+    closeRef.current = handleClose;
+  }, [handleClose]);
+
   // Focus trap e gerenciamento de foco
   useEffect(() => {
     if (!isOpen) return;
@@ -75,7 +72,7 @@ export function FilterModal({
     // Focus trap: capturar Tab e Shift+Tab
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        handleClose();
+        closeRef.current();
         return;
       }
 
@@ -115,7 +112,7 @@ export function FilterModal({
         triggerButtonRef.current.focus();
       }
     };
-  }, [isOpen, triggerButtonRef, handleClose]);
+  }, [isOpen, triggerButtonRef]);
 
   const handleApply = useCallback(() => {
     onApply(tempFilters);
@@ -123,12 +120,12 @@ export function FilterModal({
   }, [tempFilters, onApply, onClose]);
 
   const handleClear = useCallback(() => {
-    const cleared = {
+    const cleared: ModalFilters = {
       minPrice: '',
       maxPrice: '',
       date: '',
       sort: 'recent',
-      ageRating: '' as AgeRating | "",
+      ageRating: '',
     };
     setTempFilters(cleared);
   }, []);
@@ -146,8 +143,9 @@ export function FilterModal({
   const handlePriceRangeChange = (value: [number, number]) => {
     setTempFilters(prev => ({
       ...prev,
-      minPrice: value[0].toString(),
-      maxPrice: value[1].toString(),
+      // A ponta da faixa não filtra nada
+      minPrice: value[0] <= priceRange.min ? "" : String(value[0]),
+      maxPrice: value[1] >= priceRange.max ? "" : String(value[1]),
     }));
   };
 
@@ -231,7 +229,7 @@ export function FilterModal({
                 className="form-select"
                 aria-label="Ordenar por"
                 value={tempFilters.sort}
-                onChange={(e) => setTempFilters((prev) => ({ ...prev, sort: e.target.value }))}
+                onChange={(e) => setTempFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))}
               >
                 <option value="recent">Mais recentes</option>
                 <option value="dateAsc">Data mais próxima</option>
@@ -262,8 +260,9 @@ export function FilterModal({
                 selectedDate={tempFilters.date}
               />
               <div className="mt-3">
-                <label className="form-label small text-muted">Ou selecione uma data específica:</label>
+                <label className="form-label small text-muted" htmlFor="filtro-data">Ou selecione uma data específica:</label>
                 <input
+                  id="filtro-data"
                   className="form-control"
                   type="date"
                   value={tempFilters.date}
@@ -279,6 +278,7 @@ export function FilterModal({
               <h3 className="h6 fw-semibold mb-2">Classificação indicativa</h3>
               <select
                 className="form-select"
+                aria-label="Classificação indicativa"
                 value={tempFilters.ageRating || ""}
                 onChange={(e) =>
                   setTempFilters((prev) => ({ ...prev, ageRating: e.target.value as AgeRating | "" }))

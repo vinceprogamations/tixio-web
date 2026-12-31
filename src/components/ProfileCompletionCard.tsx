@@ -1,9 +1,9 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { useState, useEffect } from "react";
-import { auth, db } from "@/lib/firebase";
-import { doc, updateDoc, getDoc } from "firebase/firestore";
+import { useState } from "react";
+import { db } from "@/lib/firebase";
+import { doc, increment, updateDoc } from "firebase/firestore";
 import { useToast } from "./Toast";
 import { PREDEFINED_CATEGORIES } from "@/constants";
 
@@ -37,15 +37,8 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
   const [city, setCity] = useState(user.city || "");
   const [birthdate, setBirthdate] = useState(user.birthDate || "");
   const [gender, setGender] = useState(user.gender || "");
-  const [saving, setSaving] = useState<string | null>(null);
-  const [totalPoints, setTotalPoints] = useState<number>(user.tixioPoints || 0);
-  
-  // Atualizar pontos quando user.tixioPoints mudar (via listener)
-  useEffect(() => {
-    if (user.tixioPoints !== undefined) {
-      setTotalPoints(user.tixioPoints);
-    }
-  }, [user.tixioPoints]);
+  const [saving, setSaving] = useState<string[]>([]);
+  const totalPoints = user.tixioPoints || 0;
 
   // Calcular progresso (4 campos: interests, city, birthdate, gender)
   const calculateProgress = () => {
@@ -62,37 +55,34 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
 
   const progress = calculateProgress();
 
-  // Função para adicionar pontos
-  const addPoints = async (field: keyof typeof POINTS_REWARDS, points: number) => {
-    if (!user.uid) return totalPoints;
-    
+  // O dado e os pontos vão na mesma gravação: ou valem os dois, ou nenhum
+  const save = async (field: keyof typeof POINTS_REWARDS, data: Record<string, unknown>, saved: string, note: string, points = POINTS_REWARDS[field]) => {
+    if (!user.uid || saving.includes(field)) return;
+    setSaving((fields) => [...fields, field]);
     try {
-      // Usar o estado local atualizado ou o valor do user
-      const currentPoints = totalPoints || user.tixioPoints || 0;
-      const newTotal = currentPoints + points;
-      
-      await updateDoc(doc(db, "users", user.uid), {
-        tixioPoints: newTotal,
-        updatedAt: new Date(),
-      });
-      
-      setTotalPoints(newTotal);
-      return newTotal;
-    } catch (error) {
-      console.error("Erro ao adicionar pontos:", error);
-      return totalPoints;
+      await updateDoc(doc(db, "users", user.uid), { ...data, tixioPoints: increment(points), updatedAt: new Date() });
+      if (points) success(`+${points} Tixio Points!`, `${saved} Total: ${totalPoints + points} pontos. ${note}`);
+      else success(saved, note);
+    } catch (err) {
+      console.error("Erro ao salvar o perfil:", err);
+      toastError("Erro ao salvar", "Verifique sua conexão e tente novamente.");
     }
+    setSaving((fields) => fields.filter((item) => item !== field));
+  };
+
+  const saveCity = () => {
+    if (city.trim()) save("city", { city: city.trim() }, "Cidade salva!", "Você receberá notificações de eventos próximos.");
   };
 
   // Se já estiver completo, mostrar apenas resumo de pontos
   if (progress === 100) {
     return (
-      <div className="card border-0 shadow-sm mb-4" style={{  }}>
+      <div className="card border-0 shadow-sm mb-4">
         <div className="card-body p-4 text-center">
-          <h5 className="mb-2">
+          <h2 className="h5 mb-2">
             <Icon name="trophy" className="me-2" />
             Perfil completo
-          </h5>
+          </h2>
           <p className="text-muted mb-3">Você ganhou <strong style={{ color: "var(--brand-text)", fontSize: "1.2rem" }}>{totalPoints} Tixio Points</strong>!</p>
           <div className="alert alert-info mb-0" style={{ background: "var(--brand-soft)", border: "1px solid var(--line)" }}>
             <small>
@@ -107,153 +97,15 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
     );
   }
 
-  const handleUpdateInterests = async (selectedInterests: string[]) => {
-    if (!user.uid) return;
-    
-    // Para members, verificar auth.currentUser; para guests, permitir sempre
-    if (user.status === 'member' && !auth.currentUser) return;
-
-    // Verificar se é a primeira vez preenchendo (para dar pontos)
-    const isFirstTime = !user.interests || user.interests.length === 0;
-    const hasNewInterests = selectedInterests.length > 0;
-
-    setSaving("interests");
-    try {
-      await updateDoc(doc(db, "users", user.uid), {
-        interests: selectedInterests,
-        updatedAt: new Date(),
-      });
-      setInterests(selectedInterests);
-      
-      // Adicionar pontos se for a primeira vez
-      if (isFirstTime && hasNewInterests) {
-        const newTotal = await addPoints('interests', POINTS_REWARDS.interests);
-        success(
-          `+${POINTS_REWARDS.interests} Tixio Points!`, 
-          `Interesses salvos! Total: ${newTotal} pontos. Seu feed será personalizado.`
-        );
-      } else {
-        success("Interesses salvos!", "Seu feed será personalizado");
-      }
-    } catch (err: any) {
-      toastError("Erro ao salvar", err.message || "Tente novamente");
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const handleUpdateCity = async (newCity: string) => {
-    if (!user.uid || !newCity.trim()) return;
-    
-    // Para guests, permitir atualização mesmo sem auth.currentUser
-    if (user.status === 'member' && !auth.currentUser) return;
-
-    // Verificar se é a primeira vez preenchendo (para dar pontos)
-    const isFirstTime = !user.city;
-
-    setSaving("city");
-    try {
-      await updateDoc(doc(db, "users", user.uid), {
-        city: newCity.trim(),
-        updatedAt: new Date(),
-      });
-      setCity(newCity.trim());
-      
-      // Adicionar pontos se for a primeira vez
-      if (isFirstTime) {
-        const newTotal = await addPoints('city', POINTS_REWARDS.city);
-        success(
-          `+${POINTS_REWARDS.city} Tixio Points!`, 
-          `Cidade salva! Total: ${newTotal} pontos. Você receberá notificações de eventos próximos.`
-        );
-      } else {
-        success("Cidade salva!", "Você receberá notificações de eventos próximos");
-      }
-    } catch (err: any) {
-      toastError("Erro ao salvar", err.message || "Tente novamente");
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const handleUpdateBirthdate = async (newBirthdate: string) => {
-    if (!user.uid || !newBirthdate) return;
-    
-    // Para guests, permitir atualização mesmo sem auth.currentUser
-    if (user.status === 'member' && !auth.currentUser) return;
-
-    // Verificar se é a primeira vez preenchendo (para dar pontos)
-    const isFirstTime = !user.birthDate;
-
-    setSaving("birthdate");
-    try {
-      await updateDoc(doc(db, "users", user.uid), {
-        birthDate: newBirthdate,
-        updatedAt: new Date(),
-      });
-      setBirthdate(newBirthdate);
-      
-      // Adicionar pontos se for a primeira vez
-      if (isFirstTime) {
-        const newTotal = await addPoints('birthdate', POINTS_REWARDS.birthdate);
-        success(
-          `+${POINTS_REWARDS.birthdate} Tixio Points!`, 
-          `Data de nascimento salva! Total: ${newTotal} pontos. Você receberá um desconto especial no seu aniversário!`
-        );
-      } else {
-        success("Data de nascimento salva!", "Você receberá um desconto especial no seu aniversário!");
-      }
-    } catch (err: any) {
-      toastError("Erro ao salvar", err.message || "Tente novamente");
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const handleUpdateGender = async (newGender: string) => {
-    if (!user.uid || !newGender) return;
-    
-    // Para guests, permitir atualização mesmo sem auth.currentUser
-    if (user.status === 'member' && !auth.currentUser) return;
-
-    // Não dar pontos se escolher "Prefiro não dizer"
-    const shouldGivePoints = newGender !== "Prefiro não dizer";
-    const isFirstTime = !user.gender;
-
-    setSaving("gender");
-    try {
-      await updateDoc(doc(db, "users", user.uid), {
-        gender: newGender,
-        updatedAt: new Date(),
-      });
-      setGender(newGender);
-      
-      // Adicionar pontos se for a primeira vez e não escolheu "Prefiro não dizer"
-      if (isFirstTime && shouldGivePoints) {
-        const newTotal = await addPoints('gender', POINTS_REWARDS.gender);
-        success(
-          `+${POINTS_REWARDS.gender} Tixio Points!`, 
-          `Informação salva! Total: ${newTotal} pontos. Os dados são anônimos e nos ajudam a entender melhor nosso público.`
-        );
-      } else {
-        success("Informação salva!", "Os dados são anônimos e nos ajudam a entender melhor nosso público");
-      }
-    } catch (err: any) {
-      toastError("Erro ao salvar", err.message || "Tente novamente");
-    } finally {
-      setSaving(null);
-    }
-  };
-
   return (
     <div className="card border-0 shadow-sm mb-4" >
       <div className="card-body p-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>
-            <h5 className="mb-1">
+            <h2 className="h5 mb-1">
               <Icon name="gift" className="me-2" />
               Complete seu perfil e ganhe Tixio Points!
-            </h5>
+            </h2>
             <p className="text-muted small mb-0">
               Junte pontos e troque por descontos. (Progresso: {progress}%)
             </p>
@@ -278,6 +130,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
           <div
             className="progress-bar"
             role="progressbar"
+            aria-label="Perfil preenchido"
             style={{
               width: `${progress}%`,
               background: "var(--action)",
@@ -313,13 +166,9 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
                     key={cat}
                     type="button"
                     className={`btn btn-sm ${isSelected ? "btn-warning" : "btn-outline-secondary"}`}
-                    onClick={() => {
-                      const newInterests = isSelected
-                        ? interests.filter((i) => i !== cat)
-                        : [...interests, cat];
-                      handleUpdateInterests(newInterests);
-                    }}
-                    disabled={saving === "interests"}
+                    aria-pressed={isSelected}
+                    onClick={() => setInterests(isSelected ? interests.filter((i) => i !== cat) : [...interests, cat])}
+                    disabled={saving.includes("interests")}
                     style={{ borderRadius: "16px" }}
                   >
                     {cat}
@@ -328,12 +177,14 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
                 );
               })}
             </div>
-            {saving === "interests" && (
-              <div className="mt-2">
-                <span className="spinner-border spinner-border-sm me-2"></span>
-                <small className="text-muted">Salvando...</small>
-              </div>
-            )}
+            <button
+              type="button"
+              className="btn btn-brand mt-3"
+              disabled={interests.length === 0 || saving.includes("interests")}
+              onClick={() => save("interests", { interests }, "Interesses salvos!", "Seu feed será personalizado.")}
+            >
+              {saving.includes("interests") ? "Salvando..." : "Salvar interesses"}
+            </button>
           </div>
         ) : null}
 
@@ -357,22 +208,17 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
               <input
                 type="text"
                 className="form-control"
+                aria-label="Qual é a sua cidade?"
                 placeholder="Ex: Criciúma, SC"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                onBlur={() => {
-                  if (city.trim() && city.trim() !== user.city) {
-                    handleUpdateCity(city);
-                  }
-                }}
+                onBlur={saveCity}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && city.trim()) {
-                    handleUpdateCity(city);
-                  }
+                  if (e.key === "Enter") saveCity();
                 }}
-                disabled={saving === "city"}
+                disabled={saving.includes("city")}
               />
-              {saving === "city" && (
+              {saving.includes("city") && (
                 <span className="input-group-text">
                   <span className="spinner-border spinner-border-sm"></span>
                 </span>
@@ -400,18 +246,17 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
             <div className="input-group">
               <input
                 type="date"
+                aria-label="Quando é o seu aniversário?"
                 className="form-control"
                 value={birthdate}
                 onChange={(e) => setBirthdate(e.target.value)}
                 onBlur={() => {
-                  if (birthdate && birthdate !== user.birthDate) {
-                    handleUpdateBirthdate(birthdate);
-                  }
+                  if (birthdate) save("birthdate", { birthDate: birthdate }, "Data de nascimento salva!", "Você receberá um desconto especial no seu aniversário!");
                 }}
-                disabled={saving === "birthdate"}
-                max={new Date().toISOString().split("T")[0]}
+                disabled={saving.includes("birthdate")}
+                max={new Date().toLocaleDateString("sv-SE")}
               />
-              {saving === "birthdate" && (
+              {saving.includes("birthdate") && (
                 <span className="input-group-text">
                   <span className="spinner-border spinner-border-sm"></span>
                 </span>
@@ -438,14 +283,15 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
             </p>
             <select
               className="form-select"
+              aria-label="Como você se identifica?"
               value={gender}
               onChange={(e) => {
                 setGender(e.target.value);
                 if (e.target.value) {
-                  handleUpdateGender(e.target.value);
+                  save("gender", { gender: e.target.value }, "Informação salva!", "Os dados são anônimos e nos ajudam a entender melhor nosso público.", e.target.value === "Prefiro não dizer" ? 0 : POINTS_REWARDS.gender);
                 }
               }}
-              disabled={saving === "gender"}
+              disabled={saving.includes("gender")}
             >
               <option value="">Selecione uma opção</option>
               <option value="Prefiro não dizer">Prefiro não dizer</option>
@@ -453,7 +299,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
               <option value="Feminino">Feminino</option>
               <option value="Outro">Outro</option>
             </select>
-            {saving === "gender" && (
+            {saving.includes("gender") && (
               <div className="mt-2">
                 <span className="spinner-border spinner-border-sm me-2"></span>
                 <small className="text-muted">Salvando...</small>
@@ -467,7 +313,7 @@ export function ProfileCompletionCard({ user }: ProfileCompletionCardProps) {
           <div className="mt-4 p-3 rounded" style={{ background: "var(--brand-soft)", border: "1px solid var(--line)" }}>
             <div className="d-flex align-items-center justify-content-between">
               <div>
-                <strong className="d-block mb-1" style={{ color: "#0056b3" }}>
+                <strong className="d-block mb-1" style={{ color: "var(--brand-text)" }}>
                   <Icon name="info" className="me-2" />
                   Sistema de Pontos Tixio
                 </strong>

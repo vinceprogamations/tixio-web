@@ -148,6 +148,7 @@
     background: #fff;
   }
 
+  .buyBar[hidden] { display: none; }
   .buyBar p { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .buyBar small { display: block; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 400; }
 }

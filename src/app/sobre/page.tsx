@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Sobre a Tixio" };
+
 export default function SobrePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,7 +13,7 @@ export default function SobrePage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Nossa História</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Nossa História</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 A Tixio é uma plataforma inovadora de venda e gerenciamento de ingressos para eventos de todos os tipos. 
                 Fundada com a missão de democratizar o acesso à cultura e entretenimento, oferecemos uma solução completa 
@@ -19,7 +22,7 @@ export default function SobrePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Nossa Missão</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Nossa Missão</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Facilitar a conexão entre organizadores de eventos e o público, proporcionando uma experiência 
                 segura, prática e acessível na compra e gestão de ingressos. Acreditamos que todos devem ter 
@@ -28,7 +31,7 @@ export default function SobrePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Nossos Valores</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Nossos Valores</h2>
               <ul className="text-muted" style={{ lineHeight: 1.8 }}>
                 <li><strong>Transparência:</strong> Preços claros e sem surpresas</li>
                 <li><strong>Segurança:</strong> Proteção de dados e transações seguras</li>
@@ -39,7 +42,7 @@ export default function SobrePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>O Que Oferecemos</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>O Que Oferecemos</h2>
               <div className="row g-3">
                 <div className="col-md-6">
                   <div className="d-flex align-items-start gap-2">

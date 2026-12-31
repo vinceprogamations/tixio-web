@@ -74,7 +74,7 @@ export function GenderChart({ labels, values }: { labels: string[]; values: numb
     },
   };
 
-  return <Pie data={data} options={options} />;
+  return <Pie aria-label="Público por gênero" data={data} options={options} />;
 }
 
 export function AgeRangeChart({ labels, values }: { labels: string[]; values: number[] }) {
@@ -118,7 +118,7 @@ export function AgeRangeChart({ labels, values }: { labels: string[]; values: nu
     },
   };
 
-  return <Bar data={data} options={options} />;
+  return <Bar aria-label="Público por faixa etária" data={data} options={options} />;
 }
 
 export function LocationChart({ labels, values }: { labels: string[]; values: number[] }) {
@@ -163,6 +163,6 @@ export function LocationChart({ labels, values }: { labels: string[]; values: nu
     },
   };
 
-  return <Bar data={data} options={options} />;
+  return <Bar aria-label="Público por cidade" data={data} options={options} />;
 }
 

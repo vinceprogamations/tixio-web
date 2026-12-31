@@ -3,7 +3,7 @@
 import { Icon } from "@/components/Icon";
 import { useEffect, useState, useMemo, useRef, Suspense } from "react";
 import { db } from "@/lib/firebase";
-import { collection, onSnapshot, query } from "firebase/firestore";
+import { collection, query } from "firebase/firestore";
 import { SmartSearch, useSearchSuggestions } from "@/components/SmartSearch";
 import { CategoryPills } from "@/components/CategoryPills";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,8 +11,10 @@ import { EventCard } from "@/components/EventCard";
 import { EventGridSkeleton } from "@/components/EventCardSkeleton";
 import { FilterModal } from "@/components/FilterModal";
 import { useEventFilters, type EventRow } from "@/hooks/useEventFilters";
-import { formatEventDate } from "@/utils/dateUtils";
-import { AgeRating } from "@/components/AgeRatingBadge";
+import { formatEventDate, isEventUpcoming } from "@/utils/dateUtils";
+import { exactEvent, fullPrice } from "@/utils/eventFilters";
+import { listen } from "@/lib/listen";
+import { useRouter } from "next/navigation";
 
 export const dynamic = 'force-dynamic';
 
@@ -46,49 +48,27 @@ function EventsListContent() {
     }
   }, []);
 
-  // Hook profissional que gerencia TODA a lógica de filtros
-  const {
-    filters,
-    setSearchText,
-    setMinPrice,
-    setMaxPrice,
-    setDate,
-    setSort,
-    setAgeRating,
-    toggleCategory,
-    clearAllFilters,
-    hasActiveFilters,
-    filteredEvents,
-    resultsCount,
-  } = useEventFilters(events);
+  const router = useRouter();
+  const { filters, update, toggleCategory, clearAllFilters, hasActiveFilters, filteredEvents } = useEventFilters(events);
+  const resultsCount = filteredEvents.length;
+
+  // Quem busca pelo nome inteiro de um evento vai direto para ele
+  const handleSearch = (searchText: string) => {
+    const event = exactEvent(events.filter((item) => isEventUpcoming(item.date)), searchText);
+    if (event) router.push(`/evento/${event.id}`);
+    else update({ searchText });
+  };
 
   // Calcular range de preços para o slider
   const priceRange = useMemo(() => {
     if (events.length === 0) return { min: 0, max: 1000 };
-    const prices = events.map((e) => e.price * (1 + (Number(e.feePercent) || 0) / 100)).filter(p => p > 0);
+    const prices = events.map(fullPrice).filter(p => p > 0);
     if (prices.length === 0) return { min: 0, max: 1000 };
     return {
       min: Math.floor(Math.min(...prices)),
       max: Math.ceil(Math.max(...prices))
     };
   }, [events]);
-
-  // Handler para aplicar filtros do modal
-  const handleApplyFilters = (modalFilters: {
-    minPrice: string;
-    maxPrice: string;
-    date: string;
-    sort: string;
-    ageRating?: AgeRating | "";
-  }) => {
-    setMinPrice(modalFilters.minPrice);
-    setMaxPrice(modalFilters.maxPrice);
-    setDate(modalFilters.date);
-    setSort(modalFilters.sort as any);
-    if (modalFilters.ageRating !== undefined) {
-      setAgeRating(modalFilters.ageRating);
-    }
-  };
 
   // Eventos visíveis (paginação)
   const visibleEvents = useMemo(() => {
@@ -103,8 +83,8 @@ function EventsListContent() {
   // Carregar eventos do Firestore
   useEffect(() => {
     const q = query(collection(db, "events"));
-    const unsub = onSnapshot(q, (snap) => {
-      const rows = snap.docs
+    const unsub = listen(q, (docs) => {
+      const rows = docs
         .filter((d) => {
           const v = d.data() as any;
           // Filtrar rascunhos e eventos inativos
@@ -126,13 +106,13 @@ function EventsListContent() {
             feePercent: typeof v.feePercent === "number" ? v.feePercent : Number(v.feePercent ?? 0),
             ageRating: v.ageRating,
             ageRatingReason: v.ageRatingReason,
+            createdAt: v.createdAt?.toMillis?.() ?? 0,
           } as EventRow;
         });
       setEvents(rows);
       setFailed(false);
       setLoading(false);
-    }, (error) => {
-      console.error("Erro ao carregar eventos:", error);
+    }, () => {
       setFailed(true);
       setLoading(false);
     });
@@ -143,12 +123,12 @@ function EventsListContent() {
   // Cada filtro em uso vira um chip que sai com um clique
   const money = (value: string) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
   const activeFilters = [
-    filters.searchText.trim() && { label: `"${filters.searchText.trim()}"`, remove: () => setSearchText("") },
+    filters.searchText.trim() && { label: `"${filters.searchText.trim()}"`, remove: () => update({ searchText: "" }) },
     ...filters.selectedCategories.map((category) => ({ label: category, remove: () => toggleCategory(category) })),
-    filters.minPrice && { label: `a partir de ${money(filters.minPrice)}`, remove: () => setMinPrice("") },
-    filters.maxPrice && { label: `até ${money(filters.maxPrice)}`, remove: () => setMaxPrice("") },
-    filters.date && { label: formatEventDate(filters.date), remove: () => setDate("") },
-    filters.ageRating && { label: filters.ageRating === "L" ? "Livre" : `${filters.ageRating} anos`, remove: () => setAgeRating("") },
+    filters.minPrice && { label: `a partir de ${money(filters.minPrice)}`, remove: () => update({ minPrice: "" }) },
+    filters.maxPrice && { label: `até ${money(filters.maxPrice)}`, remove: () => update({ maxPrice: "" }) },
+    filters.date && { label: formatEventDate(filters.date), remove: () => update({ date: "" }) },
+    filters.ageRating && { label: filters.ageRating === "L" ? "Livre" : `${filters.ageRating} anos`, remove: () => update({ ageRating: "" }) },
   ].filter((f): f is { label: string; remove: () => void } => Boolean(f));
 
   const modalFilters = [filters.minPrice || filters.maxPrice, filters.date, filters.ageRating, filters.sort !== "recent"].filter(Boolean).length;
@@ -161,7 +141,7 @@ function EventsListContent() {
         <SmartSearch
           placeholder="Busque por evento, cidade ou categoria"
           value={filters.searchText}
-          onSearch={setSearchText}
+          onSearch={handleSearch}
           suggestions={suggestions}
         />
 
@@ -185,11 +165,11 @@ function EventsListContent() {
 
         <div className="d-flex flex-wrap align-items-center gap-2 my-3" style={{ minHeight: 44 }}>
           <p role="status" className="mb-0 me-2 text-muted">
-            {loading ? "Carregando eventos" : `${resultsCount} ${resultsCount === 1 ? "evento" : "eventos"}`}
+            {loading ? "Carregando eventos" : failed ? "" : `${resultsCount} ${resultsCount === 1 ? "evento" : "eventos"}`}
           </p>
           {activeFilters.map((f) => (
             <button key={f.label} type="button" className="chip" onClick={f.remove} aria-label={`Remover filtro ${f.label}`}>
-              {f.label}
+              <span className="text-truncate" style={{ maxWidth: "min(60vw, 320px)" }}>{f.label}</span>
               <Icon name="x" size={16} />
             </button>
           ))}
@@ -214,6 +194,7 @@ function EventsListContent() {
           </EmptyState>
         ) : (
           <>
+            <h2 className="visually-hidden">Resultados</h2>
             <div className="events-grid">
               {visibleEvents.map((event) => <EventCard key={event.id} event={event} />)}
             </div>
@@ -232,7 +213,7 @@ function EventsListContent() {
       <FilterModal
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
-        onApply={handleApplyFilters}
+        onApply={update}
         currentFilters={{
           minPrice: filters.minPrice,
           maxPrice: filters.maxPrice,

@@ -14,12 +14,13 @@ import { PreferencesSync } from "../components/PreferencesSync";
 import { Translator } from "../components/Translator";
 import { ACCESSIBILITY_SCRIPT } from "../utils/accessibilityOptions";
 import { DemoNotice } from "../components/DemoNotice";
-import { errorTracker } from "../utils/errorTracking";
+import { BootstrapScript } from "../components/BootstrapScript";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://tixio.vercel.app"),
   title: {
     default: "Tixio - Plataforma de Eventos e Ingressos",
     template: "%s | Tixio",
@@ -47,23 +48,14 @@ export const metadata: Metadata = {
     siteName: "Tixio",
     title: "Tixio - Plataforma de Eventos e Ingressos",
     description: "Descubra e compre ingressos para os melhores eventos. Plataforma completa para criação, gerenciamento e venda de ingressos.",
-    images: [
-      {
-        url: "/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Tixio - Plataforma de Eventos",
-      }
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Tixio - Plataforma de Eventos e Ingressos",
     description: "Descubra e compre ingressos para os melhores eventos.",
-    images: ["/og-image.jpg"],
   },
   alternates: {
-    canonical: process.env.NEXT_PUBLIC_BASE_URL || "https://tixio.vercel.app",
+    canonical: "./", // o endereço da própria página, sem os filtros
   },
   category: "Eventos e Entretenimento",
 };
@@ -89,42 +81,18 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Tixio Check-in" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
-        <style dangerouslySetInnerHTML={{
-          __html: `
-            html, body {
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #fff7ef !important;
-            }
-            * {
-              box-sizing: border-box;
-            }
-          `
-        }} />
       </head>
-      <body className={``}>
+      <body>
+        <a href="#main-content" className="tx-skip">Pular para o conteúdo principal</a>
         <PWARegister />
         <PreferencesSync />
         <Translator />
         <ErrorBoundary>
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `
-                // Inicializar error tracking
-                if (typeof window !== 'undefined') {
-                  window.errorTracker = ${JSON.stringify({
-                    init: true,
-                    dsn: process.env.NEXT_PUBLIC_SENTRY_DSN || null
-                  })};
-                }
-              `
-            }}
-          />
           <ToastProvider>
             <WebVitals />
             <AdaptiveLayout>
-              <div id="root" role="main">
-                <div id="main-content">
+              <div id="root">
+                <div id="main-content" tabIndex={-1}>
                   {children}
                 </div>
               </div>
@@ -135,25 +103,7 @@ export default function RootLayout({
             <AccessibilityMenu />
           </ToastProvider>
         </ErrorBoundary>
-        {/* Skip to main content link for screen readers */}
-        <a 
-          href="#main-content" 
-          className="visually-hidden-focusable"
-          style={{
-            position: 'absolute',
-            top: '-40px',
-            left: '6px',
-            zIndex: 10000,
-            padding: '8px 16px',
-            background: 'var(--action)',
-            color: 'white',
-            textDecoration: 'none',
-            borderRadius: '8px'
-          }}
-        >
-          Pular para o conteúdo principal
-        </a>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+        <BootstrapScript />
       </body>
     </html>
   );

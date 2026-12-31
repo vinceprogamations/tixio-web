@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Formas de pagamento" };
+
 export default function FormasPagamentoPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,7 +13,7 @@ export default function FormasPagamentoPage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Cartões de Crédito</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Cartões de Crédito</h2>
               <div className="d-flex flex-wrap gap-3 mb-3">
                 <span className="badge bg-light text-dark p-2">
                   <Icon name="cc-visa" size={28} className="me-1" /> Visa
@@ -32,14 +35,14 @@ export default function FormasPagamentoPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Cartões de Débito</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Cartões de Débito</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Aceitamos cartões de débito das principais bandeiras. O valor é debitado imediatamente da sua conta.
               </p>
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>PIX</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>PIX</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Pagamento instantâneo via PIX. A confirmação é imediata e você recebe seus ingressos na hora. 
                 Disponível 24 horas por dia, 7 dias por semana.
@@ -47,7 +50,7 @@ export default function FormasPagamentoPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Boleto Bancário</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Boleto Bancário</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Disponível para compras com até 3 dias de antecedência do evento. O boleto pode ser pago em qualquer 
                 banco, lotérica ou pela internet banking. Os ingressos são liberados após a confirmação do pagamento, 
@@ -56,7 +59,7 @@ export default function FormasPagamentoPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Segurança</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Segurança</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Todas as transações são processadas de forma segura através de criptografia SSL. Não armazenamos 
                 dados completos de cartão de crédito. Utilizamos processadores de pagamento certificados e seguros.

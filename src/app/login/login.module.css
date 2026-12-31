@@ -422,3 +422,5 @@
     transform: none;
   }
 }
+
+.googleDialog { width: min(450px, calc(100vw - 24px)); }

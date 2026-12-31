@@ -1,3 +1,4 @@
+import { logger } from './logger';
 // Sistema centralizado de tratamento de erros
 export interface AppError {
   code: string;
@@ -93,7 +94,6 @@ export class ErrorHandler {
   }
 
   static logError(error: Error | unknown, context?: string): void {
-    const { logger } = require('./logger');
     logger.error(`Error in ${context || 'App'}`, error, {
       timestamp: new Date().toISOString()
     });

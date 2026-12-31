@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { emailConfigured, type EmailResult } from '@/lib/email';
-import { runAutomations, sendPromotions, sendReminders } from '@/lib/notifications';
+import { retryPending, runAutomations, sendPromotions, sendReminders } from '@/lib/notifications';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +16,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
   }
   try {
-    // Lembretes primeiro: têm hora certa e o limite diário do plano gratuito é baixo
+    // Comprovantes e lembretes primeiro: o limite diário do plano gratuito é baixo
+    const retried = await retryPending();
     const reminders = count(await sendReminders());
     const automations = count(await runAutomations());
     const promotions = count(await sendPromotions());
-    return NextResponse.json({ configured: emailConfigured(), reminders, automations, promotions });
+    return NextResponse.json({ configured: emailConfigured(), retried, reminders, automations, promotions });
   } catch (error) {
     return createErrorResponse(error, 500, 'CRON_ERROR');
   }

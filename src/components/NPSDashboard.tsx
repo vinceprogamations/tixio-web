@@ -5,10 +5,7 @@ import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
 import { authHeader } from "@/lib/auth-header";
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 
-
-const Bar = dynamic(() => import("react-chartjs-2").then(m => m.Bar), { ssr: false });
 
 interface NPSStats {
   total: number;

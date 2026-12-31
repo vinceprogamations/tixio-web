@@ -1,7 +1,7 @@
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore, initializeFirestore, type Firestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
-import { initializeApp, type FirebaseApp } from "firebase/app";
+import { getApps, initializeApp } from "firebase/app";
 
 // Configure as variáveis em .env.local (veja .env.example)
 const firebaseConfig = {
@@ -36,16 +36,7 @@ if (isVercelProduction) {
   }
 }
 
-let app: FirebaseApp;
-
-try {
-  app = initializeApp(firebaseConfig);
-} catch (error) {
-  // App já inicializado
-  const { getApps } = require("firebase/app");
-  const apps = getApps();
-  app = apps[0];
-}
+const app = getApps()[0] ?? initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { errorTracker } from "@/utils/errorTracking";
 import React, { Component, ErrorInfo, ReactNode } from "react";
 
 interface Props {
@@ -25,6 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary capturou um erro:", error, errorInfo);
+    errorTracker.captureError(error);
   }
 
   render() {
@@ -46,9 +48,9 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="mb-4">
               <Icon name="triangle-alert" size={48} style={{ color: "var(--danger)" }} />
             </div>
-            <h4 className="mb-3 fw-bold" style={{ color: "var(--text-primary)" }}>
+            <h1 className="h4 mb-3 fw-bold" style={{ color: "var(--text-primary)" }}>
               Ops! Algo deu errado
-            </h4>
+            </h1>
             <p className="text-muted mb-4">
               Ocorreu um erro inesperado. Por favor, recarregue a página ou tente novamente mais tarde.
             </p>

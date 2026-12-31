@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fetchOrganizer } from "@/lib/organizer";
 import { Avatar } from "@/components/Avatar";
 
 /** Foto do organizador na página do evento. Até carregar, ou sem foto, ficam as iniciais. */
@@ -8,12 +9,11 @@ export function OrganizerAvatar({ organizerUid, name, size }: { organizerUid: st
   const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/api/organizers/${encodeURIComponent(organizerUid)}/`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setPhoto(data?.photoURL || null))
-      .catch(() => {});
-    return () => controller.abort();
+    let current = true;
+    fetchOrganizer(organizerUid).then((data) => current && setPhoto(data?.photoURL || null));
+    return () => {
+      current = false;
+    };
   }, [organizerUid]);
 
   return <Avatar src={photo} name={name} size={size} />;

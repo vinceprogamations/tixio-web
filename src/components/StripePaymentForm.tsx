@@ -1,6 +1,5 @@
 "use client";
 
-import { Icon } from "@/components/Icon";
 import { Skeleton } from "./Skeleton";
 import { authHeader } from "@/lib/auth-header";
 import { TestCardNotice } from '@/components/TestCardNotice';
@@ -177,6 +176,7 @@ function PaymentForm({
         if (confirmResponse.ok) {
           savePaid(eventId, null);
           onSuccess(result.ticketCode);
+          return; // segue ocupado até a próxima página abrir: o botão não pode cobrar de novo
         } else {
           if (result.code === 'REFUNDED') savePaid(eventId, null);
           onError(result.code === 'REFUNDED' ? result.error : 'Pagamento aprovado, mas o ingresso ainda não saiu. Clique em pagar de novo: você não será cobrado outra vez.');
@@ -184,10 +184,9 @@ function PaymentForm({
       }
     } catch (err: any) {
       onError(err.message || 'Erro na compra');
-    } finally {
-      setProcessing(false);
-      onLoading(false);
     }
+    setProcessing(false);
+    onLoading(false);
   };
 
   const cardElementOptions = {
@@ -234,22 +233,22 @@ function PaymentForm({
       <div className="mb-3">
         <div>
           <div className="mb-3">
-            <span className="form-label fw-semibold d-block">Número do cartão</span>
+            <label className="form-label fw-semibold d-block" htmlFor="cartao-numero">Número do cartão</label>
             <div className="tx-card-field">
-              <CardNumberElement options={{ ...cardElementOptions, disableLink: true }} />
+              <CardNumberElement id="cartao-numero" options={{ ...cardElementOptions, disableLink: true }} />
             </div>
           </div>
           <div className="row">
             <div className="col-6">
-              <span className="form-label fw-semibold d-block">Validade</span>
+              <label className="form-label fw-semibold d-block" htmlFor="cartao-validade">Validade</label>
               <div className="tx-card-field">
-                <CardExpiryElement options={cardElementOptions} />
+                <CardExpiryElement id="cartao-validade" options={cardElementOptions} />
               </div>
             </div>
             <div className="col-6">
-              <span className="form-label fw-semibold d-block">CVC</span>
+              <label className="form-label fw-semibold d-block" htmlFor="cartao-cvc">CVC</label>
               <div className="tx-card-field">
-                <CardCvcElement options={cardElementOptions} />
+                <CardCvcElement id="cartao-cvc" options={cardElementOptions} />
               </div>
             </div>
           </div>

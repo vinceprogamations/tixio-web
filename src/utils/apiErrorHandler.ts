@@ -21,7 +21,8 @@ export function createErrorResponse(
   code?: string,
   details?: Record<string, unknown>
 ): NextResponse<ApiErrorResponse> {
-  const errorMessage = ErrorHandler.getErrorMessage(error);
+  // Em falha nossa, o detalhe fica só no registro do servidor
+  const errorMessage = statusCode >= 500 ? 'Algo deu errado do nosso lado. Tente de novo em instantes.' : ErrorHandler.getErrorMessage(error);
   const errorCode = code || (error instanceof Error && error.name) || 'INTERNAL_ERROR';
 
   // Log do erro

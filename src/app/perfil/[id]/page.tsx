@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
+import { LoadError } from "@/components/LoadError";
 import { ReviewList, type PublicReview } from "@/components/ReviewList";
 import { Skeleton } from "@/components/Skeleton";
 import { authHeader } from "@/lib/auth-header";
@@ -24,7 +25,7 @@ interface Profile {
 
 export default function PublicProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const [profile, setProfile] = useState<Profile | "hidden" | null>(null);
+  const [profile, setProfile] = useState<Profile | "hidden" | "failed" | null>(null);
   const [own, setOwn] = useState(false);
 
   // Espera o login: quem está logado pode ver perfis restritos
@@ -32,16 +33,20 @@ export default function PublicProfilePage() {
     setOwn(user?.uid === id);
     try {
       const response = await fetch(`/api/profile/${encodeURIComponent(id)}/`, { headers: await authHeader() });
-      setProfile(response.ok ? await response.json() : "hidden");
+      setProfile(response.ok ? await response.json() : response.status < 500 && response.status !== 429 ? "hidden" : "failed");
     } catch {
-      setProfile("hidden");
+      setProfile("failed");
     }
   }), [id]);
+
+  if (profile === "failed") {
+    return <div className="tx-page"><LoadError page title="Não conseguimos carregar o perfil" /></div>;
+  }
 
   if (profile === "hidden") {
     return (
       <div className="tx-page">
-        <EmptyState icon="lock" title="Perfil não encontrado ou privado" text="Esta pessoa escolheu não mostrar o perfil, ou o link está errado.">
+        <EmptyState page icon="lock" title="Perfil não encontrado ou privado" text="Esta pessoa escolheu não mostrar o perfil, ou o link está errado.">
           <Link href="/evento" className="btn btn-brand">Ver todos os eventos</Link>
         </EmptyState>
       </div>

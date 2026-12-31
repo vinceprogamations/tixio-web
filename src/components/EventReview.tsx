@@ -1,239 +1,107 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import React, { useState, useEffect } from "react";
-import { auth, db } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp, query, where, getDocs } from "firebase/firestore";
-import { useToast } from "./Toast";
+import { ModalDialog } from "@/components/ModalDialog";
+import { StarInput } from "@/components/StarInput";
+import { useToast } from "@/components/Toast";
+import { authHeader } from "@/lib/auth-header";
 
 interface EventReviewProps {
   eventId: string;
   eventName: string;
-  organizerUid: string;
   onClose: () => void;
-  onSuccess?: () => void;
 }
 
-export function EventReview({ eventId, eventName, organizerUid, onClose, onSuccess }: EventReviewProps) {
-  const [rating, setRating] = useState<number>(0);
+export function EventReview({ eventId, eventName, onClose }: EventReviewProps) {
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [hasExistingReview, setHasExistingReview] = useState(false);
-  const { success, error: toastError } = useToast();
+  const [reviewed, setReviewed] = useState(false);
+  const { success } = useToast();
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    // Verificar se já existe avaliação deste usuário para este evento
-    async function checkExistingReview() {
-      if (!auth.currentUser) return;
-      
-      try {
-        const q = query(
-          collection(db, "reviews"),
-          where("eventId", "==", eventId),
-          where("userUid", "==", auth.currentUser.uid)
-        );
-        const snap = await getDocs(q);
-        setHasExistingReview(!snap.empty);
-      } catch (err) {
-        console.error("Erro ao verificar avaliação existente:", err);
-      }
-    }
-    
-    checkExistingReview();
+    // Se a consulta falhar, o formulário continua aberto: o servidor recusa a segunda avaliação
+    (async () => {
+      const response = await fetch(`/api/reviews/?eventId=${encodeURIComponent(eventId)}`, { headers: await authHeader() });
+      if (response.ok) setReviewed((await response.json()).reviewed);
+    })().catch((error) => console.error("Erro ao verificar avaliação existente:", error));
   }, [eventId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!auth.currentUser) {
-      toastError("Erro", "Você precisa estar logado para deixar uma avaliação.");
-      return;
-    }
-
-    if (rating === 0) {
-      toastError("Avaliação incompleta", "Por favor, selecione uma nota de 1 a 5 estrelas.");
-      return;
-    }
-
     setSubmitting(true);
-    
+    setProblem(null);
     try {
-      await addDoc(collection(db, "reviews"), {
-        eventId,
-        eventName,
-        organizerUid,
-        userUid: auth.currentUser.uid,
-        rating,
-        comment: comment.trim() || null,
-        createdAt: serverTimestamp(),
+      const response = await fetch("/api/reviews/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ eventId, rating, comment: comment.trim() || null }),
       });
-
-      success("Avaliação enviada!", "Obrigado por compartilhar sua experiência!");
-      if (onSuccess) onSuccess();
-      onClose();
-    } catch (err: any) {
-      console.error("Erro ao enviar avaliação:", err);
-      toastError("Erro", "Não foi possível enviar sua avaliação. Tente novamente.");
-    } finally {
-      setSubmitting(false);
+      if (response.ok) {
+        onClose();
+        success("Avaliação enviada!", "Obrigado por compartilhar sua experiência!");
+        return;
+      }
+      const { error } = await response.json().catch(() => ({ error: null }));
+      setProblem(error || "Tente novamente.");
+    } catch (error) {
+      console.error("Erro ao enviar avaliação:", error);
+      setProblem("Verifique sua conexão e tente de novo.");
     }
+    setSubmitting(false);
   };
 
-  if (hasExistingReview) {
+  if (reviewed) {
     return (
-      <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content shadow-lg" style={{ borderRadius: "16px", border: "none" }}>
-            <div className="modal-header border-0 pb-0" style={{ background: "var(--brand-soft)", borderRadius: "16px 16px 0 0" }}>
-              <h5 className="modal-title text-white fw-bold">
-                <Icon name="circle-check" className="me-2" />
-                Avaliação Enviada
-              </h5>
-              <button 
-                type="button" 
-                className="btn-close btn-close-white" 
-                onClick={onClose}
-                style={{ filter: "invert(1)" }}
-              ></button>
-            </div>
-            <div className="modal-body p-4 text-center">
-              <div className="mb-3">
-                <Icon name="star" size={48}  />
-              </div>
-              <h6 className="fw-semibold mb-2">Obrigado pelo seu feedback!</h6>
-              <p className="text-muted mb-0">
-                Você já deixou uma avaliação para este evento. Sua opinião ajuda outros clientes!
-              </p>
-            </div>
-            <div className="modal-footer border-0">
-              <button 
-                type="button" 
-                className="btn btn-success w-100 fw-semibold" 
-                onClick={onClose}>
-                <Icon name="check" className="me-2" />
-                Entendi
-              </button>
-            </div>
-          </div>
+      <ModalDialog labelledBy="avaliacao-titulo" onClose={onClose}>
+        <div className="p-4 text-center">
+          <Icon name="star" size={48} filled className="mb-3" style={{ color: "var(--brand)" }} />
+          <h2 id="avaliacao-titulo" className="tx-heading mb-2">Obrigado pelo seu feedback!</h2>
+          <p className="text-muted mb-4">Você já deixou uma avaliação para este evento. Sua opinião ajuda outros clientes!</p>
+          <button type="button" className="btn btn-success w-100 fw-semibold" onClick={onClose}><Icon name="check" className="me-2" />Entendi</button>
         </div>
-      </div>
+      </ModalDialog>
     );
   }
 
   return (
-    <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-      <div className="modal-dialog modal-dialog-centered">
-        <div className="modal-content shadow-lg" style={{ borderRadius: "16px", border: "none" }}>
-          <div className="modal-header border-0 pb-0" style={{ background: "var(--action)", borderRadius: "16px 16px 0 0" }}>
-            <h5 className="modal-title text-white fw-bold">
-              <Icon name="star" className="me-2" />
-              Deixar Avaliação
-            </h5>
-            <button 
-              type="button" 
-              className="btn-close btn-close-white" 
-              onClick={onClose}
-              style={{ filter: "invert(1)" }}
-            ></button>
-          </div>
-          <form onSubmit={handleSubmit}>
-            <div className="modal-body p-4">
-              <div className="mb-4">
-                <label className="form-label fw-semibold text-muted small text-uppercase" style={{ letterSpacing: "0.5px" }}>
-                  Evento Avaliado
-                </label>
-                <div className="p-3 rounded" style={{ background: "#f8f9fa" }}>
-                  <p className="mb-0 fw-semibold" style={{ color: "var(--text-primary)" }}>{eventName}</p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="form-label fw-semibold d-block mb-3">
-                  Nota <span className="text-danger">*</span>
-                </label>
-                <div className="d-flex flex-column gap-3">
-                  <div className="d-flex gap-2 align-items-center justify-content-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        className="btn btn-link p-0"
-                        onClick={() => setRating(star)}
-                        style={{ 
-                          textDecoration: 'none',
-                          transform: star <= rating ? 'scale(1.1)' : 'scale(1)',
-                          filter: star <= rating ? 'drop-shadow(0 2px 4px rgba(255,193,7,0.3))' : 'none'
-                        }}
-                      >
-                        <Icon name="star" size={28} filled={star <= rating} style={{ color: "var(--brand)" }} />
-                      </button>
-                    ))}
-                  </div>
-                  <div className="text-center">
-                    <span className={`fw-semibold ${rating > 0 ? 'text-warning' : 'text-muted'}`} style={{ fontSize: '1.1rem' }}>
-                      {rating > 0 ? `${rating} de 5 estrelas` : "Clique nas estrelas para avaliar"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mb-0">
-                <label className="form-label fw-semibold">
-                  Comentário <span className="text-muted small">(Opcional)</span>
-                </label>
-                <textarea
-                  className="form-control"
-                  rows={4}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Compartilhe sua experiência com este evento... O que você mais gostou? O que poderia melhorar?"
-                  maxLength={500}
-                  style={{ 
-                    borderRadius: "8px",
-                    border: "1px solid #dee2e6",
-                    resize: "vertical"
-                  }}
-                />
-                <div className="d-flex justify-content-between align-items-center mt-2">
-                  <div className="form-text small text-muted">
-                    <Icon name="info" className="me-1" />
-                    Seu comentário ajuda outros clientes a tomar decisões
-                  </div>
-                  <span className={`small ${comment.length > 450 ? 'text-warning' : 'text-muted'}`}>
-                    {comment.length}/500
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="modal-footer border-0 pt-0">
-              <button 
-                type="button" 
-                className="btn btn-outline-secondary" 
-                onClick={onClose}
-                disabled={submitting}>
-                Cancelar
-              </button>
-              <button 
-                type="submit" 
-                className="btn btn-warning fw-semibold"
-                disabled={submitting || rating === 0}>
-                {submitting ? (
-                  <>
-                    <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                    Enviando...
-                  </>
-                ) : (
-                  <>
-                    <Icon name="send" className="me-2" />
-                    Enviar Avaliação
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
+    <ModalDialog labelledBy="avaliacao-titulo" onClose={onClose}>
+      <div className="d-flex align-items-center justify-content-between px-4 py-3" style={{ background: "var(--action)" }}>
+        <h2 id="avaliacao-titulo" className="h5 text-white fw-bold mb-0"><Icon name="star" className="me-2" />Deixar Avaliação</h2>
+        <button type="button" className="btn-close btn-close-white" onClick={onClose} aria-label="Fechar" />
       </div>
-    </div>
+      <form onSubmit={handleSubmit} className="p-4">
+        <p className="text-muted small mb-1">Evento avaliado</p>
+        <p className="p-3 rounded mb-4 fw-semibold text-break" style={{ background: "#f8f9fa" }}>{eventName}</p>
+
+        <StarInput label="Nota" value={rating} onChange={setRating} />
+
+        <label className="form-label fw-semibold mt-4" htmlFor="avaliacao-comentario">Comentário <span className="text-muted small">(Opcional)</span></label>
+        <textarea
+          id="avaliacao-comentario"
+          className="form-control"
+          rows={4}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="O que você mais gostou? O que poderia melhorar?"
+          maxLength={500}
+          aria-describedby="avaliacao-dica"
+        />
+        <div className="d-flex justify-content-between align-items-center gap-2 mt-2 mb-4 small text-muted">
+          <span id="avaliacao-dica"><Icon name="info" className="me-1" />Seu comentário ajuda outros clientes a tomar decisões</span>
+          <span>{comment.length}/500</span>
+        </div>
+
+        {problem && <p className="alert alert-danger py-2" role="alert">{problem}</p>}
+        <div className="d-flex flex-wrap justify-content-end gap-2">
+          <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={submitting}>Cancelar</button>
+          <button type="submit" className="btn btn-warning fw-semibold" disabled={submitting || rating === 0}>
+            {submitting ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Enviando...</> : <><Icon name="send" className="me-2" />Enviar Avaliação</>}
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }
-

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocsFromServer } from "firebase/firestore";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { EventCard } from "@/components/EventCard";
 import { EventGridSkeleton } from "@/components/EventCardSkeleton";
 import { Icon } from "@/components/Icon";
+import { LoadError } from "@/components/LoadError";
 import { ReviewList } from "@/components/ReviewList";
 import { Skeleton } from "@/components/Skeleton";
 import { isEventUpcoming } from "@/utils/dateUtils";
@@ -20,18 +21,18 @@ export default function OrganizerProfilePage() {
   const [loading, setLoading] = useState(true);
   const [organizerData, setOrganizerData] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     async function loadData() {
       try {
         // Buscar dados do organizador
         const response = await fetch(`/api/organizers/${encodeURIComponent(params.id)}/?reviews=1`);
-        if (!response.ok) {
-          setError("Organizador não encontrado");
+        if (response.status === 404) {
           setLoading(false);
           return;
         }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         setOrganizerData(await response.json());
 
         // Buscar eventos deste organizador (apenas ativos)
@@ -39,31 +40,31 @@ export default function OrganizerProfilePage() {
           collection(db, "events"),
           where("organizerUid", "==", params.id)
         );
-        const eventsSnap = await getDocs(eventsQuery);
+        const eventsSnap = await getDocsFromServer(eventsQuery);
         
         const eventsList = eventsSnap.docs
-          .map(doc => ({
-            id: doc.id,
-            ...doc.data()
-          }))
-          .filter((event: any) => event.active !== false); // Filtrar apenas eventos ativos
+          .filter((doc) => doc.data().active !== false && doc.data().draft !== true)
+          .map((doc) => ({ id: doc.id, ...doc.data() }));
         
         setEvents(eventsList);
         setLoading(false);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Erro ao carregar perfil:", err);
-        setError(err?.message || "Erro ao carregar perfil do organizador");
-        setLoading(false);
+        setFailed(true);
       }
     }
 
     loadData();
   }, [params.id]);
 
-  if (error || (!loading && !organizerData)) {
+  if (failed) {
+    return <div className="tx-page"><LoadError page title="Não conseguimos carregar o organizador" /></div>;
+  }
+
+  if (!loading && !organizerData) {
     return (
       <div className="tx-page">
-        <EmptyState icon="circle-alert" title={error || "Organizador não encontrado"} text="Confira o link ou veja a lista de eventos.">
+        <EmptyState page icon="circle-alert" title="Organizador não encontrado" text="Confira o link ou veja a lista de eventos.">
           <Link href="/evento" className="btn btn-brand">Ver todos os eventos</Link>
         </EmptyState>
       </div>
@@ -77,7 +78,7 @@ export default function OrganizerProfilePage() {
       <div className="container" style={{ maxWidth: 1200 }}>
         <BackLink href="/evento">Ver todos os eventos</BackLink>
         <div className="card p-4 mb-4">
-          <div className="d-flex align-items-center gap-3 gap-md-4">
+          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-3 gap-md-4">
             {loading ? <Skeleton width={96} height={96} style={{ borderRadius: 16, flex: "none" }} /> : <Avatar src={organizerData.photoURL} name={organizerData.name} size={96} />}
             <div className="flex-grow-1" style={{ minWidth: 0 }}>
               {loading ? <><Skeleton width="50%" height={32} className="mb-2" /><Skeleton width="80%" /></> : (

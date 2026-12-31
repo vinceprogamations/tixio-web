@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Política de privacidade" };
+
 export default function PrivacidadePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -14,7 +17,7 @@ export default function PrivacidadePage() {
             </p>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>1. Informações que Coletamos</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>1. Informações que Coletamos</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Coletamos informações que você nos fornece diretamente, como nome, e-mail, telefone, endereço e 
                 informações de pagamento. Também coletamos automaticamente informações sobre seu uso da plataforma, 
@@ -23,7 +26,7 @@ export default function PrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>2. Como Usamos suas Informações</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>2. Como Usamos suas Informações</h2>
               <ul className="text-muted" style={{ lineHeight: 1.8 }}>
                 <li>Processar e gerenciar suas compras de ingressos</li>
                 <li>Enviar confirmações e atualizações sobre eventos</li>
@@ -34,7 +37,7 @@ export default function PrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>3. Compartilhamento de Informações</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>3. Compartilhamento de Informações</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Não vendemos suas informações pessoais. Podemos compartilhar informações com organizadores de eventos 
                 para fins de gestão do evento, com processadores de pagamento para transações, e quando exigido por lei.
@@ -42,7 +45,7 @@ export default function PrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>4. Segurança dos Dados</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>4. Segurança dos Dados</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Implementamos medidas de segurança técnicas e organizacionais para proteger suas informações pessoais 
                 contra acesso não autorizado, alteração, divulgação ou destruição. Utilizamos criptografia SSL para 
@@ -51,7 +54,7 @@ export default function PrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>5. Seus Direitos</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>5. Seus Direitos</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Você tem o direito de acessar, corrigir, excluir ou limitar o processamento de suas informações 
                 pessoais. Também pode se opor ao processamento ou solicitar a portabilidade de seus dados. 
@@ -60,7 +63,7 @@ export default function PrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>6. Cookies</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>6. Cookies</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Utilizamos cookies e tecnologias similares para melhorar sua experiência, analisar o uso da plataforma 
                 e personalizar conteúdo. Você pode gerenciar suas preferências de cookies nas configurações do navegador.

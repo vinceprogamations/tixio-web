@@ -1,377 +1,139 @@
 "use client";
 
-import { Icon } from "@/components/Icon";
-import { parseEventDate } from "@/utils/dateUtils";
-import { useState, useRef, useEffect } from "react";
-import { TicketDetails } from "./TicketDetails";
+import { useEffect, useRef, useState } from "react";
+import { Icon, type IconName } from "@/components/Icon";
+import { calendarEvent, downloadIcs } from "@/utils/calendar";
 import { AddToCalendar } from "./AddToCalendar";
-import { EventReview } from "./EventReview";
-import { FeedbackForm } from "./FeedbackForm";
-import { auth } from "@/lib/firebase";
 import { useToast } from "./Toast";
 
-interface TicketActionsMenuProps {
-  ticket: {
-    id: string;
-    eventId: string;
-    quantity: number;
-    createdAt?: any;
-    event?: any;
-    code?: string;
-    __eventDate?: Date | null;
-    __status?: string;
-    __tooltip?: string;
-  };
-  onViewDetails: (ticket: any) => void;
-  onReview: (ticket: any) => void;
-  onFeedback: (ticket: any) => void;
+interface TicketEvent { eventName?: string; organizerName?: string; date?: string; location?: string; description?: string }
+type Ticket = { eventId: string; code?: string; event?: TicketEvent | null; __status?: string };
+
+interface TicketActionsMenuProps<T extends Ticket> {
+  ticket: T;
+  onViewDetails: (ticket: T) => void;
+  onReview: (ticket: T) => void;
+  onFeedback: (ticket: T) => void;
 }
 
-export function TicketActionsMenu({ ticket, onViewDetails, onReview, onFeedback }: TicketActionsMenuProps) {
+export function TicketActionsMenu<T extends Ticket>({ ticket, onViewDetails, onReview, onFeedback }: TicketActionsMenuProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
-  const [showReview, setShowReview] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { success } = useToast();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const { success, error: toastError } = useToast();
 
-  // Fechar menu ao clicar fora
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+    if (!isOpen) return;
+    const onPointer = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setIsOpen(false);
     };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
     };
   }, [isOpen]);
 
   const isPast = ticket.__status === "past";
+  const event = ticket.event;
+  const name = event?.eventName || event?.organizerName || "Evento";
+  const calendar = event?.date ? calendarEvent({ name, date: event.date, location: event.location || "", description: event.description || "" }) : null;
 
-  // QOL: Copiar código do ingresso
-  const handleCopyCode = async () => {
-    if (ticket.code) {
-      try {
-        await navigator.clipboard.writeText(ticket.code);
-        success("Código copiado!", "O código do ingresso foi copiado para a área de transferência");
-        setIsOpen(false);
-      } catch (err) {
-        console.error("Erro ao copiar código:", err);
-      }
+  const copy = async (text: string, title: string, message: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      success(title, message);
+    } catch {
+      toastError("Não foi possível copiar", "Seu navegador bloqueou a cópia.");
     }
   };
 
-  // QOL: Compartilhar ingresso
-  const handleShare = async () => {
-    const eventName = ticket.event?.eventName || ticket.event?.organizerName || "Evento";
-    const shareText = `Comprei ingressos para ${eventName}!`;
-    const shareUrl = typeof window !== 'undefined' ? window.location.origin + `/evento/${ticket.eventId}` : '';
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `Ingresso: ${eventName}`,
-          text: shareText,
-          url: shareUrl,
-        });
-        setIsOpen(false);
-      } catch (err) {
-        // Usuário cancelou ou erro
-        console.log("Compartilhamento cancelado");
-      }
-    } else {
-      // Fallback: copiar link
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        success("Link copiado!", "O link do evento foi copiado para a área de transferência");
-        setIsOpen(false);
-      } catch (err) {
-        console.error("Erro ao copiar link:", err);
-      }
-    }
+  const share = async () => {
+    const url = `${window.location.origin}/evento/${ticket.eventId}/`;
+    if (!navigator.share) return copy(url, "Link copiado!", "O link do evento foi copiado para a área de transferência");
+    try {
+      await navigator.share({ title: `Ingresso: ${name}`, text: `Comprei ingressos para ${name}!`, url });
+    } catch {} // a pessoa fechou a janela de compartilhar
   };
 
-  // QOL: Ver informações do evento
-  const handleViewEvent = () => {
-    if (typeof window !== 'undefined') {
-      window.open(`/evento/${ticket.eventId}`, '_blank');
-      setIsOpen(false);
-    }
+  const remind = () => {
+    if (!calendar) return;
+    downloadIcs(name, calendar.ics({ reminder: true }));
+    success("Lembrete pronto", "Abra o arquivo baixado para a agenda avisar às 9h da véspera.");
   };
 
-  // QOL: Adicionar lembrete (notificação)
-  const handleSetReminder = () => {
-    if (ticket.event?.date && typeof window !== 'undefined' && 'Notification' in window) {
-      const eventDate = (parseEventDate(ticket.event.date) ?? new Date());
-      const now = new Date();
-      const timeUntilEvent = eventDate.getTime() - now.getTime();
-      
-      if (timeUntilEvent > 0) {
-        // Solicitar permissão para notificações
-        Notification.requestPermission().then((permission) => {
-          if (permission === 'granted') {
-            // Agendar notificação (24h antes do evento)
-            const reminderTime = timeUntilEvent - (24 * 60 * 60 * 1000);
-            if (reminderTime > 0) {
-              setTimeout(() => {
-                new Notification(`Lembrete: ${ticket.event?.eventName || 'Evento'}`, {
-                  body: `Seu evento é amanhã! Não esqueça de levar seu ingresso.`,
-                  icon: '/favicon.ico',
-                });
-              }, reminderTime);
-              success("Lembrete ativado!", "Você receberá uma notificação 24h antes do evento");
-            } else {
-              success("Lembrete ativado!", "Você receberá uma notificação no dia do evento");
-            }
-          } else {
-            success("Permissão necessária", "Ative as notificações do navegador para receber lembretes");
-          }
-          setIsOpen(false);
-        });
-      } else {
-        success("Evento já passou", "Não é possível criar lembrete para eventos passados");
+  const item = (icon: IconName, label: string, onClick: () => void) => (
+    <button
+      key={label}
+      type="button"
+      className="dropdown-item d-flex align-items-center"
+      style={{ padding: "0.75rem 1rem", borderRadius: 8 }}
+      onClick={() => {
         setIsOpen(false);
-      }
-    }
-  };
+        toggleRef.current?.focus();
+        onClick();
+      }}
+    >
+      <Icon name={icon} className="me-2" style={{ width: 20 }} />
+      {label}
+    </button>
+  );
+
+  const copyCode = ticket.code && item("copy", "Copiar Código", () => copy(ticket.code!, "Código copiado!", "O código do ingresso foi copiado para a área de transferência"));
 
   return (
-    <>
-      <div className="d-flex align-items-center gap-2">
-        {/* Botão Ver Detalhes (à esquerda) */}
+    <div className="d-flex align-items-center gap-2">
+      <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onViewDetails(ticket)}>
+        <Icon name="ticket" size={16} className="me-2" />
+        Ver ingresso
+      </button>
+
+      <div className="position-relative" ref={menuRef}>
         <button
-          className="btn btn-sm btn-outline-primary"
-          onClick={() => onViewDetails(ticket)}
-          >
-          <Icon name="ticket" size={16} className="me-2" />
-          Ver ingresso
+          ref={toggleRef}
+          type="button"
+          className="btn btn-sm btn-outline-secondary"
+          onClick={() => setIsOpen(!isOpen)}
+          style={{ width: 44, padding: 0 }}
+          aria-label={`Mais ações para ${name}`}
+          aria-expanded={isOpen}
+        >
+          <Icon name="ellipsis-vertical" />
         </button>
 
-        {/* Menu Kebab (3 pontos) */}
-        <div className="position-relative" ref={menuRef}>
-          <button
-            className="btn btn-sm btn-outline-secondary"
-            onClick={() => setIsOpen(!isOpen)}
-            style={{
-              width: "44px", padding: 0,
-            }}
-            aria-label="Mais ações"
-            aria-expanded={isOpen}
-          >
-            <Icon name="ellipsis-vertical" />
-          </button>
-
         {isOpen && (
-          <div
-            className="dropdown-menu show position-absolute end-0"
-            style={{
-              minWidth: "220px",
-              borderRadius: "8px",
-              boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
-              border: "none",
-              padding: "0.5rem 0",
-              zIndex: 1000,
-            }}
-          >
-            {/* Ações para eventos ativos/próximos */}
-            {!isPast && (
+          <div className="dropdown-menu show position-absolute end-0" style={{ minWidth: 240, borderRadius: 8, boxShadow: "0 4px 16px rgba(0,0,0,0.15)", border: "none", padding: 8, zIndex: 1000 }}>
+            {isPast ? (
               <>
-                <button
-                  className="dropdown-item d-flex align-items-center"
-                  onClick={() => {
-                    setIsOpen(false);
-                    setShowDetails(true);
-                  }}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    borderRadius: "8px",
-                    margin: "0 0.5rem",
-                  }}
-                >
-                  <Icon name="file-down" className="me-2" style={{ width: "20px" }} />
-                  Gerar PDF
-                </button>
-                {ticket.code && (
-                  <button
-                    className="dropdown-item d-flex align-items-center"
-                    onClick={handleCopyCode}
-                    style={{
-                      padding: "0.75rem 1rem",
-                      borderRadius: "8px",
-                      margin: "0 0.5rem",
-                    }}
-                  >
-                    <Icon name="copy" className="me-2" style={{ width: "20px" }} />
-                    Copiar Código
-                  </button>
+                {item("star", "Avaliar Evento", () => onReview(ticket))}
+                {item("message-circle", "Enviar Feedback (NPS)", () => onFeedback(ticket))}
+                {copyCode}
+              </>
+            ) : (
+              <>
+                {item("file-down", "Gerar PDF", () => onViewDetails(ticket))}
+                {copyCode}
+                {item("share-2", "Compartilhar", share)}
+                {calendar && event?.date && (
+                  <>
+                    {item("bell", "Definir Lembrete", remind)}
+                    <hr className="dropdown-divider my-2" />
+                    <AddToCalendar eventName={name} date={event.date} location={event.location || ""} description={event.description || ""} compact />
+                    <hr className="dropdown-divider my-2" />
+                  </>
                 )}
-                <button
-                  className="dropdown-item d-flex align-items-center"
-                  onClick={handleShare}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    borderRadius: "8px",
-                    margin: "0 0.5rem",
-                  }}
-                >
-                  <Icon name="share-2" className="me-2" style={{ width: "20px" }} />
-                  Compartilhar
-                </button>
-                {ticket.event?.date && (
-                  <div style={{ margin: "0 0.5rem" }}>
-                    <AddToCalendar
-                      eventName={ticket.event?.eventName || ticket.event?.organizerName || "Evento"}
-                      date={ticket.event.date}
-                      location={ticket.event.location || ""}
-                      description={ticket.event.description || ""}
-                      compact={true}
-                    />
-                  </div>
-                )}
-                {ticket.event?.date && (
-                  <button
-                    className="dropdown-item d-flex align-items-center"
-                    onClick={handleSetReminder}
-                    style={{
-                      padding: "0.75rem 1rem",
-                      borderRadius: "8px",
-                      margin: "0 0.5rem",
-                    }}
-                  >
-                    <Icon name="bell" className="me-2" style={{ width: "20px" }} />
-                    Definir Lembrete
-                  </button>
-                )}
-                <button
-                  className="dropdown-item d-flex align-items-center"
-                  onClick={handleViewEvent}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    borderRadius: "8px",
-                    margin: "0 0.5rem",
-                  }}
-                >
-                  <Icon name="info" className="me-2" style={{ width: "20px" }} />
-                  Ver Informações do Evento
-                </button>
-                <hr className="dropdown-divider my-2" style={{ margin: "0.5rem 0" }} />
               </>
             )}
-
-            {/* Ações para eventos encerrados */}
-            {isPast && (
-              <>
-                <button
-                  className="dropdown-item d-flex align-items-center"
-                  onClick={() => {
-                    setIsOpen(false);
-                    onReview(ticket);
-                  }}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    borderRadius: "8px",
-                    margin: "0 0.5rem",
-                  }}
-                >
-                  <Icon name="star" className="me-2" style={{ width: "20px" }} />
-                  Avaliar Evento
-                </button>
-                <button
-                  className="dropdown-item d-flex align-items-center"
-                  onClick={() => {
-                    setIsOpen(false);
-                    onFeedback(ticket);
-                  }}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    borderRadius: "8px",
-                    margin: "0 0.5rem",
-                  }}
-                >
-                  <Icon name="message-circle" className="me-2" style={{ width: "20px" }} />
-                  Enviar Feedback (NPS)
-                </button>
-                {ticket.code && (
-                  <button
-                    className="dropdown-item d-flex align-items-center"
-                    onClick={handleCopyCode}
-                    style={{
-                      padding: "0.75rem 1rem",
-                      borderRadius: "8px",
-                      margin: "0 0.5rem",
-                    }}
-                  >
-                    <Icon name="copy" className="me-2" style={{ width: "20px" }} />
-                    Copiar Código
-                  </button>
-                )}
-                <button
-                  className="dropdown-item d-flex align-items-center"
-                  onClick={handleViewEvent}
-                  style={{
-                    padding: "0.75rem 1rem",
-                    borderRadius: "8px",
-                    margin: "0 0.5rem",
-                  }}
-                >
-                  <Icon name="info" className="me-2" style={{ width: "20px" }} />
-                  Ver Informações do Evento
-                </button>
-                <hr className="dropdown-divider my-2" style={{ margin: "0.5rem 0" }} />
-              </>
-            )}
+            {item("info", "Ver Informações do Evento", () => window.open(`/evento/${ticket.eventId}/`, "_blank", "noopener"))}
           </div>
         )}
-        </div>
       </div>
-
-      {/* Modal de Detalhes (para PDF) */}
-      {showDetails && (
-        <TicketDetails
-          ticket={ticket}
-          onClose={() => setShowDetails(false)}
-        />
-      )}
-
-      {/* Modal de Avaliação */}
-      {showReview && ticket.event && (
-        <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050 }}>
-          <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: "600px" }}>
-            <div className="modal-content">
-              <EventReview
-                eventId={ticket.eventId}
-                eventName={ticket.event?.eventName || ticket.event?.organizerName || "Evento"}
-                organizerUid={ticket.event?.organizerUid || ""}
-                onClose={() => setShowReview(false)}
-                onSuccess={() => setShowReview(false)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Feedback */}
-      {showFeedback && auth.currentUser && (
-        <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 1050 }}>
-          <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: "600px" }}>
-            <div className="modal-content">
-              <FeedbackForm
-                ticketId={ticket.id}
-                eventName={ticket.event?.eventName || "Evento"}
-                onClose={() => setShowFeedback(false)}
-                onSuccess={() => setShowFeedback(false)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   );
 }
-

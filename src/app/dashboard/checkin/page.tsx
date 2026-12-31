@@ -5,18 +5,27 @@ import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { MetricGrid } from "@/components/MetricGrid";
 import { Skeleton } from "@/components/Skeleton";
-import { formatEventDate } from "@/utils/dateUtils";
+import { formatEventDate, isEventUpcoming } from "@/utils/dateUtils";
 import { useEffect, useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { auth, db } from "@/lib/firebase";
+import { useOrganizer } from "@/hooks/useAccount";
+import { listen } from "@/lib/listen";
+import { LoadError } from "@/components/LoadError";
+import { db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
-import { onAuthStateChanged } from "firebase/auth";
-import { collection, query, where, getDocs, onSnapshot, doc, getDoc } from "firebase/firestore";
+import { collection, query, where, getDocsFromServer, type DocumentData } from "firebase/firestore";
 import { useToast } from "@/components/Toast";
 import { offlineStorage, type PendingValidation } from "@/utils/offlineStorage";
 import { SecurityMonitorCard } from "@/components/SecurityMonitorCard";
-import { QRCodeScanner } from "@/components/QRCodeScanner";
 import { ValidationFeedback } from "@/components/ValidationFeedback";
+
+const QRCodeScanner = dynamic(() => import("@/components/QRCodeScanner").then((m) => m.QRCodeScanner), { ssr: false });
+
+/** O evento de hoje ou o próximo vem primeiro; os encerrados ficam no fim. */
+const byDoorOrder = (a: { date: string }, b: { date: string }) =>
+  Number(isEventUpcoming(b.date)) - Number(isEventUpcoming(a.date))
+  || (isEventUpcoming(a.date) ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
 
 interface CheckInStats {
   total: number;
@@ -35,8 +44,10 @@ interface RecentCheckIn {
 export default function CheckInPage() {
   const router = useRouter();
   const { success, error: toastError } = useToast();
-  const [user, setUser] = useState<any>(null);
+  const { status, user } = useOrganizer();
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [countFailed, setCountFailed] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [events, setEvents] = useState<Array<{ id: string; eventName: string; date: string }>>([]);
   const [ticketCode, setTicketCode] = useState("");
@@ -86,37 +97,22 @@ export default function CheckInPage() {
 
   // Carregar eventos do organizador
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        setUser(currentUser);
-        
-        const eventsQuery = query(
-          collection(db, "events"),
-          where("organizerUid", "==", currentUser.uid)
-        );
-        
-        const eventsSnap = await getDocs(eventsQuery);
-        const eventsList = eventsSnap.docs.map(d => ({
-          id: d.id,
-          eventName: d.data().eventName || "Sem nome",
-          date: d.data().date || "",
-        }));
-        
-        setEvents(eventsList);
-        
-        // Selecionar primeiro evento automaticamente
-        if (eventsList.length > 0 && !selectedEventId) {
-          setSelectedEventId(eventsList[0].id);
-        }
-        
+    if (!user) return;
+    getDocsFromServer(query(collection(db, "events"), where("organizerUid", "==", user.uid)))
+      .then((snap) => {
+        const list = snap.docs
+          .filter((d) => d.data().draft !== true)
+          .map((d) => ({ id: d.id, eventName: d.data().eventName || "Sem nome", date: d.data().date || "" }))
+          .sort(byDoorOrder);
+        setEvents(list);
+        setSelectedEventId((current) => current ?? list[0]?.id ?? null);
         setLoading(false);
-      } else {
-        router.push("/login");
-      }
-    });
-
-    return () => unsub();
-  }, [router, selectedEventId]);
+      })
+      .catch((error) => {
+        console.error("Erro ao carregar eventos:", error);
+        setFailed(true);
+      });
+  }, [user]);
 
   // Carregar estatísticas e check-ins recentes
   useEffect(() => {
@@ -128,10 +124,12 @@ export default function CheckInPage() {
       where("eventId", "==", selectedEventId)
     );
 
-    const unsub = onSnapshot(ticketsQuery, (snap) => {
-      const tickets = snap.docs.map(d => d.data());
-      const total = tickets.length;
-      const checkedIn = tickets.filter(t => t.checkedIn || t.status === 'validado').length;
+    // Um pedido pode ter vários ingressos: a portaria conta pessoas
+    const people = (list: DocumentData[]) => list.reduce((sum, t) => sum + Number(t.quantity || 1), 0);
+    const unsub = listen(ticketsQuery, (docs) => {
+      const tickets = docs.map(d => d.data());
+      const total = people(tickets);
+      const checkedIn = people(tickets.filter(t => t.checkedIn || t.status === 'validado'));
       const pending = total - checkedIn;
       const percentage = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
 
@@ -154,7 +152,8 @@ export default function CheckInPage() {
         }));
 
       setRecentCheckIns(recent);
-    });
+      setCountFailed(false);
+    }, () => setCountFailed(true));
 
     return () => unsub();
   }, [selectedEventId, user]);
@@ -266,9 +265,17 @@ export default function CheckInPage() {
         toastError(errorMessage, errorDetails);
         inputRef.current?.focus();
       }
-    } catch (err: any) {
-      // Se estiver offline, salvar no IndexedDB para sincronizar depois
-      if (!isOnline || !navigator.onLine) {
+    } catch (err) {
+      // Sem internet (ou com Wi-Fi que não chega à internet: fetch falha com TypeError), guarda para enviar depois
+      if (!isOnline || !navigator.onLine || err instanceof TypeError) {
+        if (pendingValidations.some(p => p.ticketCode === codeOrId.trim() && p.eventId === selectedEventId)) {
+          inputRef.current?.focus();
+          setFeedbackStatus('error');
+          setFeedbackMessage("Ingresso já lido");
+          setFeedbackDetails("Este código já foi lido sem internet e está na fila de envio.");
+          setShowFeedback(true);
+          return;
+        }
         try {
           const reading = {
             ticketCode: codeOrId.trim(),
@@ -302,7 +309,9 @@ export default function CheckInPage() {
     }
   };
 
-  const selectedEvent = events.find(e => e.id === selectedEventId);
+  if (failed || status === "failed") {
+    return <div className="tx-page"><div className="container"><LoadError page title="Não conseguimos carregar o check-in" /></div></div>;
+  }
 
   if (loading) {
     return (
@@ -343,11 +352,12 @@ export default function CheckInPage() {
           </div>
         ) : (
           <>
+            {countFailed && isOnline && <div className="alert alert-warning" role="status">A contagem não carregou. A validação dos ingressos continua funcionando.</div>}
             <MetricGrid
               metrics={[
-                { icon: "ticket", label: "Vendidos", value: String(stats.total) },
-                { icon: "circle-check", label: "Validados", value: String(stats.checkedIn) },
-                { icon: "clock", label: "Faltam", value: String(stats.pending) },
+                { icon: "ticket", label: "Vendidos", value: countFailed ? "—" : String(stats.total) },
+                { icon: "circle-check", label: "Validados", value: countFailed ? "—" : String(stats.checkedIn) },
+                { icon: "clock", label: "Faltam", value: countFailed ? "—" : String(stats.pending) },
               ]}
             />
             <div className="row g-4">
@@ -442,22 +452,10 @@ export default function CheckInPage() {
       {/* Scanner de QR Code */}
       {showScanner && (
         <QRCodeScanner
-          onScanSuccess={async (decodedText) => {
-            // O QR Code contém o ticket.code (UUID), não o ID do documento
-            // Por padrão, tratamos como código (ticketCode), não como ticketId
-            const trimmed = decodedText.trim();
-            
-            // Fechar scanner imediatamente
+          onScanSuccess={(decodedText) => {
+            // O QR Code leva o código do ingresso, não o ID do documento
             setShowScanner(false);
-            
-            // Pequeno delay para garantir que o scanner foi fechado
-            setTimeout(() => {
-              // Sempre usar como código (o QR Code usa ticket.code)
-              validateTicket(trimmed);
-            }, 200);
-          }}
-          onScanError={(error) => {
-            console.error('Erro ao escanear:', error);
+            validateTicket(decodedText.trim());
           }}
           onClose={() => {
             setShowScanner(false);

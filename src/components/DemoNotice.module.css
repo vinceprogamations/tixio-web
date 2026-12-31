@@ -1,7 +1,7 @@
 .notice {
   position: fixed;
   left: 20px;
-  bottom: 20px;
+  bottom: calc(var(--tabbar) + 20px);
   z-index: 990; /* Abaixo das navbars, dos modais e do botão de acessibilidade */
   display: flex;
   align-items: flex-start;
@@ -48,7 +48,6 @@
   .notice {
     left: 12px;
     right: 80px;
-    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
     padding-left: 0.75rem;
   }
 

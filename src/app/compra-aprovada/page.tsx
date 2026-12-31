@@ -8,6 +8,8 @@ import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
+import { EmptyState } from "@/components/EmptyState";
+import { authErrorMessage } from "@/utils/authErrors";
 import { useToast } from "@/components/Toast";
 
 function CompraAprovadaContent() {
@@ -70,7 +72,7 @@ function CompraAprovadaContent() {
 
       if (response.ok) {
         // Fazer login automático
-        const userCredential = await signInWithEmailAndPassword(
+        await signInWithEmailAndPassword(
           auth,
           email.trim().toLowerCase(),
           password
@@ -85,13 +87,25 @@ function CompraAprovadaContent() {
       } else {
         toastError("Erro ao criar conta", result.error || "Tente novamente");
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Erro ao criar conta:", err);
-      toastError("Erro", err.message || "Erro ao criar conta");
+      toastError("Conta não criada", authErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
+
+  // Aberta sem uma compra, a página não pode dizer que houve uma
+  if (!ticketCode || !email) {
+    return (
+      <div className="tx-page">
+        <EmptyState page icon="ticket" title="Nenhuma compra para mostrar" text="Seus ingressos ficam na sua conta. Se acabou de comprar, abra o link da confirmação.">
+          <Link href="/usuario" className="btn btn-brand">Meus ingressos</Link>
+          <Link href="/evento" className="btn btn-secondary">Ver eventos</Link>
+        </EmptyState>
+      </div>
+    );
+  }
 
   return (
     <div className="tx-page">

@@ -358,4 +358,121 @@ Configurações salvas|Settings saved|Configuración guardada
 Suas escolhas já estão valendo.|Your choices are already in effect.|Tus elecciones ya están en vigor.
 Escolher o que aparece|Choose what is shown|Elegir lo que aparece
 Empresa|Company|Empresa
+Conta não criada|Account not created|Cuenta no creada
+Nenhuma compra para mostrar|No purchase to show|Ninguna compra para mostrar
+Seus ingressos ficam na sua conta. Se acabou de comprar, abra o link da confirmação.|Your tickets are in your account. If you just bought one, open the confirmation link.|Tus entradas están en tu cuenta. Si acabas de comprar, abre el enlace de la confirmación.
+Não conseguimos carregar|We couldn't load this|No pudimos cargar esto
+Não conseguimos carregar suas configurações|We couldn't load your settings|No pudimos cargar tu configuración
+Não conseguimos carregar o histórico|We couldn't load the history|No pudimos cargar el historial
+Não conseguimos carregar o check-in|We couldn't load check-in|No pudimos cargar el check-in
+Não conseguimos carregar o painel|We couldn't load the dashboard|No pudimos cargar el panel
+Não conseguimos carregar o perfil|We couldn't load the profile|No pudimos cargar el perfil
+Não conseguimos carregar o organizador|We couldn't load the organizer|No pudimos cargar el organizador
+Não conseguimos carregar seus favoritos|We couldn't load your favorites|No pudimos cargar tus favoritos
+Não conseguimos carregar seus ingressos|We couldn't load your tickets|No pudimos cargar tus entradas
+Não conseguimos carregar o relatório|We couldn't load the report|No pudimos cargar el informe
+Não conseguimos carregar os participantes|We couldn't load the attendees|No pudimos cargar los participantes
+Não conseguimos carregar as automações|We couldn't load the automations|No pudimos cargar las automatizaciones
+Não conseguimos abrir a criação de evento|We couldn't open event creation|No pudimos abrir la creación de eventos
+A contagem não carregou. A validação dos ingressos continua funcionando.|The count didn't load. Ticket validation still works.|El conteo no cargó. La validación de entradas sigue funcionando.
+Não foi possível criar o evento. Verifique sua conexão e tente de novo.|The event couldn't be created. Check your connection and try again.|No se pudo crear el evento. Revisa tu conexión e inténtalo de nuevo.
+Não foi possível salvar o rascunho. Verifique sua conexão e tente de novo.|The draft couldn't be saved. Check your connection and try again.|No se pudo guardar el borrador. Revisa tu conexión e inténtalo de nuevo.
+Um tipo não pode ter mais ingressos que o total do evento|A type can't have more tickets than the event total|Un tipo no puede tener más entradas que el total del evento
+Nome do tipo de ingresso|Ticket type name|Nombre del tipo de entrada
+Não foi possível salvar|Couldn't save|No se pudo guardar
+Tente de novo.|Try again.|Inténtalo de nuevo.
+Tente de novo em instantes.|Try again in a moment.|Inténtalo de nuevo en unos instantes.
+Evento publicado|Event published|Evento publicado
+Alteração salva|Change saved|Cambio guardado
+Evento não excluído|Event not deleted|Evento no eliminado
+Evento excluído|Event deleted|Evento eliminado
+Rascunhos não mudam por aqui|Drafts can't be changed here|Los borradores no se cambian aquí
+Use Publicar em cada rascunho.|Use Publish on each draft.|Usa Publicar en cada borrador.
+Eventos ativados|Events activated|Eventos activados
+Eventos desativados|Events deactivated|Eventos desactivados
+Publicar|Publish|Publicar
+Com descontos, sem a taxa do comprador|After discounts, without the buyer fee|Con descuentos, sin la tasa del comprador
+Vendas encerradas|Sales closed|Ventas cerradas
+Resultados|Results|Resultados
+Carregando eventos|Loading events|Cargando eventos
+Informe o nome da empresa.|Enter the company name.|Indica el nombre de la empresa.
+Informe seu nome completo.|Enter your full name.|Indica tu nombre completo.
+Informe seu e-mail.|Enter your email.|Indica tu correo.
+Informe sua senha.|Enter your password.|Indica tu contraseña.
+A senha precisa ter pelo menos 6 caracteres.|The password needs at least 6 characters.|La contraseña debe tener al menos 6 caracteres.
+Data de nascimento é obrigatória para clientes|Date of birth is required for customers|La fecha de nacimiento es obligatoria para clientes
+As senhas não coincidem|The passwords don't match|Las contraseñas no coinciden
+Os e-mails não coincidem|The emails don't match|Los correos no coinciden
+Não encontramos uma conta com este email.|We couldn't find an account with this email.|No encontramos una cuenta con este correo.
+Credenciais inválidas. Verifique email e senha, ou registre-se.|Invalid credentials. Check your email and password, or sign up.|Credenciales inválidas. Revisa tu correo y contraseña, o regístrate.
+Este e-mail já tem conta. Entre com a sua senha.|This email already has an account. Sign in with your password.|Este correo ya tiene cuenta. Entra con tu contraseña.
+Esta conta foi desativada.|This account has been disabled.|Esta cuenta fue desactivada.
+Muitas tentativas. Tente novamente em alguns minutos.|Too many attempts. Try again in a few minutes.|Demasiados intentos. Inténtalo de nuevo en unos minutos.
+Falha de rede. Verifique sua conexão.|Network error. Check your connection.|Error de red. Revisa tu conexión.
+Popup fechado antes da conclusão.|The popup was closed before finishing.|La ventana se cerró antes de terminar.
+Popup bloqueado. Tente novamente ou use outro método de login.|Popup blocked. Try again or use another sign-in method.|Ventana bloqueada. Inténtalo de nuevo o usa otro método.
+O login com Google ainda não funciona neste endereço. Use e-mail e senha.|Google sign-in doesn't work at this address yet. Use email and password.|El acceso con Google aún no funciona en esta dirección. Usa correo y contraseña.
+Não foi possível entrar agora. Tente de novo em alguns minutos.|Couldn't sign in right now. Try again in a few minutes.|No se pudo entrar ahora. Inténtalo de nuevo en unos minutos.
+Não foi possível sair. Tente de novo.|Couldn't sign out. Try again.|No se pudo cerrar sesión. Inténtalo de nuevo.
+Algo deu errado nesta página|Something went wrong on this page|Algo salió mal en esta página
+Tente de novo. Se continuar, volte ao início.|Try again. If it continues, go back to the home page.|Inténtalo de nuevo. Si continúa, vuelve al inicio.
+Ir para o início|Go to home|Ir al inicio
+Não encontramos esta página|We couldn't find this page|No encontramos esta página
+O endereço pode ter mudado ou estar incompleto.|The address may have changed or be incomplete.|La dirección puede haber cambiado o estar incompleta.
+Verifique sua conexão e tente novamente.|Check your connection and try again.|Revisa tu conexión e inténtalo de nuevo.
+Erro ao salvar|Couldn't save|Error al guardar
+Salvar interesses|Save interests|Guardar intereses
+Perfil preenchido|Profile completed|Perfil completado
+Interesses salvos!|Interests saved!|¡Intereses guardados!
+Seu feed será personalizado.|Your feed will be personalized.|Tu contenido será personalizado.
+Cidade salva!|City saved!|¡Ciudad guardada!
+Informação salva!|Information saved!|¡Información guardada!
+Data de nascimento salva!|Date of birth saved!|¡Fecha de nacimiento guardada!
+Adicionar ao calendário|Add to calendar|Añadir al calendario
+Avalie o Evento|Rate the event|Valora el evento
+Escolha uma nota|Choose a rating|Elige una nota
+Evento avaliado|Event reviewed|Evento valorado
+Avaliação enviada!|Review sent!|¡Valoración enviada!
+Obrigado por compartilhar sua experiência!|Thanks for sharing your experience!|¡Gracias por compartir tu experiencia!
+Obrigado pelo seu feedback!|Thanks for your feedback!|¡Gracias por tu opinión!
+Em uma escala de 0 a 10, o quanto você recomendaria este evento?|On a scale from 0 to 10, how likely are you to recommend this event?|En una escala de 0 a 10, ¿cuánto recomendarías este evento?
+Muito improvável|Very unlikely|Muy improbable
+Muito provável|Very likely|Muy probable
+Avaliação geral (opcional)|Overall rating (optional)|Valoración general (opcional)
+Comentários (opcional)|Comments (optional)|Comentarios (opcional)
+Enviar Feedback|Send feedback|Enviar opinión
+Lembrete pronto|Reminder ready|Recordatorio listo
+Abra o arquivo baixado para a agenda avisar às 9h da véspera.|Open the downloaded file so your calendar alerts you at 9 am the day before.|Abre el archivo descargado para que tu agenda avise a las 9 h de la víspera.
+Não foi possível gerar o PDF. Tente de novo.|The PDF couldn't be created. Try again.|No se pudo generar el PDF. Inténtalo de nuevo.
+Não foi possível copiar|Couldn't copy|No se pudo copiar
+Seu navegador bloqueou a cópia.|Your browser blocked copying.|Tu navegador bloqueó la copia.
+Avisos|Notices|Avisos
+Fechar aviso|Close notice|Cerrar aviso
+Preço mínimo|Minimum price|Precio mínimo
+Preço máximo|Maximum price|Precio máximo
+Ou selecione uma data específica:|Or pick a specific date:|O elige una fecha específica:
+Não conseguimos usar a câmera|We couldn't use the camera|No pudimos usar la cámara
+Permita o acesso nas configurações do navegador ou digite o código do ingresso.|Allow access in your browser settings or type the ticket code.|Permite el acceso en el navegador o escribe el código de la entrada.
+Digitar o código|Type the code|Escribir el código
+Ocupação|Occupancy|Ocupación
+Buscar participantes|Search attendees|Buscar participantes
+Lista de participantes|Attendee list|Lista de participantes
+Eventos salvos|Saved events|Eventos guardados
+Ingresso já lido|Ticket already scanned|Entrada ya leída
+Este código já foi lido sem internet e está na fila de envio.|This code was already scanned offline and is waiting to be sent.|Este código ya se leyó sin internet y está en la cola de envío.
+A compra não pôde ser concluída. O valor foi devolvido.|The purchase couldn't be completed. The amount was refunded.|La compra no pudo completarse. El importe fue devuelto.
+Não conseguimos carregar os cupons|We couldn't load the coupons|No pudimos cargar los cupones
+Código repetido|Duplicate code|Código repetido
+Você já tem um cupom com este código. Escolha outro.|You already have a coupon with this code. Choose another one.|Ya tienes un cupón con este código. Elige otro.
+Falha ao criar cupom|Couldn't create the coupon|No se pudo crear el cupón
+Falha ao remover cupom|Couldn't remove the coupon|No se pudo eliminar el cupón
+Falha ao criar promoter|Couldn't create the promoter|No se pudo crear el promotor
+Falha ao remover promoter|Couldn't remove the promoter|No se pudo eliminar el promotor
+Apenas empresas podem acessar o painel.|Only companies can access the dashboard.|Solo las empresas pueden acceder al panel.
+Não conseguimos carregar as tentativas. Tentaremos de novo em 30 segundos.|We couldn't load the attempts. We'll try again in 30 seconds.|No pudimos cargar los intentos. Lo intentaremos de nuevo en 30 segundos.
+Entradas do evento|Event entries|Entradas del evento
+Páginas de participantes|Attendee pages|Páginas de participantes
+Público por gênero|Audience by gender|Público por género
+Público por faixa etária|Audience by age group|Público por franja de edad
+Público por cidade|Audience by city|Público por ciudad
 `;

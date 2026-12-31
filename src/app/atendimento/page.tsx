@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Atendimento" };
+
 export default function AtendimentoPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,13 +13,13 @@ export default function AtendimentoPage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Canais de Atendimento</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Canais de Atendimento</h2>
               <div className="row g-3">
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="phone" size={28} className="mb-2" />
-                      <h5>Telefone</h5>
+                      <h3 className="h5">Telefone</h3>
                       <p className="mb-0 text-muted">(11) 3000-0000</p>
                       <small className="text-muted">Segunda a Sexta, 9h às 18h</small>
                     </div>
@@ -26,7 +29,7 @@ export default function AtendimentoPage() {
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="mail" size={28} className="mb-2" />
-                      <h5>E-mail</h5>
+                      <h3 className="h5">E-mail</h3>
                       <p className="mb-0 text-muted">contato@tixio.com.br</p>
                       <small className="text-muted">Resposta em até 24h</small>
                     </div>
@@ -36,7 +39,7 @@ export default function AtendimentoPage() {
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="messages-square" size={28} className="mb-2" />
-                      <h5>Chat Online</h5>
+                      <h3 className="h5">Chat Online</h3>
                       <p className="mb-0 text-muted">Disponível no site</p>
                       <small className="text-muted">Segunda a Sexta, 9h às 18h</small>
                     </div>
@@ -46,7 +49,7 @@ export default function AtendimentoPage() {
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="whatsapp" size={28} className="mb-2" />
-                      <h5>WhatsApp</h5>
+                      <h3 className="h5">WhatsApp</h3>
                       <p className="mb-0 text-muted">(11) 99999-9999</p>
                       <small className="text-muted">Segunda a Sexta, 9h às 18h</small>
                     </div>
@@ -56,7 +59,7 @@ export default function AtendimentoPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Perguntas Frequentes</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Perguntas Frequentes</h2>
               <div className="accordion" id="faqAccordion">
                 <div className="accordion-item">
                   <h2 className="accordion-header">

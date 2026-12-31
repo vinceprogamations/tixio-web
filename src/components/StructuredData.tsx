@@ -7,7 +7,7 @@ interface EventStructuredDataProps {
     id: string;
     eventName: string;
     description?: string;
-    location: string;
+    location?: string;
     date: string;
     price: number;
     imageUrl?: string;
@@ -26,7 +26,7 @@ export function EventStructuredData({ event }: EventStructuredDataProps) {
       "@context": "https://schema.org",
       "@type": "Event",
       "name": event.eventName,
-      "description": event.description || `${event.eventName} em ${event.location}`,
+      "description": event.description || `${event.eventName} em ${event.location || "local a confirmar"}`,
       "startDate": startDate,
       "endDate": endDate,
       "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
@@ -36,7 +36,7 @@ export function EventStructuredData({ event }: EventStructuredDataProps) {
         "name": event.location,
         "address": {
           "@type": "PostalAddress",
-          "addressLocality": event.location.split(',')[0] || event.location,
+          "addressLocality": event.location?.split(',')[0],
         }
       },
       "image": event.imageUrl || undefined,
@@ -59,7 +59,7 @@ export function EventStructuredData({ event }: EventStructuredDataProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
     />
   );
 }

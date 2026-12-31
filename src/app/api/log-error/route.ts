@@ -22,7 +22,7 @@ async function handleLogError(request: Request) {
     // Por enquanto, apenas log
 
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch {
     // Não falhar se o logging falhar
     return NextResponse.json({ success: false }, { status: 500 });
   }

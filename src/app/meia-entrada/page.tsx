@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Meia-entrada" };
+
 export default function MeiaEntradaPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,7 +13,7 @@ export default function MeiaEntradaPage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>O Que é Meia-Entrada?</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>O Que é Meia-Entrada?</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 A meia-entrada é um direito garantido por lei que permite que estudantes, idosos e pessoas com 
                 deficiência paguem 50% do valor do ingresso em eventos culturais, esportivos e de entretenimento.
@@ -18,7 +21,7 @@ export default function MeiaEntradaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Quem Tem Direito?</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Quem Tem Direito?</h2>
               <ul className="text-muted" style={{ lineHeight: 1.8 }}>
                 <li><strong>Estudantes:</strong> Portadores da Carteira de Identificação Estudantil (CIE) ou documento equivalente</li>
                 <li><strong>Idosos:</strong> Pessoas com 60 anos ou mais (com documento de identidade)</li>
@@ -28,10 +31,10 @@ export default function MeiaEntradaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Como Solicitar Meia-Entrada</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Como Solicitar Meia-Entrada</h2>
               <ol className="text-muted" style={{ lineHeight: 1.8 }}>
                 <li>Selecione o evento desejado</li>
-                <li>Escolha a opção "Meia-Entrada" durante a compra</li>
+                <li>Escolha a opção &quot;Meia-Entrada&quot; durante a compra</li>
                 <li>Faça upload dos documentos comprobatórios</li>
                 <li>Complete a compra normalmente</li>
                 <li>Apresente os documentos no dia do evento</li>
@@ -39,12 +42,12 @@ export default function MeiaEntradaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Documentos Necessários</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Documentos Necessários</h2>
               <div className="row g-3">
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <h6 className="fw-bold mb-2">Estudantes</h6>
+                      <h3 className="h6 fw-bold mb-2">Estudantes</h3>
                       <p className="mb-0 small text-muted">CIE, carteira estudantil válida ou comprovante de matrícula</p>
                     </div>
                   </div>
@@ -52,7 +55,7 @@ export default function MeiaEntradaPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <h6 className="fw-bold mb-2">Idosos</h6>
+                      <h3 className="h6 fw-bold mb-2">Idosos</h3>
                       <p className="mb-0 small text-muted">Documento de identidade com data de nascimento</p>
                     </div>
                   </div>
@@ -61,7 +64,7 @@ export default function MeiaEntradaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Importante</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Importante</h2>
               <div className="alert alert-warning border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
                 <ul className="mb-0" style={{ lineHeight: 1.8 }}>
                   <li>A quantidade de ingressos com meia-entrada pode ser limitada por evento</li>

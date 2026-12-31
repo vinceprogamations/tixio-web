@@ -3,7 +3,8 @@
 import { ApproxPrice } from "@/components/ApproxPrice";
 import { Icon, iconTone, type IconName } from "@/components/Icon";
 import { TrustBadges } from "@/components/TrustBadges";
-import { formatEventDate } from "@/utils/dateUtils";
+import { ticketOptions } from "@/utils/ticketOptions";
+import { formatEventDate, isEventUpcoming } from "@/utils/dateUtils";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -107,17 +108,13 @@ export default function EventDetailsPage() {
   }, [params.id, router]);
 
 
-  const ticketTypes: Array<{ id: string; label: string; price: number; tickets?: number }> = useMemo(() => {
-    const arr = Array.isArray(eventData?.ticketTypes) ? eventData.ticketTypes : [];
-    return arr.map((x) => ({ id: x.id, label: x.label, price: Number(x.price || eventData?.price || 0), tickets: x.tickets }));
-  }, [eventData]);
-
-  const unitPrice = useMemo(() => {
-    const fallback = Number(eventData?.price || 0);
-    if (!selectedTypeId) return ticketTypes[0]?.price ?? fallback;
-    const found = ticketTypes.find(t => t.id === selectedTypeId);
-    return found?.price ?? fallback;
-  }, [selectedTypeId, ticketTypes, eventData]);
+  const options = useMemo(() => ticketOptions(eventData ?? {}), [eventData]);
+  const selected = options.find((option) => option.id === selectedTypeId) ?? options[0];
+  const ticketTypes = options.filter((option) => option.id !== null);
+  const unitPrice = selected.price;
+  const availableTickets = selected.available;
+  const isPast = !!eventData && !isEventUpcoming(eventData.date);
+  const isClosed = isPast || eventData?.active === false;
 
   const feePercent = Number(eventData?.feePercent || 0);
   const total = useMemo(() => {
@@ -126,17 +123,15 @@ export default function EventDetailsPage() {
     return subtotal + fee;
   }, [unitPrice, qty, feePercent]);
 
-  function getAvailableTicketsForSelection(): number {
-    const globalAvailable = Number(eventData?.tickets || 0);
-    if (!selectedTypeId) return globalAvailable;
-    const selectedType = ticketTypes.find(t => t.id === selectedTypeId);
-    const typeAvailable = Number(selectedType?.tickets ?? NaN);
-    return Number.isFinite(typeAvailable) ? typeAvailable : globalAvailable;
+  function openCheckout() {
+    const query = new URLSearchParams({ qty: String(qty) });
+    if (selected.id) query.set("ticketType", selected.id);
+    router.push(`/evento/${params.id}/checkout?${query}`);
   }
 
   function handleOpenPayment() {
     const requested = Number(qty);
-    const available = getAvailableTicketsForSelection();
+    const available = availableTickets;
     if (!Number.isFinite(requested) || requested < 1) {
       const msg = "Informe uma quantidade válida (mínimo 1).";
       setError(msg);
@@ -160,19 +155,11 @@ export default function EventDetailsPage() {
     }
     
     setError(null);
-    // Redirecionar para página de checkout
-    const queryParams = new URLSearchParams({
-      qty: qty.toString(),
-    });
-    if (selectedTypeId) {
-      queryParams.set('ticketType', selectedTypeId);
-    }
-    router.push(`/evento/${params.id}/checkout?${queryParams.toString()}`);
+    openCheckout();
   }
 
-  const availableTickets = getAvailableTicketsForSelection();
   const isSoldOut = availableTickets <= 0;
-  const isDisabled = isSoldOut || eventData?.active === false;
+  const isDisabled = isSoldOut || isClosed;
 
   // A barra de compra do celular some quando a caixa de compra está na tela
   useEffect(() => {
@@ -203,7 +190,7 @@ export default function EventDetailsPage() {
     const offline = error === "offline";
     return (
       <div className="tx-page">
-        <EmptyState
+        <EmptyState page
           icon={offline ? "circle-alert" : "calendar-x"}
           title={offline ? "Não conseguimos carregar o evento" : "Evento não encontrado"}
           text={offline ? "Verifique sua conexão e tente de novo." : "Ele pode ter sido encerrado ou o link está incompleto."}
@@ -220,8 +207,7 @@ export default function EventDetailsPage() {
   const place = shortAddress || eventData.location;
   const date = formatEventDate(eventData.date, { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
   const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const activeType = selectedTypeId ?? ticketTypes[0]?.id;
-  const buyLabel = isSoldOut ? "Ingressos esgotados" : eventData.active === false ? "Vendas encerradas" : "Comprar ingresso";
+  const buyLabel = isClosed ? "Vendas encerradas" : isSoldOut ? "Ingressos esgotados" : "Comprar ingresso";
 
   return (
     <div className="event-details-page">
@@ -255,7 +241,7 @@ export default function EventDetailsPage() {
           <ul className={styles.meta}>
             <li><Icon name="calendar-days" size={20} />{date}</li>
             <li><Icon name="map-pin" size={20} />{place}</li>
-            {!isSoldOut && <li><Icon name="ticket" size={20} />{availableTickets} {availableTickets === 1 ? "ingresso disponível" : "ingressos disponíveis"}</li>}
+            {!isDisabled && <li><Icon name="ticket" size={20} />{availableTickets} {availableTickets === 1 ? "ingresso disponível" : "ingressos disponíveis"}</li>}
           </ul>
         </div>
       </header>
@@ -268,7 +254,7 @@ export default function EventDetailsPage() {
             <dl className={styles.facts}>
               <Fact icon="calendar-days" label="Data">{date}</Fact>
               <Fact icon="map-pin" label="Local">{place}</Fact>
-              <Fact icon="ticket" label="Ingressos disponíveis">{isSoldOut ? "Esgotado" : availableTickets}</Fact>
+              <Fact icon="ticket" label="Ingressos disponíveis">{isClosed ? "Vendas encerradas" : isSoldOut ? "Esgotado" : availableTickets}</Fact>
               <Fact icon="tag" label="Categoria">{eventData.category || "Não especificada"}</Fact>
             </dl>
             {eventData.ageRating && (
@@ -328,15 +314,15 @@ export default function EventDetailsPage() {
             <h2 id="comprar-titulo">Garanta seu ingresso</h2>
 
             {ticketTypes.length > 0 && (
-              <fieldset className={styles.types} disabled={eventData.active === false}>
+              <fieldset className={styles.types} disabled={isClosed}>
                 <legend className="visually-hidden">Tipo de ingresso</legend>
                 {ticketTypes.map((type) => (
                   <label key={type.id} className={styles.type}>
                     <input
                       type="radio"
                       name="ticketType"
-                      value={type.id}
-                      checked={activeType === type.id}
+                      value={type.id!}
+                      checked={selected.id === type.id}
                       onChange={() => {
                         setSelectedTypeId(type.id);
                         setQty(1);
@@ -353,7 +339,7 @@ export default function EventDetailsPage() {
               <div>
                 <span id="qtd" className="fw-semibold d-block">Quantidade</span>
                 <small className="text-muted">
-                  {isSoldOut ? "Esgotado" : `${availableTickets} ${availableTickets === 1 ? "disponível" : "disponíveis"}`}
+                  {isClosed ? "Vendas encerradas" : isSoldOut ? "Esgotado" : `${availableTickets} ${availableTickets === 1 ? "disponível" : "disponíveis"}`}
                 </small>
               </div>
               <div className={styles.stepper} role="group" aria-labelledby="qtd">
@@ -385,17 +371,16 @@ export default function EventDetailsPage() {
         </aside>
       </div>
 
-      {!boxVisible && !isDisabled && (
-        <div className={`${styles.buyBar} tx-buybar`}>
+      {!isDisabled && (
+        <div className={`${styles.buyBar} tx-buybar`} hidden={boxVisible}>
           <p>{brl(total)}<small>{qty} {qty === 1 ? "ingresso" : "ingressos"}{feePercent > 0 ? ", com taxas" : ""}</small></p>
-          <button type="button" className="btn btn-brand" onClick={() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Comprar</button>
+          <button type="button" className="btn btn-brand" onClick={() => boxRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}>Comprar</button>
         </div>
       )}
 
       {/* Modal de Restrição de Idade */}
-      {eventData?.ageRating && (
+      {eventData.ageRating && showAgeRestrictionModal && (
         <AgeRestrictionModal
-          isOpen={showAgeRestrictionModal}
           onClose={() => setShowAgeRestrictionModal(false)}
           rating={eventData.ageRating}
           userAge={userBirthDate ? validateAgeAccess(userBirthDate, eventData.ageRating).userAge : undefined}
@@ -404,13 +389,7 @@ export default function EventDetailsPage() {
           onBuyForAdult={() => {
             setShowAgeRestrictionModal(false);
             // Permitir compra mesmo sendo menor (com responsabilidade do adulto)
-            const queryParams = new URLSearchParams({
-              qty: qty.toString(),
-            });
-            if (selectedTypeId) {
-              queryParams.set('ticketType', selectedTypeId);
-            }
-            router.push(`/evento/${params.id}/checkout?${queryParams.toString()}`);
+            openCheckout();
           }}
         />
       )}

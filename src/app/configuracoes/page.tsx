@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, query, updateDoc, where, type DocumentData } from "firebase/firestore";
 import { Icon, type IconName } from "@/components/Icon";
+import { LoadError } from "@/components/LoadError";
 import { PushNotifications } from "@/components/PushNotifications";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { authHeader } from "@/lib/auth-header";
 import { auth, db } from "@/lib/firebase";
+import { loginUrl } from "@/utils/redirect";
 import { clearSearchHistory, DEFAULT_PREFERENCES, readSearchHistory, storePreferences, type DisplayPreferences } from "@/utils/preferences";
 
 interface Preferences extends DisplayPreferences {
@@ -53,10 +55,11 @@ export default function ConfiguracoesPage() {
   const [saved, setSaved] = useState(DEFAULTS);
   const [prefs, setPrefs] = useState(DEFAULTS);
   const [searches, setSearches] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<"save" | "test" | "export" | null>(null);
 
   useEffect(() => onAuthStateChanged(auth, async (current) => {
-    if (!current) return router.replace("/login");
+    if (!current) return router.replace(loginUrl());
     try {
       const data = (await getDoc(doc(db, "users", current.uid))).data() ?? {};
       const loaded: Preferences = { ...DEFAULTS };
@@ -70,11 +73,11 @@ export default function ConfiguracoesPage() {
       setUserDoc(data);
     } catch (error) {
       console.error("Erro ao carregar configurações:", error);
-      toastError("Configurações não carregadas", "Verifique sua conexão e recarregue a página.");
+      setFailed(true);
+      return;
     }
     setSearches(readSearchHistory());
     setUser(current);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [router]);
 
   const change = (patch: Partial<Preferences>) => setPrefs((current) => ({ ...current, ...patch }));
@@ -161,6 +164,7 @@ export default function ConfiguracoesPage() {
     </div>
   );
 
+  if (failed) return <div className="tx-page"><LoadError page title="Não conseguimos carregar suas configurações" /></div>;
   if (!user) {
     return (
       <div className="tx-page" aria-busy="true">

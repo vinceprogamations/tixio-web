@@ -1,4 +1,5 @@
 import { adminDb } from "@/lib/firebase-admin";
+import { brazilDay } from "@/lib/brazil-day";
 import { calculateOrder, type Coupon, type PricedEvent } from "@/lib/pricing";
 import { validateFirestoreId } from "@/utils/validation";
 
@@ -7,6 +8,9 @@ export class OrderError extends Error {
     super(message);
   }
 }
+
+/** Menor cobrança em reais que o Stripe aceita, em centavos. */
+const MIN_CHARGE = 50;
 
 /** Monta o pedido só com dados do banco. Nada de preço, taxa ou organizador vem do navegador. */
 export async function loadOrder(input: { eventId?: unknown; quantity?: unknown; ticketTypeId?: unknown; couponCode?: unknown }) {
@@ -18,6 +22,7 @@ export async function loadOrder(input: { eventId?: unknown; quantity?: unknown; 
 
   const event = (await adminDb.collection("events").doc(eventId).get()).data();
   if (!event || event.active === false || event.draft === true) throw new OrderError("Evento não disponível", 404);
+  if (event.date && event.date < brazilDay()) throw new OrderError("Este evento já aconteceu", 409);
   if (Number(event.tickets || 0) < quantity) throw new OrderError("Quantidade de ingressos indisponível", 409);
 
   let coupon: Coupon | null = null;
@@ -40,10 +45,14 @@ export async function loadOrder(input: { eventId?: unknown; quantity?: unknown; 
   if (type?.tickets !== undefined && Number(type.tickets) < quantity) {
     throw new OrderError("Quantidade de ingressos indisponível para este tipo", 409);
   }
+  let amounts;
   try {
-    const amounts = calculateOrder(event as PricedEvent, quantity, ticketTypeId, coupon);
-    return { eventId, quantity, organizerUid: String(event.organizerUid), couponId, ticketTypeId, ...amounts };
+    amounts = calculateOrder(event as PricedEvent, quantity, ticketTypeId, coupon);
   } catch {
     throw new OrderError("Tipo de ingresso inválido");
   }
+  if (amounts.total < MIN_CHARGE) {
+    throw new OrderError(coupon ? "Com este cupom o total fica abaixo de R$ 0,50, o mínimo para pagar com cartão" : "O total precisa ser de pelo menos R$ 0,50");
+  }
+  return { eventId, quantity, organizerUid: String(event.organizerUid), couponId, ticketTypeId, ...amounts };
 }

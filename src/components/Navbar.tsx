@@ -5,71 +5,21 @@ import { TixioLogo } from "@/components/TixioLogo";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { auth, db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import { User } from 'firebase/auth';
+import { useSession } from '@/hooks/useAccount';
 import Spinner from './Spinner';
-import { useToast } from './Toast';
 import { LogoutConfirmModal } from './ui/LogoutConfirmModal';
-
-interface UserDoc {
-  type?: "person" | "company";
-  name?: string;
-  photoURL?: string;
-}
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [userType, setUserType] = useState<"person" | "company" | null>(null);
+  const { loading: isLoading, user, type: userType } = useSession();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { warning } = useToast();
-
-  useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(async (user) => {
-      setUser(user);
-      setIsLoading(false);
-      if (user) {
-        try {
-          const ref = doc(db, 'users', user.uid);
-          const snap = await getDoc(ref);
-          if (snap.exists()) {
-            const data = snap.data() as UserDoc;
-            setUserType(data.type ?? null);
-          } else {
-            setUserType(null);
-          }
-        } catch {
-          setUserType(null);
-        }
-      } else {
-        setUserType(null);
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
-
   // Fecha o menu do celular ao trocar de página
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  const handleLogout = async () => {
-    try {
-      await auth.signOut();
-    } catch (error) {
-      console.error('Erro ao fazer logout:', error);
-    }
-  };
-
-  const isActive = (path: string) => {
-    return pathname === path;
-  };
-
-  // Modo escuro removido a pedido
+  const isActive = (path: string) => (pathname.replace(/\/$/, "") || "/") === path;
 
   if (isLoading) {
     return (
@@ -110,7 +60,8 @@ export default function Navbar() {
           <ul className="navbar-nav me-auto">
             <li className="nav-item">
               <Link 
-                className={`nav-link fw-500 ${isActive('/') ? 'active' : ''}`} 
+                className={`nav-link fw-500 ${isActive('/') ? 'active' : ''}`}
+                  aria-current={isActive('/') ? 'page' : undefined}
                 href="/"
               >
                 Início
@@ -118,7 +69,8 @@ export default function Navbar() {
             </li>
             <li className="nav-item">
               <Link 
-                className={`nav-link fw-500 ${isActive('/evento') ? 'active' : ''}`} 
+                className={`nav-link fw-500 ${isActive('/evento') ? 'active' : ''}`}
+                  aria-current={isActive('/evento') ? 'page' : undefined}
                 href="/evento"
               >
                 Eventos
@@ -127,7 +79,8 @@ export default function Navbar() {
             {user && userType === 'company' && (
               <li className="nav-item">
                 <Link 
-                  className={`nav-link fw-500 ${isActive('/dashboard') ? 'active' : ''}`} 
+                  className={`nav-link fw-500 ${isActive('/dashboard') ? 'active' : ''}`}
+                  aria-current={isActive('/dashboard') ? 'page' : undefined}
                   href="/dashboard"
                 >
                   Painel
@@ -137,7 +90,8 @@ export default function Navbar() {
             {user && (
               <li className="nav-item">
                 <Link 
-                  className={`nav-link fw-500 ${(userType === 'company' ? isActive('/dashboard/perfil') : isActive('/usuario')) ? 'active' : ''}`} 
+                  className={`nav-link fw-500 ${(userType === 'company' ? isActive('/dashboard/perfil') : isActive('/usuario')) ? 'active' : ''}`}
+                  aria-current={(userType === 'company' ? isActive('/dashboard/perfil') : isActive('/usuario')) ? 'page' : undefined}
                   href={userType === 'company' ? '/dashboard/perfil' : '/usuario'}
                 >
                   Meu perfil
@@ -167,15 +121,14 @@ export default function Navbar() {
                 </li>
                 
                 <li className="nav-item dropdown">
-                  <a 
-                    className="nav-link dropdown-toggle fw-500" 
-                    href="#" 
-                    role="button" 
-                    data-bs-toggle="dropdown" 
+                  <button
+                    type="button"
+                    className="nav-link dropdown-toggle fw-500 border-0 bg-transparent"
+                    data-bs-toggle="dropdown"
                     aria-expanded="false"
                   >
                     Olá, {user.displayName || user.email?.split('@')[0]}
-                  </a>
+                  </button>
                   <ul className="dropdown-menu dropdown-menu-end" style={{ border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.15)', borderRadius: '8px' }}>
                     <li>
                       <Link className="dropdown-item" href={userType === 'company' ? '/dashboard/perfil' : '/usuario'} style={{ padding: '0.75rem 1rem' }}>
@@ -188,6 +141,14 @@ export default function Navbar() {
                         <Link className="dropdown-item" href="/dashboard" style={{ padding: '0.75rem 1rem' }}>
                           <Icon name="layout-dashboard" className="me-2" />
                           Painel
+                        </Link>
+                      </li>
+                    )}
+                    {userType === 'company' && (
+                      <li>
+                        <Link className="dropdown-item" href="/usuario" style={{ padding: '0.75rem 1rem' }}>
+                          <Icon name="ticket" className="me-2" />
+                          Meus ingressos
                         </Link>
                       </li>
                     )}
@@ -221,7 +182,8 @@ export default function Navbar() {
             ) : (
               <li className="nav-item">
                 <Link 
-                  className={`nav-link fw-500 ${isActive('/login') ? 'active' : ''}`} 
+                  className={`nav-link fw-500 ${isActive('/login') ? 'active' : ''}`}
+                  aria-current={isActive('/login') ? 'page' : undefined}
                   href="/login"
                 >
                   Entrar

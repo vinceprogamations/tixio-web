@@ -27,4 +27,4 @@ async function handleTest(request: Request) {
   }
 }
 
-export const POST = withRateLimit(handleTest, { maxRequests: 3, windowMs: 60 * 1000 });
+export const POST = withRateLimit(handleTest, { maxRequests: 3, windowMs: 60 * 60 * 1000 });

@@ -3,41 +3,12 @@
 import { Icon, type IconName } from "@/components/Icon";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
-import { auth, db } from "@/lib/firebase";
-import { User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { LogoutConfirmModal } from "@/components/ui/LogoutConfirmModal";
+import { useSession } from "@/hooks/useAccount";
 import styles from "./BottomTabBar.module.css";
 
 export function BottomTabBar() {
   const pathname = usePathname();
-  const [user, setUser] = useState<User | null>(null);
-  const [userType, setUserType] = useState<"person" | "company" | null>(null);
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(async (user) => {
-      setUser(user);
-      if (user) {
-        try {
-          const ref = doc(db, "users", user.uid);
-          const snap = await getDoc(ref);
-          if (snap.exists()) {
-            const data = snap.data();
-            setUserType(data.type ?? null);
-          } else {
-            setUserType(null);
-          }
-        } catch {
-          setUserType(null);
-        }
-      } else {
-        setUserType(null);
-      }
-    });
-    return () => unsubscribe();
-  }, []);
+  const { user, type: userType } = useSession();
 
   // Tabs adaptadas: empresas não veem "Ingressos"
   const tabs = [
@@ -109,7 +80,6 @@ export function BottomTabBar() {
         ))}
       </nav>
 
-      <LogoutConfirmModal isOpen={showLogoutModal} onClose={() => setShowLogoutModal(false)} />
     </>
   );
 }

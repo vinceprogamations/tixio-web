@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { readAccessibility } from "@/utils/accessibilityOptions";
 import styles from "./Carousel.module.css";
 
 export interface CarouselSlide {
@@ -20,9 +21,9 @@ export function Carousel({ data, interval = 7000 }: { data: CarouselSlide[]; int
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
 
-  // Quem pediu menos movimento no sistema troca os slides na mão
+  // Quem pediu menos movimento, no sistema ou no menu de acessibilidade, troca os slides na mão
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || readAccessibility().reduceMotion) setPlaying(false);
   }, []);
 
   useEffect(() => {

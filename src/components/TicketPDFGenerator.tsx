@@ -1,10 +1,8 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { useToast } from "@/components/Toast";
 import { parseEventDate } from "@/utils/dateUtils";
-import React from "react";
-import jsPDF from "jspdf";
+import { useState } from "react";
 import QRCode from "qrcode";
 
 interface TicketPDFGeneratorProps {
@@ -37,6 +35,7 @@ const STUB_WIDTH = 58;
 const PADDING = 10;
 
 async function buildTicketPDF(ticket: Ticket) {
+  const { default: jsPDF } = await import("jspdf"); // só quem baixa o PDF carrega a biblioteca
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const left = CARD.x + PADDING;
   const stubX = CARD.x + CARD.width - STUB_WIDTH;
@@ -138,26 +137,29 @@ async function buildTicketPDF(ticket: Ticket) {
 }
 
 export function TicketPDFGenerator({ ticket }: TicketPDFGeneratorProps) {
-  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const generatePDF = async () => {
+    setBusy(true);
+    setFailed(false);
     try {
       const doc = await buildTicketPDF(ticket);
       doc.save(`ingresso-${ticket.code || ticket.id}.pdf`);
     } catch (error) {
       console.error("Erro ao gerar PDF:", error);
-      toast.error("Não foi possível gerar o PDF", "Tente de novo.");
+      setFailed(true);
     }
+    setBusy(false);
   };
 
   return (
-    <button
-      type="button"
-      className="btn btn-brand w-100"
-      onClick={generatePDF}
-    >
-      <Icon name="file-down" className="me-2" />
-      Baixar PDF
-    </button>
+    <>
+      <button type="button" className="btn btn-brand w-100" onClick={generatePDF} disabled={busy}>
+        {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <Icon name="file-down" className="me-2" />}
+        Baixar PDF
+      </button>
+      {failed && <p className="alert alert-danger py-2 mb-0" role="alert">Não foi possível gerar o PDF. Tente de novo.</p>}
+    </>
   );
 }

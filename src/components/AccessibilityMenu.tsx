@@ -62,7 +62,7 @@ export function AccessibilityMenu() {
       <div id="painel-acessibilidade" className={styles.panel} role="region" aria-label="Opções de acessibilidade" hidden={!open}>
         <div className={styles.header}>
           <h2><Icon name="accessibility" size={20} />Acessibilidade</h2>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Fechar"><Icon name="x" size={18} /></button>
+          <button type="button" onClick={() => { setOpen(false); buttonRef.current?.focus(); }} aria-label="Fechar"><Icon name="x" size={18} /></button>
         </div>
 
         <div className={styles.size} role="group" aria-label="Tamanho do texto">

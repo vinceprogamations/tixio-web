@@ -10,7 +10,9 @@ async function handleGetValidationAttempts(request: Request) {
     const organizerUid = await getRequestUid(request);
     if (!organizerUid) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    const hours = Number(new URL(request.url).searchParams.get('hours')) || 24;
+    const params = new URL(request.url).searchParams;
+    const eventId = params.get('eventId');
+    const hours = Number(params.get('hours')) || 24;
     const since = Date.now() - hours * 60 * 60 * 1000;
     const snap = await adminDb.collection('validationAttempts')
       .where('organizerUid', '==', organizerUid).where('status', '==', 'failed').get();
@@ -18,7 +20,8 @@ async function handleGetValidationAttempts(request: Request) {
     const counts: Record<string, number> = {};
     let totalAttempts = 0;
     for (const doc of snap.docs) {
-      const { ticketCode, timestamp } = doc.data();
+      const { ticketCode, timestamp, eventId: attemptEvent } = doc.data();
+      if (eventId && attemptEvent !== eventId) continue;
       if (!timestamp || timestamp.toMillis() < since) continue;
       totalAttempts++;
       counts[ticketCode] = (counts[ticketCode] || 0) + 1;

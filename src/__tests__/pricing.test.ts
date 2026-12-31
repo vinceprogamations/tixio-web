@@ -16,6 +16,11 @@ describe('cálculo do pedido (centavos)', () => {
     expect(calculateOrder(event, 1, 'pista', { tipo: 'percent', valor: -50 }).discount).toBe(0);
   });
 
+  it('não troca o preço zero de um tipo pelo preço do evento', () => {
+    expect(calculateOrder({ price: 50, ticketTypes: [{ id: 'cortesia', price: 0 }] }, 1, 'cortesia').total).toBe(0);
+    expect(calculateOrder({ price: 50, ticketTypes: [{ id: 'antigo' }] }, 1, 'antigo').total).toBe(5000);
+  });
+
   it('recusa tipo de ingresso inexistente', () => {
     expect(() => calculateOrder(event, 1, 'gratis')).toThrow('INVALID_TICKET_TYPE');
   });

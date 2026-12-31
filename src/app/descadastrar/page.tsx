@@ -17,7 +17,7 @@ export default function UnsubscribePage() {
   if (state === "done") {
     return (
       <div className="tx-page">
-        <EmptyState icon="circle-check" title="Pronto, você não recebe mais ofertas" text="Comprovantes e lembretes dos seus ingressos continuam chegando.">
+        <EmptyState page icon="circle-check" title="Pronto, você não recebe mais ofertas" text="Comprovantes e lembretes dos seus ingressos continuam chegando.">
           <Link href="/configuracoes" className="btn btn-secondary">Ver minhas configurações</Link>
         </EmptyState>
       </div>
@@ -25,7 +25,7 @@ export default function UnsubscribePage() {
   }
   return (
     <div className="tx-page">
-      <EmptyState
+      <EmptyState page
         icon={state === "failed" ? "circle-alert" : "mail"}
         title={state === "failed" ? "Este link não funcionou" : "Parar de receber ofertas?"}
         text={state === "failed" ? "Você também pode desligar os e-mails promocionais nas configurações da conta." : "Você continua recebendo comprovantes e lembretes dos seus ingressos."}

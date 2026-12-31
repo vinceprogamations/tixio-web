@@ -1,0 +1,23 @@
+.scale {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 4px;
+}
+
+.score {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #f5f5f7;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.score:hover { background: var(--brand-soft); }
+.score:has(:checked) { background: var(--action); color: #fff; }
+.score:has(:focus-visible) { outline: 3px solid var(--brand-text); outline-offset: 2px; }
+
+@media (max-width: 575px) {
+  .scale { grid-template-columns: repeat(6, 1fr); }
+}

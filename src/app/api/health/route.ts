@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
+import { withRateLimit } from '@/utils/rateLimiter';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, limit } from 'firebase/firestore';
+import { collection, getDocsFromServer, query, limit } from 'firebase/firestore';
 
 /**
  * Health Check Endpoint
  * Retorna status dos serviços críticos
  */
-export const revalidate = 60; // Revalidar a cada 60 segundos
+// Sem isto a resposta era a da hora da compilação, mesmo com o banco fora do ar
+export const dynamic = 'force-dynamic';
 
-export async function GET() {
+async function checkHealth() {
   const health = {
     status: 'healthy',
     timestamp: new Date().toISOString(),
@@ -23,9 +25,10 @@ export async function GET() {
   try {
     // Verificar conexão com Firestore
     try {
-      await getDocs(query(collection(db, 'events'), limit(1)));
+      // getDocs devolveria uma lista vazia do cache com o banco fora do ar, sem erro
+      await getDocsFromServer(query(collection(db, 'events'), limit(1)));
       health.services.database = 'healthy';
-    } catch (dbError) {
+    } catch {
       health.services.database = 'unhealthy';
       health.status = 'degraded';
     }
@@ -37,7 +40,7 @@ export async function GET() {
       health.services.stripe = 'not_configured';
       health.status = 'degraded';
     }
-  } catch (error) {
+  } catch {
     health.status = 'unhealthy';
     return NextResponse.json(health, { status: 503 });
   }
@@ -46,3 +49,4 @@ export async function GET() {
   return NextResponse.json(health, { status: statusCode });
 }
 
+export const GET = withRateLimit(checkHealth, { maxRequests: 30, windowMs: 60 * 1000 });

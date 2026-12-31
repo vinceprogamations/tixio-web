@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Retirada por terceiros" };
+
 export default function RetiradaTerceirosPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,7 +13,7 @@ export default function RetiradaTerceirosPage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Autorização para Retirada</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Autorização para Retirada</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 É possível autorizar uma terceira pessoa para retirar seus ingressos, seja em pontos físicos ou no 
                 local do evento. Para isso, é necessário seguir alguns procedimentos de segurança.
@@ -18,19 +21,19 @@ export default function RetiradaTerceirosPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Como Autorizar</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Como Autorizar</h2>
               <ol className="text-muted" style={{ lineHeight: 1.8 }}>
                 <li>Acesse sua conta na Tixio</li>
-                <li>Vá até a seção "Meus Ingressos"</li>
+                <li>Vá até a seção &quot;Meus Ingressos&quot;</li>
                 <li>Selecione o evento desejado</li>
-                <li>Clique em "Autorizar Retirada por Terceiro"</li>
+                <li>Clique em &quot;Autorizar Retirada por Terceiro&quot;</li>
                 <li>Preencha os dados da pessoa autorizada</li>
                 <li>Envie a autorização por e-mail</li>
               </ol>
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Documentos Necessários</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Documentos Necessários</h2>
               <p className="text-muted mb-3" style={{ lineHeight: 1.8 }}>
                 A pessoa autorizada deve apresentar no momento da retirada:
               </p>
@@ -43,7 +46,7 @@ export default function RetiradaTerceirosPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Regras Importantes</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Regras Importantes</h2>
               <div className="alert alert-warning border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 10%, var(--white))" }}>
                 <ul className="mb-0" style={{ lineHeight: 1.8 }}>
                   <li>A autorização deve ser feita com pelo menos 24 horas de antecedência</li>
@@ -56,7 +59,7 @@ export default function RetiradaTerceirosPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Cancelar Autorização</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Cancelar Autorização</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Você pode cancelar uma autorização a qualquer momento através da sua conta. Após o cancelamento, 
                 apenas você poderá retirar os ingressos.

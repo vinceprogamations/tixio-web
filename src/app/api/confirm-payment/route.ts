@@ -33,8 +33,9 @@ async function handleConfirmPayment(request: Request) {
       return NextResponse.json({ error: 'Pagamento não foi concluído com sucesso' }, { status: 400 });
     }
     if (result.status === 'refunded') {
+      const reason = result.eventGone === undefined ? 'A compra não pôde ser concluída' : `${result.eventGone ? 'O evento saiu do ar' : 'Os ingressos acabaram'} antes da confirmação`;
       return NextResponse.json(
-        { error: 'Os ingressos acabaram antes da confirmação. O valor foi devolvido.', code: 'REFUNDED' },
+        { error: `${reason}. O valor foi devolvido.`, code: 'REFUNDED' },
         { status: 409 }
       );
     }

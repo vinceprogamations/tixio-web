@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Pontos de venda" };
+
 export default function PontosVendaPage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,7 +13,7 @@ export default function PontosVendaPage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Venda Online</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Venda Online</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 A forma mais conveniente de comprar seus ingressos é através do nosso site. Você pode comprar a qualquer 
                 momento, de qualquer lugar, e receber seus ingressos instantaneamente por e-mail.
@@ -18,7 +21,7 @@ export default function PontosVendaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Pontos de Retirada Física</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Pontos de Retirada Física</h2>
               <p className="text-muted mb-3" style={{ lineHeight: 1.8 }}>
                 Para eventos que oferecem retirada física, você pode retirar seus ingressos nos seguintes pontos:
               </p>
@@ -27,7 +30,7 @@ export default function PontosVendaPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <h6 className="fw-bold mb-2">São Paulo - Centro</h6>
+                      <h3 className="h6 fw-bold mb-2">São Paulo - Centro</h3>
                       <p className="mb-1 small text-muted">Rua Exemplo, 123 - Centro</p>
                       <p className="mb-0 small text-muted">Segunda a Sexta: 9h às 18h</p>
                     </div>
@@ -36,7 +39,7 @@ export default function PontosVendaPage() {
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
-                      <h6 className="fw-bold mb-2">São Paulo - Zona Sul</h6>
+                      <h3 className="h6 fw-bold mb-2">São Paulo - Zona Sul</h3>
                       <p className="mb-1 small text-muted">Av. Exemplo, 456 - Zona Sul</p>
                       <p className="mb-0 small text-muted">Segunda a Sexta: 9h às 18h</p>
                     </div>
@@ -46,7 +49,7 @@ export default function PontosVendaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Retirada no Local do Evento</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Retirada no Local do Evento</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Alguns eventos permitem retirada de ingressos diretamente no local, no dia do evento. Consulte as 
                 informações específicas na página do evento ou entre em contato com o organizador.
@@ -54,7 +57,7 @@ export default function PontosVendaPage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Documentos Necessários</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Documentos Necessários</h2>
               <ul className="text-muted" style={{ lineHeight: 1.8 }}>
                 <li>Documento de identidade com foto (RG, CNH ou Passaporte)</li>
                 <li>Comprovante de compra (e-mail ou código de confirmação)</li>

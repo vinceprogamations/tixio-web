@@ -1,6 +1,7 @@
 import { readPreferences } from "@/utils/preferences";
 export function parseEventDate(dateString?: string | null): Date | null {
-  if (!dateString) {
+  // O valor vem do banco: um tipo inesperado não pode derrubar a lista inteira
+  if (!dateString || typeof dateString !== "string") {
     return null;
   }
 

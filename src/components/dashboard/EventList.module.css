@@ -175,6 +175,13 @@
   font-weight: 600;
 }
 
+.type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  grid-column: 1 / -1;
+}
+
 .wide {
   grid-column: 1 / -1;
 }

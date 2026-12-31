@@ -6,13 +6,15 @@ import { categoryIcon } from "@/constants";
 import { Icon } from "@/components/Icon";
 export const dynamic = 'force-dynamic';
 
+import { brazilDay } from "@/lib/brazil-day";
 import { parseEventDate } from "@/utils/dateUtils";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
-import { onAuthStateChanged } from "firebase/auth";
+import { useOrganizer } from "@/hooks/useAccount";
+import { LoadError } from "@/components/LoadError";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import dynamicImport from "next/dynamic";
 import { AgeRating } from "@/components/AgeRatingBadge";
@@ -22,13 +24,12 @@ const MapPicker = dynamicImport(() => import("@/components/MapPicker"), { ssr: f
 
 export default function NovoEventoPage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const { status, data: account } = useOrganizer();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [success, setSuccess] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
 
   // Seção 1: Informações Básicas e Identidade
   const [eventName, setEventName] = useState("");
@@ -58,17 +59,6 @@ export default function NovoEventoPage() {
   const [ticketTypes, setTicketTypes] = useState<Array<{ id: string; label: string; price: string; tickets: string }>>([
     { id: "default", label: "Inteira", price: "", tickets: "" },
   ]);
-
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
-      setLoading(false);
-    });
-    return () => unsub();
-  }, [router]);
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -135,6 +125,13 @@ export default function NovoEventoPage() {
       newErrors.descricao = "Descrição deve ter pelo menos 10 caracteres";
     }
     
+    const badType = ticketTypes.find((tt) => tt.label.trim() && ((tt.price && !(parseFloat(tt.price) > 0)) || (tt.tickets && !(parseInt(tt.tickets, 10) > 0))));
+    if (badType) {
+      newErrors.ticketTypes = `${badType.label.trim()}: o preço e a quantidade precisam ser maiores que zero`;
+    } else if (ticketTypes.some((tt) => tt.label.trim() && parseInt(tt.tickets, 10) > parseInt(tickets, 10))) {
+      newErrors.ticketTypes = "Um tipo não pode ter mais ingressos que o total do evento";
+    }
+
     if (capacidade) {
       const cap = parseInt(capacidade, 10);
       if (!Number.isNaN(cap) && cap > 0 && parseInt(tickets, 10) > cap) {
@@ -149,7 +146,8 @@ export default function NovoEventoPage() {
       const firstErrorField = Object.keys(newErrors)[0];
       const element = document.querySelector(`[name="${firstErrorField}"]`) || 
                      document.querySelector(`#${firstErrorField}`);
-      element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element?.scrollIntoView({ block: 'center' });
+      if (element instanceof HTMLElement) element.focus({ preventScroll: true });
       return;
     }
     
@@ -172,7 +170,7 @@ export default function NovoEventoPage() {
 
       await addDoc(collection(db, "events"), {
         organizerUid: auth.currentUser.uid,
-        organizerName: auth.currentUser.displayName || "",
+        organizerName: account?.name || auth.currentUser.displayName || "",
         eventName,
         location: local,
         latitude: lat ? parseFloat(lat) : undefined,
@@ -198,10 +196,10 @@ export default function NovoEventoPage() {
       setTimeout(() => {
         router.push("/dashboard");
       }, 2000);
-    } catch (err: any) {
-      setError(err?.message ?? "Falha ao criar evento");
-    } finally {
-      setSaving(false);
+    } catch (err) {
+      console.error("Erro ao criar evento:", err);
+      setError("Não foi possível criar o evento. Verifique sua conexão e tente de novo.");
+      setSaving(false); // depois do sucesso os botões ficam desligados, para não criar duas vezes
     }
   }
 
@@ -256,7 +254,7 @@ export default function NovoEventoPage() {
         updatedAt: unknown;
       } = {
         organizerUid: auth.currentUser.uid,
-        organizerName: auth.currentUser.displayName || "",
+        organizerName: account?.name || auth.currentUser.displayName || "",
         active: false, // Rascunhos sempre começam inativos
         draft: true,
         createdAt: serverTimestamp(),
@@ -298,9 +296,9 @@ export default function NovoEventoPage() {
       setTimeout(() => {
         router.push("/dashboard");
       }, 2000);
-    } catch (err: any) {
-      setError(err?.message ?? "Falha ao salvar rascunho");
-    } finally {
+    } catch (err) {
+      console.error("Erro ao salvar rascunho:", err);
+      setError("Não foi possível salvar o rascunho. Verifique sua conexão e tente de novo.");
       setSavingDraft(false);
     }
   }
@@ -358,7 +356,11 @@ export default function NovoEventoPage() {
     }
   }
 
-  if (loading) {
+  if (status === "failed") {
+    return <div className="tx-page"><div className="container" style={{ maxWidth: 800 }}><LoadError title="Não conseguimos abrir a criação de evento" /></div></div>;
+  }
+
+  if (status === "loading") {
     return (
       <div className="tx-page" aria-busy="true">
         <p role="status" className="visually-hidden">Carregando</p>
@@ -415,7 +417,6 @@ export default function NovoEventoPage() {
                   }
                 }}
                 onBlur={() => {
-                  setTouchedFields(prev => ({ ...prev, eventName: true }));
                   if (!eventName || eventName.trim().length < 3) {
                     setFieldErrors(prev => ({ ...prev, eventName: "Nome do evento deve ter pelo menos 3 caracteres" }));
                   }
@@ -437,8 +438,8 @@ export default function NovoEventoPage() {
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Categorias</label>
-              <div className={`d-flex flex-wrap gap-2 mb-3 ${fieldErrors.categories ? 'border border-danger rounded p-2' : ''}`}>
+              <span id="rot-categorias" className="form-label fw-semibold d-inline-block">Categorias</span>
+              <div role="group" aria-labelledby="rot-categorias" className={`d-flex flex-wrap gap-2 mb-3 ${fieldErrors.categories ? 'border border-danger rounded p-2' : ''}`}>
                 {PREDEFINED_CATEGORIES.map((cat) => (
                   <button
                     key={cat}
@@ -459,7 +460,6 @@ export default function NovoEventoPage() {
                         }
                         return newCategories;
                       });
-                      setTouchedFields(prev => ({ ...prev, categories: true }));
                     }}
                   >
                     <Icon name={categoryIcon(cat)} size={16} />
@@ -506,13 +506,13 @@ export default function NovoEventoPage() {
                   }
                 }}
                 onBlur={() => {
-                  setTouchedFields(prev => ({ ...prev, descricao: true }));
                   if (!descricao || descricao.trim().length < 10) {
                     setFieldErrors(prev => ({ ...prev, descricao: "Descrição deve ter pelo menos 10 caracteres" }));
                   }
                 }}
                 placeholder="Inclua detalhes do evento, atrações e regras importantes..."
                 name="descricao"
+                maxLength={5000}
                 aria-invalid={!!fieldErrors.descricao}
                 aria-describedby={fieldErrors.descricao ? 'descricao-error' : undefined}
               />
@@ -569,15 +569,15 @@ export default function NovoEventoPage() {
                     maxLength={100}
                   />
                   <div className="form-text">
-                    Informe o motivo que será exibido aos usuários (ex: "Open Bar", "Linguagem Imprópria")
+                    Informe o motivo que será exibido aos usuários (ex.: Open Bar, Linguagem Imprópria)
                   </div>
                 </div>
               )}
             </div>
 
             <div className="col-12">
-              <label className="form-label fw-semibold">Imagem</label>
-              <div className="image-upload-area">
+              <span id="rot-imagem" className="form-label fw-semibold d-inline-block">Imagem</span>
+              <div role="group" aria-labelledby="rot-imagem" className="image-upload-area">
                 {imageUrl ? (
                   <div className="image-preview">
                     <Image src={imageUrl} alt="Imagem escolhida para o evento" className="w-100 h-auto rounded-3 mb-2" width={800} height={400} unoptimized />
@@ -644,13 +644,13 @@ export default function NovoEventoPage() {
                   }
                 }}
                 onBlur={() => {
-                  setTouchedFields(prev => ({ ...prev, local: true }));
                   if (!local || local.trim().length < 3) {
                     setFieldErrors(prev => ({ ...prev, local: "Local deve ter pelo menos 3 caracteres" }));
                   }
                 }}
                 placeholder="Ex.: Criciúma, SC - Centro"
                 name="local"
+                maxLength={300}
                 aria-invalid={!!fieldErrors.local}
                 aria-describedby={fieldErrors.local ? 'local-error' : undefined}
               />
@@ -662,11 +662,11 @@ export default function NovoEventoPage() {
             </div>
             
             <div className="col-12">
-              <label className="form-label fw-semibold">Marcar no mapa (opcional)</label>
-              <div className="map-container">
+              <span id="rot-mapa" className="form-label fw-semibold d-inline-block">Marcar no mapa (opcional)</span>
+              <div role="group" aria-labelledby="rot-mapa" className="map-container">
                 <MapPicker
                   onLocationSelect={(loc) => {
-                    setLocal(loc.address);
+                    setLocal(loc.address.slice(0, 300));
                     setLat(String(loc.lat));
                     setLon(String(loc.lon));
                   }}
@@ -703,7 +703,6 @@ export default function NovoEventoPage() {
                     }
                   }}
                   onBlur={() => {
-                    setTouchedFields(prev => ({ ...prev, preco: true }));
                     if (!preco) {
                       setFieldErrors(prev => ({ ...prev, preco: "Preço é obrigatório" }));
                     } else {
@@ -744,7 +743,6 @@ export default function NovoEventoPage() {
                   }
                 }}
                 onBlur={() => {
-                  setTouchedFields(prev => ({ ...prev, data: true }));
                   if (!data) {
                     setFieldErrors(prev => ({ ...prev, data: "Data é obrigatória" }));
                   } else {
@@ -756,7 +754,7 @@ export default function NovoEventoPage() {
                     }
                   }
                 }}
-                min={new Date().toISOString().split('T')[0]}
+                min={brazilDay()}
                 name="data"
                 aria-invalid={!!fieldErrors.data}
                 aria-describedby={fieldErrors.data ? 'data-error' : undefined}
@@ -786,7 +784,6 @@ export default function NovoEventoPage() {
                   }
                 }}
                 onBlur={() => {
-                  setTouchedFields(prev => ({ ...prev, tickets: true }));
                   if (!tickets) {
                     setFieldErrors(prev => ({ ...prev, tickets: "Quantidade de tickets é obrigatória" }));
                   } else {
@@ -852,6 +849,9 @@ export default function NovoEventoPage() {
           
           
           <div className="ticket-types-table">
+            <div id="ticketTypes" tabIndex={-1}>
+              {fieldErrors.ticketTypes && <div className="alert alert-danger" role="alert">{fieldErrors.ticketTypes}</div>}
+            </div>
             <div className="table-responsive">
               <table className="table align-middle">
                 <thead>
@@ -868,6 +868,7 @@ export default function NovoEventoPage() {
                       <td>
                         <input 
                           className="form-control" 
+                          aria-label="Nome do tipo de ingresso"
                           value={tt.label} 
                           onChange={(e) => {
                             const v = e.target.value;
@@ -880,6 +881,8 @@ export default function NovoEventoPage() {
                         <input 
                           type="number" 
                           step="0.01" 
+                          min="0.01"
+                          aria-label={`Preço de ${tt.label || "novo tipo"}`}
                           className="form-control" 
                           value={tt.price} 
                           onChange={(e) => {
@@ -892,6 +895,8 @@ export default function NovoEventoPage() {
                       <td>
                         <input 
                           type="number" 
+                          min="1"
+                          aria-label={`Quantidade de ${tt.label || "novo tipo"}`}
                           className="form-control" 
                           value={tt.tickets} 
                           onChange={(e) => {
@@ -942,7 +947,7 @@ export default function NovoEventoPage() {
             <button 
               className="btn btn-brand btn-lg" 
               type="submit" 
-              disabled={saving}
+              disabled={saving || savingDraft}
             >
               {saving ? (
                 <>

@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { parseEventDate, isEventUpcoming, formatEventDate } from "@/utils/dateUtils";
+import { parseEventDate, isEventUpcoming } from "@/utils/dateUtils";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { PushNotifications } from "@/components/PushNotifications";
 
-import { useEffect, useMemo, useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
-export const dynamic = 'force-dynamic';
 import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
-import { collection, onSnapshot, query, where, doc, getDoc, updateDoc, getDocs } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, getDoc, updateDoc } from "firebase/firestore";
+import { LoadError } from "@/components/LoadError";
+import { listen } from "@/lib/listen";
+import { loginUrl } from "@/utils/redirect";
 import { TicketDetails } from "@/components/TicketDetails";
 import { Skeleton, SkeletonRows } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -47,17 +49,17 @@ interface UserDocData {
   email?: string;
   status?: string;
   tixioPoints?: number;
+  preferences?: { pushNotifications?: boolean };
 }
 
-function UserDashboardContent() {
+export default function UserDashboardPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { success, error: toastError } = useToast();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<TicketRow[]>([]);
-  const [filteredRows, setFilteredRows] = useState<TicketRow[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [selectedTicket, setSelectedTicket] = useState<TicketRow | null>(null);
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [currentDateIso, setCurrentDateIso] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "soon" | "past">("all");
@@ -75,75 +77,48 @@ function UserDashboardContent() {
   const [selectedTicketForFeedback, setSelectedTicketForFeedback] = useState<TicketRow | null>(null);
 
   useEffect(() => {
-    let unsubAuth: (() => void) | undefined;
-    let unsub: (() => void) | undefined;
-    let unsubUserDoc: (() => void) | undefined;
-    
-    unsubAuth = onAuthStateChanged(auth, async (u) => {
-      if (!u) {
-        router.replace("/login");
-        return;
-      }
-      
-      // Verificar se é empresa e redirecionar para dashboard
-      try {
-        const userRef = doc(db, "users", u.uid);
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-          const userData = userSnap.data();
-          if (userData.type === "company") {
-            router.replace("/dashboard");
-            return;
+    let stops: Array<() => void> = [];
+    const stop = () => {
+      stops.forEach((unsubscribe) => unsubscribe());
+      stops = [];
+    };
+    const unsubAuth = onAuthStateChanged(auth, (u) => {
+      stop();
+      if (!u) return router.replace(loginUrl());
+
+      let named = false;
+      stops.push(onSnapshot(doc(db, "users", u.uid), (snap) => {
+        if (!snap.exists() && snap.metadata.fromCache) return; // sem internet, ainda não sabemos o que está salvo
+        const data = snap.data() ?? {};
+        setUserDoc({ type: "person", ...data, uid: u.uid });
+        if (named) return; // depois da primeira vez, não apaga o que está sendo digitado
+        named = true;
+        const name = data.name || u.displayName || "";
+        const photoURL = data.photoURL || u.photoURL || "";
+        setUserName(name);
+        setUserPhotoURL(photoURL);
+        setOriginalUserName(name);
+        setOriginalUserPhotoURL(photoURL);
+      }, (err) => {
+        console.error("Erro ao carregar o perfil:", err);
+        setFailed(true);
+      }));
+
+      const events = new Map<string, EventData | null>();
+      stops.push(listen(query(collection(db, "tickets"), where("userUid", "==", u.uid)), async (docs) => {
+        const tickets = docs.map((d) => ({ id: d.id, ...d.data() })) as TicketRow[];
+        const missing = [...new Set(tickets.map((ticket) => ticket.eventId))].filter((id) => !events.has(id));
+        await Promise.all(missing.map(async (id) => {
+          try {
+            events.set(id, ((await getDoc(doc(db, "events", id))).data() as EventData) ?? null);
+          } catch (err) {
+            console.error("Erro ao carregar o evento do ingresso:", err);
           }
-          // Carregar dados do perfil do cliente
-          const name = userData.name || u.displayName || "";
-          const photoURL = userData.photoURL || u.photoURL || "";
-          // Incluir tixioPoints se existir
-          setUserDoc({ uid: u.uid, ...userData, tixioPoints: userData.tixioPoints || 0 });
-          setUserName(name);
-          setUserPhotoURL(photoURL);
-          setOriginalUserName(name);
-          setOriginalUserPhotoURL(photoURL);
-          
-          // Listener para atualizar userDoc em tempo real (incluindo pontos)
-          unsubUserDoc = onSnapshot(userRef, (snap) => {
-            if (snap.exists()) {
-              const updatedData = snap.data();
-              setUserDoc({ uid: u.uid, ...updatedData, tixioPoints: updatedData.tixioPoints || 0 });
-            }
-          });
-        } else {
-          // Se não existe documento, criar estrutura básica
-          const name = u.displayName || "";
-          const photoURL = u.photoURL || "";
-          setUserDoc({ uid: u.uid, type: "person" });
-          setUserName(name);
-          setUserPhotoURL(photoURL);
-          setOriginalUserName(name);
-          setOriginalUserPhotoURL(photoURL);
-        }
-      } catch (err) {
-        console.error("Erro ao verificar tipo de usuário:", err);
-      }
-      
-      // Se for cliente (person), continuar carregando ingressos
-      const q = query(collection(db, "tickets"), where("userUid", "==", u.uid));
-      unsub = onSnapshot(q, async (snap) => {
-        const base = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as TicketRow[];
-        // hydrate event data
-        const withEvents = await Promise.all(
-          base.map(async (r) => {
-            try {
-              const esnap = await getDoc(doc(db, "events", r.eventId));
-              return { ...r, event: esnap.exists() ? (esnap.data() as EventData) : null };
-            } catch {
-              return r;
-            }
-          })
-        );
-        setRows(withEvents);
+        }));
+        setRows(tickets.map((ticket) => ({ ...ticket, event: events.get(ticket.eventId) })));
+        setFailed(false);
         setLoading(false);
-      });
+      }, () => setFailed(true)));
     });
     // Obter data atual via API
     (async () => {
@@ -161,11 +136,17 @@ function UserDashboardContent() {
     })();
 
     return () => {
-      unsub && unsub();
-      unsubAuth && unsubAuth();
-      unsubUserDoc && unsubUserDoc();
+      stop();
+      unsubAuth();
     };
-  }, [router, searchParams]);
+  }, [router, attempt]);
+
+  // Empresa sem compras vai para o painel; a que comprou ingresso precisa vê-lo aqui
+  const isCompany = userDoc?.type === "company";
+  const leaving = isCompany && !loading && rows.length === 0;
+  useEffect(() => {
+    if (leaving) router.replace("/dashboard");
+  }, [leaving, router]);
 
   // Função para salvar alterações do perfil
   async function handleSaveProfile() {
@@ -184,11 +165,11 @@ function UserDashboardContent() {
       setOriginalUserName(userName);
       setOriginalUserPhotoURL(userPhotoURL);
       setIsEditingProfile(false);
-      try { success("Perfil atualizado", "As alterações foram salvas com sucesso!"); } catch {}
+      success("Perfil atualizado", "As alterações foram salvas com sucesso!");
     } catch (err) {
       console.error("Erro ao salvar perfil:", err);
       const errorMessage = err instanceof Error ? err.message : "Falha ao salvar alterações";
-      try { toastError("Erro ao salvar", errorMessage); } catch {}
+      toastError("Erro ao salvar", errorMessage);
     } finally {
       setSavingProfile(false);
     }
@@ -201,12 +182,12 @@ function UserDashboardContent() {
     
     // Validação básica
     if (file.size > 5 * 1024 * 1024) {
-      try { toastError("Arquivo muito grande", "O arquivo deve ter no máximo 5MB."); } catch {}
+      toastError("Arquivo muito grande", "O arquivo deve ter no máximo 5MB.");
       return;
     }
     
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      try { toastError("Tipo inválido", "Apenas imagens JPG, PNG ou WEBP são permitidas."); } catch {}
+      toastError("Tipo inválido", "Apenas imagens JPG, PNG ou WEBP são permitidas.");
       return;
     }
 
@@ -233,14 +214,14 @@ function UserDashboardContent() {
         await updateDoc(doc(db, "users", auth.currentUser.uid), { photoURL: data.url });
         await updateProfile(auth.currentUser, { photoURL: data.url });
         setOriginalUserPhotoURL(data.url);
-        try { success("Foto atualizada", "Sua foto nova já está valendo."); } catch {}
+        success("Foto atualizada", "Sua foto nova já está valendo.");
       } else {
         throw new Error(data.error || "Falha no upload");
       }
     } catch (err: any) {
       const errorMsg = err?.message ?? "Falha ao enviar imagem";
       console.error("Erro no upload:", err);
-      try { toastError("Erro no upload", errorMsg); } catch {}
+      toastError("Erro no upload", errorMsg);
     } finally {
       setUploadingPhoto(false);
       if (e.target) e.target.value = "";
@@ -327,16 +308,18 @@ function UserDashboardContent() {
     });
 
     return { currentRows: current, pastRows: past };
-  }, [enriched, filteredRows]);
+  }, [filteredTickets]);
 
   // Calcular KPIs
   const kpis = useMemo(() => {
-    const activeTickets = currentRows.length;
+    const open = enriched.filter((r) => r.__status !== "past"); // os números não mudam com a busca
+    const activeTickets = open.length;
     const totalTickets = enriched.length;
-    const upcomingEvents = new Set(currentRows.filter((r: any) => r.__eventDate).map((r) => r.eventId)).size;
+    const upcomingEvents = new Set(open.filter((r) => r.__eventDate).map((r) => r.eventId)).size;
     const totalSpent = enriched.reduce((sum, r) => {
-      // price do ingresso é o total pago; o preço do evento só serve para ingressos antigos
-      return sum + (r.price ?? (r.event?.price || 0) * r.quantity);
+      // price não inclui a taxa de serviço, que também foi paga
+      const price = r.price ?? (r.event?.price || 0) * r.quantity;
+      return sum + price * (1 + Number(r.event?.feePercent || 0) / 100);
     }, 0);
 
     return {
@@ -345,9 +328,13 @@ function UserDashboardContent() {
       upcomingEvents,
       totalSpent
     };
-  }, [enriched, currentRows]);
+  }, [enriched]);
 
-  if (loading) {
+  if (failed) {
+    return <div className="tx-page"><LoadError page title="Não conseguimos carregar seus ingressos" onRetry={() => { setFailed(false); setLoading(true); setAttempt((n) => n + 1); }} /></div>;
+  }
+
+  if (loading || leaving) {
     return (
       <div className="tx-page">
         <div className="container" style={{ maxWidth: 1200 }} aria-busy="true">
@@ -495,9 +482,12 @@ function UserDashboardContent() {
           />
         )}
 
-        {userDoc && (userDoc.status === "member" || userDoc.status === "guest") && (
+        {userDoc && !isCompany && (
           <>
-            <PushNotifications />
+            <PushNotifications
+              enabled={userDoc.preferences?.pushNotifications !== false}
+              onChange={(enabled) => updateDoc(doc(db, "users", userDoc.uid), { "preferences.pushNotifications": enabled }).catch(() => toastError("Não foi possível salvar", "Tente de novo."))}
+            />
             <ProfileCompletionCard user={userDoc} />
           </>
         )}
@@ -515,41 +505,22 @@ function UserDashboardContent() {
           <EventReview
             eventId={selectedTicket.eventId}
             eventName={selectedTicket.event?.eventName || selectedTicket.event?.organizerName || "Evento"}
-            organizerUid={selectedTicket.event?.organizerUid || ""}
             onClose={() => setSelectedTicket(null)}
-            onSuccess={() => setSelectedTicket(null)}
           />
         )}
         
         {showFeedbackForm && selectedTicketForFeedback && auth.currentUser && (
-          <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: "600px" }}>
-              <FeedbackForm
-                ticketId={selectedTicketForFeedback.id}
-                eventName={selectedTicketForFeedback.event?.eventName || "Evento"}
-                onClose={() => {
-                  setShowFeedbackForm(false);
-                  setSelectedTicketForFeedback(null);
-                }}
-                onSuccess={() => {
-                  setShowFeedbackForm(false);
-                  setSelectedTicketForFeedback(null);
-                }}
-              />
-            </div>
-          </div>
+          <FeedbackForm
+            ticketId={selectedTicketForFeedback.id}
+            eventName={selectedTicketForFeedback.event?.eventName || "Evento"}
+            onClose={() => {
+              setShowFeedbackForm(false);
+              setSelectedTicketForFeedback(null);
+            }}
+          />
         )}
 
       </div>
     </div>
   );
 }
-
-export default function UserDashboardPage() {
-  return (
-    <Suspense fallback={<div className="tx-page" aria-busy="true" />}>
-      <UserDashboardContent />
-    </Suspense>
-  );
-}
-

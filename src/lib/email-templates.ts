@@ -56,6 +56,18 @@ ${input.guest ? button(eventUrl(event.id), "Ver o evento") : button(`${baseUrl()
   };
 }
 
+export function refundEmail(input: { eventId: string; eventName: string; name?: string; total: number }) {
+  const title = "Sua compra foi devolvida";
+  const reason = `Não foi possível garantir seus ingressos para ${input.eventName}, porque eles acabaram ou o evento saiu do ar antes da confirmação.`;
+  const refund = `O valor de ${brl(input.total)} foi devolvido no mesmo cartão. O prazo para aparecer na fatura depende do banco.`;
+  return {
+    subject: `${title}: ${input.eventName}`,
+    html: layout(title, input.eventName, `<p style="margin:0">${input.name ? `Oi, ${esc(input.name.split(" ")[0])}. ` : ""}${esc(reason)}</p><p>${esc(refund)}</p>${button(`${baseUrl()}/evento/`, "Ver outros eventos")}`,
+      "Você recebe este aviso porque fez uma compra na Tixio."),
+    text: `${title}\n\n${reason}\n${refund}\n\n${baseUrl()}/evento/`,
+  };
+}
+
 export function saleEmail(input: { event: EmailEvent; quantity: number; total: number; buyerName?: string | null; remaining: number }) {
   const title = `Você vendeu ${input.quantity} ${input.quantity === 1 ? "ingresso" : "ingressos"}`;
   return {

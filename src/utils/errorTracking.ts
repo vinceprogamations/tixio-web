@@ -60,7 +60,7 @@ class ErrorTracker {
     // Enviar para API própria (opcional)
     if (typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
       try {
-        fetch('/api/log-error', {
+        fetch('/api/log-error/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

@@ -58,12 +58,6 @@
   line-height: 1;
 }
 
-/* Desktop: esconde a bottom bar */
-@media (min-width: 768px) {
-  .bottomTabBar {
-    display: none;
-  }
-}
 
 /* Ajustes para telas muito pequenas */
 @media (max-width: 360px) {

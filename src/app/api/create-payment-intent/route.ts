@@ -13,10 +13,6 @@ async function handlePaymentIntent(request: Request) {
   try {
     const body = await request.json();
     const order = await loadOrder(body);
-    if (order.total < 50) {
-      return NextResponse.json({ error: 'Valor mínimo não atingido' }, { status: 400 });
-    }
-
     const paymentIntent = await getStripe().paymentIntents.create({
       amount: order.total,
       currency: 'brl',

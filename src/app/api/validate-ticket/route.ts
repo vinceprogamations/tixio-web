@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
+import { inBackground, runAutomations } from '@/lib/notifications';
 import { getRequestUid } from '@/lib/request-auth';
 import { createErrorResponse } from '@/utils/apiErrorHandler';
 import { logger } from '@/utils/logger';
@@ -88,10 +89,19 @@ async function handleValidateTicket(request: Request) {
         { status }
       );
     }
+    if ('ticket' in result && result.ticket) {
+      const checkedEventId = result.ticket.eventId;
+      inBackground(() => runAutomations({ eventId: checkedEventId, alertsOnly: true, conditions: ['checkins_reach'] }));
+    }
     return NextResponse.json({ success: true, status: 'success', message: 'Ticket validado com sucesso!', ...result });
   } catch (error) {
     return createErrorResponse(error, 500, 'TICKET_VALIDATION_ERROR');
   }
 }
 
-export const POST = withRateLimit(handleValidateTicket, { maxRequests: 30, windowMs: 60 * 1000 });
+// Várias portarias dividem a mesma rede, então a contagem é por sessão, e não por IP
+export const POST = withRateLimit(handleValidateTicket, {
+  maxRequests: 120,
+  windowMs: 60 * 1000,
+  getIdentifier: (request) => request.headers.get('authorization')?.slice(-64) ?? '',
+});

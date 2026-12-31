@@ -17,9 +17,11 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
     totalFailedAttempts: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!organizerUid) return;
+    let current = true;
 
     const fetchSecurityStats = async () => {
       try {
@@ -29,7 +31,10 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
         if (eventId) params.append('eventId', eventId);
 
         const response = await fetch(`/api/validation-attempts?${params}`, { headers: await authHeader() });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
+        if (!current) return;
+        setFailed(false);
 
         if (data.success) {
           setSecurityStats({
@@ -40,6 +45,7 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
         }
       } catch (err) {
         console.error('Erro ao buscar estatísticas de segurança:', err);
+        if (current) setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -48,7 +54,10 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
     fetchSecurityStats();
     const interval = setInterval(fetchSecurityStats, 30000); // Atualizar a cada 30s
 
-    return () => clearInterval(interval);
+    return () => {
+      current = false;
+      clearInterval(interval);
+    };
   }, [eventId, organizerUid]);
 
   if (loading) {
@@ -74,12 +83,14 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
       background: "#ffffff",
     }}>
       <div className="card-body p-4">
-        <h5 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
+        <h2 className="mb-4 fw-semibold" style={{ fontSize: "1.2rem", color: "var(--text-primary)" }}>
           <Icon name="shield-check" className="me-2" />
           Tentativas com falha
-        </h5>
+        </h2>
 
-        {securityStats.totalFailedAttempts === 0 ? (
+        {failed ? (
+          <p className="small text-muted text-center mb-0 py-3" role="status">Não conseguimos carregar as tentativas. Tentaremos de novo em 30 segundos.</p>
+        ) : securityStats.totalFailedAttempts === 0 ? (
           <div className="text-center py-3">
             <Icon name="circle-check" size={28} className="mb-2" style={{ color: "var(--success)" }} />
             <p className="small text-muted mb-0">Nenhuma tentativa suspeita nas últimas 24h</p>
@@ -114,10 +125,10 @@ export function SecurityMonitorCard({ eventId, organizerUid }: { eventId: string
 
             {securityStats.repeatedAttempts.length > 0 && (
               <div>
-                <h6 className="fw-semibold mb-2" style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+                <h3 className="fw-semibold mb-2" style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
                   Códigos repetidos
-                </h6>
-                <div style={{ maxHeight: "200px", overflowY: "auto" }}>
+                </h3>
+                <div style={{ maxHeight: "200px", overflowY: "auto" }} role="region" aria-label="Códigos repetidos" tabIndex={0}>
                   {securityStats.repeatedAttempts.map((item, index) => (
                     <div
                       key={index}

@@ -3,9 +3,8 @@
 import { Icon } from "@/components/Icon";
 import { TixioLogo } from "@/components/TixioLogo";
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { auth } from "@/lib/firebase";
-import { User } from "firebase/auth";
+import { useState } from "react";
+import { useSession } from "@/hooks/useAccount";
 import { LogoutConfirmModal } from "@/components/ui/LogoutConfirmModal";
 import styles from "./MobileNavbar.module.css";
 
@@ -15,15 +14,8 @@ import styles from "./MobileNavbar.module.css";
  * O resto da navegação fica no BottomTabBar
  */
 export function MobileNavbar() {
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useSession();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      setUser(user);
-    });
-    return () => unsubscribe();
-  }, []);
 
   return (
     <nav className={styles.mobileNavbar} role="navigation" aria-label="Navegação mobile">

@@ -4,10 +4,11 @@ import { Icon } from "@/components/Icon";
 import { SkeletonRows, SkeletonStats } from "@/components/Skeleton";
 import { MetricGrid, type Metric } from "@/components/MetricGrid";
 import { useToast } from "@/components/Toast";
-import { useState, useEffect, useMemo } from "react";
-import { auth, db } from "@/lib/firebase";
+import { useState, useEffect } from "react";
+import { LoadError } from "@/components/LoadError";
+import { db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
-import { collection, query, where, getDocs, limit } from "firebase/firestore";
+import { collection, query, where, getDocsFromServer } from "firebase/firestore";
 import { AutomationsManager } from "./AutomationsManager";
 
 interface Event {
@@ -29,148 +30,61 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
   const [selectedEventId, setSelectedEventId] = useState<string>("all");
   const [loading, setLoading] = useState(false);
   
-  // KPIs
-  const [kpis, setKpis] = useState({
-    totalRevenue: 0,
-    totalTickets: 0,
-    totalEvents: 0,
-    avgAudience: 0,
-    checkIns: 0,
-    conversionRate: 0,
-  });
+  const [sales, setSales] = useState({ revenue: 0, tickets: 0, checkIns: 0 });
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const selectedEvent = events.find((e) => e.id === selectedEventId);
 
-  const selectedEvent = useMemo(() => {
-    if (selectedEventId === "all") return null;
-    return events.find(e => e.id === selectedEventId);
-  }, [selectedEventId, events]);
-
-  // Carregar KPIs
   useEffect(() => {
     if (!organizerUid) return;
-    
-    let cancelled = false;
-    
-    const loadKPIs = async () => {
-      setLoading(true);
-      try {
-        if (selectedEventId === "all") {
-          // Visão Geral: Todos os eventos
-          const ticketsQuery = query(
-            collection(db, "tickets"),
-            where("organizerUid", "==", organizerUid)
-          );
-          
-          // Buscar TODOS os tickets para calcular receita exata (não estimar)
-          // Para grandes volumes, considere usar uma coleção agregada
-          const ticketsSnap = await getDocs(ticketsQuery);
-          if (cancelled) return;
-          
-          let totalRevenue = 0;
-          let totalTickets = 0;
-          
-          ticketsSnap.forEach(doc => {
-            const data = doc.data();
-            // price já é o total pago (unitPrice * quantity - discount)
-            const price = typeof data.price === 'number' ? data.price : parseFloat(data.price || '0');
-            totalRevenue += price;
-            totalTickets += Number(data.quantity ?? 1);
-          });
-          
-          const totalEvents = events.length;
-          const avgAudience = totalEvents > 0 ? totalTickets / totalEvents : 0;
-          
-          if (!cancelled) {
-            setKpis({
-              totalRevenue,
-              totalTickets,
-              totalEvents,
-              avgAudience: Math.round(avgAudience),
-              checkIns: 0,
-              conversionRate: 0,
-            });
-          }
-        } else {
-          // Evento específico
-          const event = events.find(e => e.id === selectedEventId);
-          if (!event) {
-            if (!cancelled) setLoading(false);
-            return;
-          }
-          
-          const ticketsQuery = query(
-            collection(db, "tickets"),
-            where("organizerUid", "==", organizerUid),
-            where("eventId", "==", selectedEventId)
-          );
-          
-          // Buscar TODOS os tickets para calcular receita e check-ins exatos
-          const ticketsSnap = await getDocs(ticketsQuery);
-          if (cancelled) return;
-          
-          let totalRevenue = 0;
-          let totalTickets = 0;
-          let checkIns = 0;
-          
-          ticketsSnap.forEach(doc => {
-            const data = doc.data();
-            // price já é o total pago (unitPrice * quantity - discount)
-            const price = typeof data.price === 'number' ? data.price : parseFloat(data.price || '0');
-            totalRevenue += price;
-            
-            const quantity = typeof data.quantity === 'number' ? data.quantity : parseInt(data.quantity || '1', 10);
-            totalTickets += quantity;
-            if (data.checkedIn || data.status === 'validado') {
-              checkIns += quantity;
-            }
-          });
-          
-          const capacity = event.capacity || event.tickets;
-          const conversionRate = capacity > 0 ? (totalTickets / capacity) * 100 : 0;
-          
-          if (!cancelled) {
-            setKpis({
-              totalRevenue,
-              totalTickets,
-              totalEvents: 1,
-              avgAudience: totalTickets,
-              checkIns,
-              conversionRate: Math.round(conversionRate * 100) / 100,
-            });
-          }
+    let current = true;
+    setLoading(true);
+    setFailed(false);
+    const mine = where("organizerUid", "==", organizerUid);
+    getDocsFromServer(selectedEventId === "all"
+      ? query(collection(db, "tickets"), mine)
+      : query(collection(db, "tickets"), mine, where("eventId", "==", selectedEventId)))
+      .then((snap) => {
+        if (!current) return;
+        const next = { revenue: 0, tickets: 0, checkIns: 0 };
+        for (const doc of snap.docs) {
+          const data = doc.data();
+          const quantity = Number(data.quantity ?? 1);
+          next.revenue += Number(data.price || 0); // price já é o total pago
+          next.tickets += quantity;
+          if (data.checkedIn || data.status === "validado") next.checkIns += quantity;
         }
-      } catch (error) {
-        console.error("Erro ao carregar KPIs:", error);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-    
-    loadKPIs();
-    
+        setSales(next);
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error("Erro ao carregar o relatório:", error);
+        if (current) setFailed(true);
+      });
     return () => {
-      cancelled = true;
+      current = false;
     };
-  }, [selectedEventId, organizerUid, events.length]); // Removido selectedEvent das dependências
+  }, [selectedEventId, organizerUid, attempt]);
 
+  // tickets do evento é o que resta à venda; sem capacidade cadastrada, soma o que já saiu
+  const capacity = selectedEvent ? selectedEvent.capacity || Number(selectedEvent.tickets || 0) + sales.tickets : 0;
   const all = selectedEventId === "all";
   const metrics: Metric[] = [
-    { icon: "banknote", label: "Receita", value: kpis.totalRevenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
+    { icon: "banknote", label: "Receita", value: sales.revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
     {
       icon: "ticket",
       label: "Ingressos vendidos",
-      value: String(kpis.totalTickets),
-      hint: all ? undefined : `Capacidade de ${selectedEvent?.capacity || selectedEvent?.tickets || 0}`,
+      value: String(sales.tickets),
+      hint: all ? undefined : `Capacidade de ${capacity}`,
     },
     ...(all
       ? [
-          { icon: "calendar-days", label: "Eventos criados", value: String(kpis.totalEvents) },
-          { icon: "users", label: "Público médio", value: String(kpis.avgAudience), hint: "Por evento" },
+          { icon: "calendar-days", label: "Eventos criados", value: String(events.length) },
+          { icon: "users", label: "Público médio", value: String(events.length ? Math.round(sales.tickets / events.length) : 0), hint: "Por evento" },
         ] satisfies Metric[]
       : [
-          { icon: "scan-line", label: "Check-ins", value: `${kpis.checkIns} de ${kpis.totalTickets}` },
-          { icon: "trending-up", label: "Conversão", value: `${kpis.conversionRate}%` },
+          { icon: "scan-line", label: "Check-ins", value: `${sales.checkIns} de ${sales.tickets}` },
+          { icon: "trending-up", label: "Ocupação", value: `${capacity ? Math.round((sales.tickets / capacity) * 100) : 0}%` },
         ] satisfies Metric[]),
   ];
 
@@ -184,11 +98,12 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
         </select>
       </div>
 
-      {loading ? <SkeletonStats /> : <div className="mb-4"><MetricGrid metrics={metrics} /></div>}
+      {failed ? <LoadError title="Não conseguimos carregar o relatório" onRetry={() => setAttempt((n) => n + 1)} /> : loading ? <SkeletonStats /> : <div className="mb-4"><MetricGrid metrics={metrics} /></div>}
 
       {/* Card: Automações (só para evento específico) */}
       {selectedEventId !== "all" && (
         <AutomationsManager
+          key={`automacoes-${selectedEventId}`}
           eventId={selectedEventId}
           organizerUid={organizerUid}
         />
@@ -197,6 +112,7 @@ export function ReportsDashboard({ events, organizerUid }: ReportsDashboardProps
       {/* Card 2: Lista de Participantes (só para evento específico) */}
       {selectedEventId !== "all" && (
         <ParticipantsListCard
+          key={selectedEventId}
           eventId={selectedEventId}
           event={events.find((item) => item.id === selectedEventId)}
           organizerUid={organizerUid}
@@ -217,8 +133,7 @@ function ParticipantsListCard({
   organizerUid: string;
 }) {
   const [totalParticipants, setTotalParticipants] = useState(0);
-  const [currentPageCount, setCurrentPageCount] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [visibleIds, setVisibleIds] = useState<string[]>([]);
 
   return (
     <div className="card shadow-sm border-0">
@@ -229,8 +144,7 @@ function ParticipantsListCard({
           event={event}
           organizerUid={organizerUid}
           totalParticipants={totalParticipants}
-          currentPageCount={currentPageCount}
-          currentPage={currentPage}
+          visibleIds={visibleIds}
         />
       </div>
       <div className="card-body p-4">
@@ -238,8 +152,7 @@ function ParticipantsListCard({
           eventId={eventId}
           organizerUid={organizerUid}
           onTotalChange={setTotalParticipants}
-          onPageCountChange={setCurrentPageCount}
-          onPageChange={setCurrentPage}
+          onVisibleChange={setVisibleIds}
         />
       </div>
     </div>
@@ -252,24 +165,19 @@ function ExportButton({
   event,
   organizerUid, 
   totalParticipants,
-  currentPageCount = 50,
-  currentPage = 1
+  visibleIds
 }: { 
   eventId: string; 
   event?: Event;
   organizerUid: string; 
   totalParticipants: number;
-  currentPageCount?: number;
-  currentPage?: number;
+  visibleIds: string[];
 }) {
-  const [isOpen, setIsOpen] = useState(false);
   const toast = useToast();
   const [exporting, setExporting] = useState(false);
 
-  const handleExport = async (format: 'csv' | 'pdf', scope: 'page' | 'all', pageNum?: number) => {
-    const pageToUse = pageNum ?? (currentPage ?? 1);
+  const handleExport = async (format: 'csv' | 'pdf', scope: 'page' | 'all') => {
     setExporting(true);
-    setIsOpen(false);
     
     try {
       if (format === 'csv') {
@@ -281,8 +189,7 @@ function ExportButton({
             organizerUid,
             format: 'csv',
             scope,
-            page: scope === 'page' ? pageToUse : 1,
-            pageSize: 50
+            ticketIds: scope === 'page' ? visibleIds : undefined
           })
         });
 
@@ -324,19 +231,18 @@ function ExportButton({
         id="exportDropdown"
         data-bs-toggle="dropdown"
         aria-expanded="false"
-        disabled={exporting}
       >
         <Icon name="download" className="me-2" />
         {exporting ? 'Exportando...' : 'Exportar'}
       </button>
       <ul className="dropdown-menu dropdown-menu-end" aria-labelledby="exportDropdown">
         <li>
-          <h6 className="dropdown-header">Exportar esta página ({currentPageCount})</h6>
+          <span className="dropdown-header">Exportar esta página ({visibleIds.length})</span>
         </li>
         <li>
           <button 
             className="dropdown-item" 
-            onClick={() => handleExport('csv', 'page', currentPage)}
+            onClick={() => handleExport('csv', 'page')}
             disabled={exporting}
           >
             <Icon name="file-spreadsheet" className="me-2" />
@@ -345,7 +251,7 @@ function ExportButton({
         </li>
         <li><hr className="dropdown-divider" /></li>
         <li>
-          <h6 className="dropdown-header">Exportar TODOS ({totalParticipants})</h6>
+          <span className="dropdown-header">Exportar TODOS ({totalParticipants})</span>
         </li>
         <li>
           <button 
@@ -372,27 +278,37 @@ function ExportButton({
   );
 }
 
+interface Participant {
+  id: string;
+  buyerName: string;
+  buyerEmail: string;
+  code: string;
+  quantity: number;
+  createdAt: string;
+  checkedIn: boolean;
+}
+
 // Componente de Lista de Participantes com Paginação
 function ParticipantsList({ 
   eventId, 
   organizerUid,
   onTotalChange,
-  onPageCountChange,
-  onPageChange
+  onVisibleChange
 }: { 
   eventId: string; 
   organizerUid: string;
-  onTotalChange?: (total: number) => void;
-  onPageCountChange?: (count: number) => void;
-  onPageChange?: (page: number) => void;
+  onTotalChange: (total: number) => void;
+  onVisibleChange: (ids: string[]) => void;
 }) {
-  const [participants, setParticipants] = useState<any[]>([]);
+  const [participants, setParticipants] = useState<Participant[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [sortBy, setSortBy] = useState("createdAt");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [sortBy, setSortBy] = useState("date");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const pageSize = 50;
 
@@ -435,29 +351,16 @@ function ParticipantsList({
         
         const data = await response.json();
 
-        if (!cancelled) {
-          if (data.success) {
-            const participantsData = data.participants || [];
-            const totalData = data.pagination?.total || 0;
-            setParticipants(participantsData);
-            setTotal(totalData);
-            // Notificar componentes pais
-            if (onTotalChange) onTotalChange(totalData);
-            if (onPageCountChange) onPageCountChange(participantsData.length);
-          } else {
-            console.error("Erro na API:", data.error);
-            setParticipants([]);
-            setTotal(0);
-            if (onTotalChange) onTotalChange(0);
-            if (onPageCountChange) onPageCountChange(0);
-          }
-        }
+        if (cancelled) return;
+        setParticipants(data.participants);
+        setTotal(data.pagination.total);
+        onTotalChange(data.pagination.total);
+        onVisibleChange(data.participants.map((p: Participant) => p.id));
+        setFailed(false);
+        setLoading(false);
       } catch (error) {
         console.error("Erro ao carregar participantes:", error);
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setFailed(true);
       }
     };
 
@@ -466,7 +369,7 @@ function ParticipantsList({
     return () => {
       cancelled = true;
     };
-  }, [eventId, organizerUid, page, sortBy, sortOrder, debouncedSearchTerm]);
+  }, [eventId, organizerUid, page, sortBy, sortOrder, debouncedSearchTerm, attempt, onTotalChange, onVisibleChange]);
 
   const handleSort = (field: string) => {
     if (sortBy === field) {
@@ -478,19 +381,13 @@ function ParticipantsList({
     setPage(1);
   };
   
-  // Resetar tudo quando mudar de evento
-  useEffect(() => {
-    setPage(1);
-    setSearchTerm("");
-    setDebouncedSearchTerm("");
-  }, [eventId]);
-
-  // Notificar mudanças de página
-  useEffect(() => {
-    if (onPageChange) {
-      onPageChange(page);
-    }
-  }, [page, onPageChange]);
+  const sortable = (field: string, label: string) => (
+    <th aria-sort={sortBy !== field ? undefined : sortOrder === "asc" ? "ascending" : "descending"}>
+      <button type="button" className="btn btn-link p-0 fw-bold text-reset text-decoration-none" onClick={() => handleSort(field)}>
+        {label} <span aria-hidden="true">{sortBy !== field ? "↕" : sortOrder === "asc" ? "▲" : "▼"}</span>
+      </button>
+    </th>
+  );
 
   const totalPages = Math.ceil(total / pageSize);
 
@@ -499,56 +396,32 @@ function ParticipantsList({
       {/* Barra de Busca */}
       <div className="mb-3">
         <input
-          type="text"
+          type="search"
           className="form-control"
+          aria-label="Buscar participantes"
           placeholder="Buscar por nome, e-mail ou código"
           value={searchTerm}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            // Não resetar página aqui, o debounce vai fazer isso
-          }}
+          onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
 
       {/* Tabela */}
-      {loading ? (
+      {failed ? (
+        <LoadError title="Não conseguimos carregar os participantes" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />
+      ) : loading ? (
         <SkeletonRows rows={5} />
       ) : (
         <>
-          <div className="table-responsive">
+          <div className="table-responsive" role="region" aria-label="Lista de participantes" tabIndex={0}>
             <table className="table table-hover">
               <thead>
                 <tr>
-                  <th
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleSort("name");
-                    }}
-                  >
-                    Nome {sortBy === "name" && (sortOrder === "asc" ? "▲" : "▼")}
-                  </th>
+                  {sortable("name", "Nome")}
                   <th>Email</th>
                   <th>Código</th>
                   <th>Quantidade</th>
-                  <th
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleSort("date");
-                    }}
-                  >
-                    Data da Compra {sortBy === "date" && (sortOrder === "asc" ? "▲" : "▼")}
-                  </th>
-                  <th
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleSort("status");
-                    }}
-                  >
-                    Status {sortBy === "status" && (sortOrder === "asc" ? "▲" : "▼")}
-                  </th>
+                  {sortable("date", "Data da Compra")}
+                  {sortable("status", "Status")}
                 </tr>
               </thead>
               <tbody>
@@ -590,7 +463,7 @@ function ParticipantsList({
               <div className="text-muted">
                 Mostrando {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, total)} de {total} participantes
               </div>
-              <nav>
+              <nav aria-label="Páginas de participantes">
                 <ul className="pagination mb-0">
                   <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
                     <button

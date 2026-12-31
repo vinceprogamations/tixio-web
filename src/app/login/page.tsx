@@ -6,13 +6,17 @@ import { useState, useEffect } from "react";
 import { auth, db } from "@/lib/firebase";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, setPersistence, browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ModalDialog } from "@/components/ModalDialog";
+import { authErrorMessage } from "@/utils/authErrors";
+import { safeRedirect } from "@/utils/redirect";
 import { getClientDeviceType } from "@/utils/device-detection-client";
 import { AuthField } from "./AuthField";
 import styles from "./login.module.css";
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [userType, setUserType] = useState<"person" | "company">("person");
   const [name, setName] = useState("");
@@ -23,8 +27,6 @@ export default function LoginPage() {
   const [birthDate, setBirthDate] = useState(""); // Data de nascimento para clientes
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [currentUid, setCurrentUid] = useState<string | null>(null);
-  const [isCompany, setIsCompany] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [remember, setRemember] = useState(true);
   const [showGoogleConfirmModal, setShowGoogleConfirmModal] = useState(false);
@@ -1086,33 +1088,34 @@ export default function LoginPage() {
 
   // Criação de evento removida desta página
 
+  // Volta para a página que pediu o login; sem ela, cada tipo de conta tem o seu início
+  const destination = safeRedirect(searchParams.get("redirect"));
+  async function enter(uid: string) {
+    if (destination) return router.replace(destination);
+    const account = await getDoc(doc(db, "users", uid)).catch(() => null);
+    router.replace(account?.data()?.type === "company" ? "/dashboard" : "/evento");
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError(null);
     setInfo(null);
+    const problem =
+      mode === "register" && !(userType === "company" ? companyName : name).trim() ? (userType === "company" ? "Informe o nome da empresa." : "Informe seu nome completo.")
+      : mode === "register" && userType === "person" && !birthDate ? "Data de nascimento é obrigatória para clientes"
+      : !email.trim() ? "Informe seu e-mail."
+      : !password ? "Informe sua senha."
+      : mode === "register" && password.length < 6 ? "A senha precisa ter pelo menos 6 caracteres."
+      : mode === "register" && password !== confirmPassword ? "As senhas não coincidem"
+      : null;
+    setError(problem);
+    if (problem) return;
     setLoading(true);
     try {
       if (mode === "login") {
         await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
         const cred = await signInWithEmailAndPassword(auth, email, password);
-        console.log("login success", cred.user.uid);
-        try {
-          const usnap = await import("firebase/firestore").then(m => m.getDoc(m.doc(db, "users", cred.user.uid)));
-          const type = (usnap.exists() ? (usnap.data() as any).type : null) as string | null;
-          router.replace(type === "company" ? "/dashboard" : "/evento");
-        } catch (e) {
-          router.replace("/evento");
-        }
+        await enter(cred.user.uid);
       } else {
-        if (password !== confirmPassword) {
-          throw new Error("As senhas não coincidem");
-        }
-        
-        // Validação: Data de nascimento obrigatória para clientes
-        if (userType === "person" && !birthDate) {
-          throw new Error("Data de nascimento é obrigatória para clientes");
-        }
-        
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         const displayName = userType === "company" ? companyName : name;
         if (displayName) {
@@ -1140,31 +1143,10 @@ export default function LoginPage() {
         }
 
         await setDoc(doc(db, "users", cred.user.uid), userData);
-        console.log("register success", cred.user.uid, "type:", userType);
-        router.replace(userType === "company" ? "/dashboard" : "/evento");
+        router.replace(destination ?? (userType === "company" ? "/dashboard" : "/evento"));
       }
-    } catch (err: any) {
-      const code = err?.code as string | undefined;
-      let message = err?.message ?? "Falha na autenticação";
-      if (code) {
-        switch (code) {
-          case "auth/invalid-credential":
-          case "auth/invalid-email":
-          case "auth/wrong-password":
-          case "auth/user-not-found":
-            message = "Credenciais inválidas. Verifique email e senha, ou registre-se.";
-            break;
-          case "auth/too-many-requests":
-            message = "Muitas tentativas. Tente novamente em alguns minutos.";
-            break;
-          case "auth/network-request-failed":
-            message = "Falha de rede. Verifique sua conexão.";
-            break;
-          default:
-            break;
-        }
-      }
-      setError(message);
+    } catch (err) {
+      setError(authErrorMessage(err));
       console.error("auth error", err);
     } finally {
       setLoading(false);
@@ -1181,13 +1163,8 @@ export default function LoginPage() {
       }
       await sendPasswordResetEmail(auth, email);
       setInfo("Enviamos um email para redefinir sua senha.");
-    } catch (err: any) {
-      const code = err?.code as string | undefined;
-      let message = err?.message ?? "Não foi possível enviar o email de redefinição.";
-      if (code === "auth/user-not-found") {
-        message = "Não encontramos uma conta com este email.";
-      }
-      setError(message);
+    } catch (err) {
+      setError((err as { code?: string }).code === "auth/user-not-found" ? "Não encontramos uma conta com este email." : authErrorMessage(err));
     }
   }
 
@@ -1216,26 +1193,14 @@ export default function LoginPage() {
           createdAt: serverTimestamp(),
         });
       }
-      const type = snap.exists() ? (snap.data() as any).type : "person";
       // garante displayName atualizado
       if (user.displayName) {
         await updateProfile(user, { displayName: user.displayName, photoURL: user.photoURL || undefined });
       }
-      // redireciona conforme tipo
-      router.replace(type === "company" ? "/dashboard" : "/evento");
-    } catch (err: any) {
-      const code = err?.code as string | undefined;
-      let message = err?.message ?? "Falha no login com Google";
-      if (code === "auth/popup-closed-by-user") {
-        message = "Popup fechado antes da conclusão.";
-      } else if (code === "auth/popup-blocked") {
-        message = "Popup bloqueado. Tente novamente ou use outro método de login.";
-      } else if (code === "auth/unauthorized-domain") {
-        const currentDomain = typeof window !== "undefined" ? window.location.hostname : "desconhecido";
-        message = `Domínio não autorizado. O domínio "${currentDomain}" precisa ser adicionado nas configurações do Firebase. Acesse o Firebase Console → Authentication → Settings → Authorized domains e adicione este domínio.`;
-      }
-      setError(message);
-      setLoading(false);
+      await enter(user.uid);
+    } catch (err) {
+      setError(authErrorMessage(err));
+      console.error("google auth error", err);
     } finally {
       setLoading(false);
     }
@@ -1367,28 +1332,12 @@ export default function LoginPage() {
 
       {/* Modal de confirmação do Google Login */}
       {showGoogleConfirmModal && (
-        <div
-          className="modal fade show"
-          style={{
-            display: "block",
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            zIndex: 1050,
-          }}
-          onClick={() => setShowGoogleConfirmModal(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="googleConfirmModalLabel"
-        >
-          <div
-            className="modal-dialog modal-dialog-centered"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: isMobile ? "90%" : "450px", margin: isMobile ? "1rem" : "auto" }}
-          >
+        <ModalDialog labelledBy="googleConfirmModalLabel" onClose={() => setShowGoogleConfirmModal(false)} className={styles.googleDialog}>
             <div className="modal-content" style={{ borderRadius: "16px", border: "none", boxShadow: "0 8px 24px rgba(0,0,0,0.2)" }}>
               <div className="modal-header border-0 pb-0" style={{ padding: isMobile ? "20px 16px 12px" : "24px 24px 16px" }}>
-                <h5 className="modal-title fw-bold" id="googleConfirmModalLabel" style={{ fontSize: isMobile ? "1.125rem" : "1.25rem", color: "var(--text-primary)" }}>
+                <h2 className="modal-title fw-bold" id="googleConfirmModalLabel" style={{ fontSize: isMobile ? "1.125rem" : "1.25rem", color: "var(--text-primary)" }}>
                   Login com Google
-                </h5>
+                </h2>
                 <button
                   type="button"
                   className="btn-close"
@@ -1466,8 +1415,7 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

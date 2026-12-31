@@ -57,6 +57,10 @@
   gap: 6px;
 }
 
+.actions button {
+  white-space: nowrap;
+}
+
 .status {
   justify-self: start;
 }

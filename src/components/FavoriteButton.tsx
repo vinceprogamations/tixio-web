@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { doc, getDoc, setDoc, deleteDoc, collection, query, where, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc, collection, query, where } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { listen } from "@/lib/listen";
 import { Icon } from "./Icon";
 import { useToast } from "./Toast";
 
@@ -128,29 +129,40 @@ export function useUserFavorites() {
   }>>([]);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
+    let stop = () => {};
     const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user) {
-        const q = query(collection(db, "favorites"), where("userId", "==", user.uid));
-        const unsubscribeFavorites = onSnapshot(q, (snap) => {
-          const favs = snap.docs.map(doc => ({
-            id: doc.id,
-            eventId: doc.data().eventId,
-            eventName: doc.data().eventName,
-            createdAt: doc.data().createdAt?.toDate() || new Date()
-          }));
-          setFavorites(favs);
-          setLoading(false);
-        });
-        return () => unsubscribeFavorites();
-      } else {
+      stop();
+      if (!user) {
         setFavorites([]);
         setLoading(false);
+        return;
       }
+      stop = listen(query(collection(db, "favorites"), where("userId", "==", user.uid)), (docs) => {
+        setFavorites(docs.map((doc) => ({
+          id: doc.id,
+          eventId: doc.data().eventId,
+          eventName: doc.data().eventName,
+          createdAt: doc.data().createdAt?.toDate() || new Date(),
+        })));
+        setFailed(false);
+        setLoading(false);
+      }, () => setFailed(true));
     });
 
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      stop();
+      unsubscribe();
+    };
+  }, [attempt]);
 
-  return { favorites, loading };
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
+  return { favorites, loading, failed, retry };
 }

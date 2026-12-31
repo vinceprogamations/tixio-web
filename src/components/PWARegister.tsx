@@ -15,35 +15,6 @@ export function PWARegister() {
       if (document.readyState === 'complete') register();
       else window.addEventListener('load', register, { once: true });
     }
-
-    // Detectar quando o app pode ser instalado (PWA)
-    let deferredPrompt: any;
-    
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      
-      // Mostrar botão de instalação (opcional)
-      const installButton = document.getElementById('pwa-install-button');
-      if (installButton) {
-        installButton.style.display = 'block';
-        installButton.addEventListener('click', async () => {
-          if (deferredPrompt) {
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            console.log('Resultado da instalação:', outcome);
-            deferredPrompt = null;
-            installButton.style.display = 'none';
-          }
-        });
-      }
-    });
-
-    // Detectar quando o app foi instalado
-    window.addEventListener('appinstalled', () => {
-      console.log('PWA instalado com sucesso!');
-      deferredPrompt = null;
-    });
   }, []);
 
   return null;

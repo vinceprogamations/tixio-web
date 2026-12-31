@@ -1,125 +1,48 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { auth } from "@/lib/firebase";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ModalDialog } from "@/components/ModalDialog";
+import { auth } from "@/lib/firebase";
+import styles from "./LogoutConfirmModal.module.css";
 
-interface LogoutConfirmModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-/**
- * Modal de confirmação de logout seguindo princípios de Don Norman
- * - Feedback claro: Pergunta direta
- * - Constraints: Botões com cores distintas (cancelar vs confirmar)
- * - Mapping natural: Botão de cancelar à esquerda, confirmar à direita
- */
-export function LogoutConfirmModal({ isOpen, onClose }: LogoutConfirmModalProps) {
+export function LogoutConfirmModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
-
-  // Resetar estado quando modal fechar
-  useEffect(() => {
-    if (!isOpen) {
-      setLoggingOut(false);
-    }
-  }, [isOpen]);
+  const [failed, setFailed] = useState(false);
 
   if (!isOpen) return null;
 
   const handleLogout = async () => {
-    if (loggingOut) return; // Prevenir múltiplos cliques
-    
     setLoggingOut(true);
+    setFailed(false);
     try {
-      // Fazer logout primeiro
       await auth.signOut();
-      
-      // Fechar modal após logout
       onClose();
-      
-      // Redirecionar após pequeno delay para garantir que o modal feche
-      setTimeout(() => {
-        router.push("/");
-      }, 100);
+      router.push("/");
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
-      setLoggingOut(false);
-      // Não fechar modal se houver erro
+      setFailed(true);
     }
+    setLoggingOut(false);
   };
 
   return (
-    <div
-      className="modal fade show"
-      style={{
-        display: "block",
-        backgroundColor: "rgba(0, 0, 0, 0.5)",
-        zIndex: 1050,
-      }}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="logoutModalLabel"
-    >
-      <div
-        className="modal-dialog modal-dialog-centered"
-        onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "400px" }}
-      >
-        <div className="modal-content" style={{ borderRadius: "16px", border: "none", boxShadow: "0 8px 24px rgba(0,0,0,0.2)" }}>
-          <div className="modal-header border-0 pb-0" style={{ padding: "24px 24px 16px" }}>
-            <h5 className="modal-title fw-bold" id="logoutModalLabel" style={{ fontSize: "1.25rem", color: "var(--text-primary)" }}>
-              Sair da Conta
-            </h5>
-            <button
-              type="button"
-              className="btn-close"
-              onClick={onClose}
-              aria-label="Fechar"
-              disabled={loggingOut}
-            />
-          </div>
-          <div className="modal-body pt-0" style={{ padding: "0 24px 24px" }}>
-            <p className="mb-0" style={{ color: "var(--text-secondary)", fontSize: "1rem", lineHeight: "1.5" }}>
-              Você realmente deseja sair da sua conta?
-            </p>
-          </div>
-          <div className="modal-footer border-0 pt-0" style={{ padding: "0 24px 24px", gap: "12px" }}>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={onClose}
-              disabled={loggingOut}
-              style={{
-                flex: 1,
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              style={{
-                flex: 1,
-              }}
-            >
-              {loggingOut ? (
-                <>
-                  <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                  Saindo...
-                </>
-              ) : (
-                "Sair"
-              )}
-            </button>
-          </div>
+    <ModalDialog labelledBy="sair-titulo" onClose={onClose} className={styles.dialog}>
+      <div className="p-4">
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h2 id="sair-titulo" className="h5 fw-bold mb-0">Sair da Conta</h2>
+          <button type="button" className="btn-close" onClick={onClose} aria-label="Fechar" disabled={loggingOut} />
+        </div>
+        <p className="mb-4" style={{ color: "var(--text-secondary)" }}>Você realmente deseja sair da sua conta?</p>
+        {failed && <p className="alert alert-danger py-2" role="alert">Não foi possível sair. Tente de novo.</p>}
+        <div className="d-flex gap-2">
+          <button type="button" className="btn btn-outline-secondary flex-fill" onClick={onClose} disabled={loggingOut}>Cancelar</button>
+          <button type="button" className="btn btn-danger flex-fill" onClick={handleLogout} disabled={loggingOut}>
+            {loggingOut ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Saindo...</> : "Sair"}
+          </button>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }
-

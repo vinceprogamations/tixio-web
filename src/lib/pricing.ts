@@ -17,7 +17,7 @@ export function calculateOrder(event: PricedEvent, quantity: number, ticketTypeI
   const type = ticketTypeId ? types.find((t) => t.id === ticketTypeId) : types[0];
   if (ticketTypeId && !type) throw new Error("INVALID_TICKET_TYPE");
 
-  const unitPrice = toCents(type?.price || event.price);
+  const unitPrice = toCents(type?.price ?? event.price);
   const subtotal = unitPrice * quantity;
 
   let discount = 0;

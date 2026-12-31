@@ -17,7 +17,8 @@ import { auth, db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { isEventUpcoming } from "@/utils/dateUtils";
-import { getRecommendedEvents, getPopularEvents } from "@/utils/recommendations";
+import { getPopularEvents, pickRecommended } from "@/utils/recommendations";
+import { exactEvent } from "@/utils/eventFilters";
 import { PREDEFINED_CATEGORIES } from "@/constants";
 
 import { AgeRating } from "@/components/AgeRatingBadge";
@@ -125,47 +126,13 @@ export default function Home() {
             setUserCity(userData.city || null);
             setHasCity(!!userData.city);
             
-            // Verificar se tem perfil completo (interesses ou cidade)
-            if (userData.status === 'member' && (userData.interests || userData.city)) {
+            if (userData.type !== 'company' && (userData.interests?.length || userData.city)) {
+              const upcoming = (await getPopularEvents(100)).filter((event) => isEventUpcoming(event.date));
+              const city = plain((userData.city || '').split(',')[0].trim());
               setIsPersonalized(true);
-              const popular = await getPopularEvents(100);
-              setSearchable(popular.filter((event) => isEventUpcoming(event.date)).map(e => ({ ...e, tickets: e.tickets || 0 })));
-              
-              // Buscar recomendações por interesses
-              if (userData.interests && userData.interests.length > 0) {
-                const recommended = await getRecommendedEvents({
-                  interests: userData.interests || [],
-                  city: userData.city || '',
-                });
-                const upcomingRecommended = recommended.filter((event) => isEventUpcoming(event.date));
-                setEvents(upcomingRecommended.map(e => ({ ...e, tickets: e.tickets || 0 })));
-              } else {
-                // Se não tiver interesses, buscar eventos populares
-                const upcomingPopular = popular.filter((event) => isEventUpcoming(event.date));
-                setEvents(upcomingPopular.map(e => ({ ...e, tickets: e.tickets || 0 })));
-              }
-              
-              // Buscar eventos na cidade do usuário (se tiver cidade)
-              if (userData.city) {
-                try {
-                  // Buscar eventos populares e filtrar por cidade (mais eficiente)
-                  const cityFiltered = popular
-                    .filter((event) => {
-                      // Verificar se a cidade está no location (case-insensitive)
-                      const locationLower = event.location.toLowerCase();
-                      const cityLower = userData.city.toLowerCase();
-                      return locationLower.includes(cityLower) || cityLower.includes(locationLower.split(',')[0].trim());
-                    })
-                    .filter((event) => isEventUpcoming(event.date))
-                    .slice(0, 8)
-                    .map(e => ({ ...e, tickets: e.tickets || 0 }));
-                  setCityEvents(cityFiltered);
-                } catch (error) {
-                  console.error('Erro ao buscar eventos da cidade:', error);
-                  setCityEvents([]);
-                }
-              }
-              
+              setSearchable(upcoming);
+              setEvents(pickRecommended(upcoming, userData));
+              setCityEvents(city ? upcoming.filter((event) => plain(event.location).includes(city)).slice(0, 8) : []);
               setLoading(false);
               return;
             }
@@ -180,7 +147,7 @@ export default function Home() {
       try {
         // Busca mais do que mostra: a caixa de busca sugere todos
         const popular = await getPopularEvents(100);
-        const upcoming = popular.filter((event) => isEventUpcoming(event.date)).map(e => ({ ...e, tickets: e.tickets || 0 }));
+        const upcoming = popular.filter((event) => isEventUpcoming(event.date));
         setEvents(upcoming);
         setSearchable(upcoming);
       } catch (error) {
@@ -196,7 +163,9 @@ export default function Home() {
   const suggestions = useSearchSuggestions(searchable);
 
   const handleSearch = (query: string) => {
-    if (query) router.push(`/evento?search=${encodeURIComponent(query)}`);
+    const event = exactEvent(searchable, query);
+    if (event) router.push(`/evento/${event.id}`);
+    else if (query) router.push(`/evento?search=${encodeURIComponent(query)}`);
   };
 
   const filtering = categories.length > 0 || shortcut !== null;

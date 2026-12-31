@@ -4,6 +4,9 @@ import { adminDb } from "@/lib/firebase-admin";
 /** O pagamento foi aprovado, mas os ingressos acabaram antes da confirmação. */
 export class SoldOutError extends Error {}
 
+/** O pagamento foi aprovado, mas o evento não existe mais. */
+export class EventGoneError extends Error {}
+
 export interface Buyer {
   name?: string;
   email: string;
@@ -34,7 +37,7 @@ export async function issueTicket(paymentIntentId: string, metadata: Record<stri
     if (!legacy.empty) return legacy.docs[0].data().code as string;
 
     const event = await trx.get(eventRef);
-    if (!event.exists) throw new Error("Evento não encontrado");
+    if (!event.exists) throw new EventGoneError("Evento não encontrado");
     const available = Number(event.data()!.tickets || 0);
     const types: Array<{ id: string; label?: string; tickets?: number }> = event.data()!.ticketTypes ?? [];
     const type = types.find((t) => t.id === metadata.ticketTypeId);
@@ -77,6 +80,7 @@ export async function issueTicket(paymentIntentId: string, metadata: Record<stri
       price: unitPrice * quantity - discount,
       unitPrice,
       discount,
+      couponCode: coupon?.data()?.codigo ?? null,
       code,
       paymentIntentId,
       ticketTypeId: metadata.ticketTypeId || null,

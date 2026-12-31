@@ -12,6 +12,20 @@ service cloud.firestore {
       return isUser(request.resource.data.organizerUid);
     }
 
+    // Todos veem a vitrine: um campo do tipo errado quebraria a página de todo mundo
+    function validEvent() {
+      let event = request.resource.data;
+      return event.get('eventName', '') is string && event.get('eventName', '').size() <= 200
+        && event.get('location', '') is string && event.get('location', '').size() <= 300
+        && event.get('description', '') is string && event.get('imageUrl', '') is string
+        && event.get('category', '') is string
+        && event.get('date', '') is string && event.get('date', '').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && event.get('price', 0) is number && event.get('price', 0) >= 0
+        && event.get('tickets', 0) is int && event.get('tickets', 0) >= 0
+        && event.get('feePercent', 0) is number && event.get('feePercent', 0) >= 0 && event.get('feePercent', 0) <= 100
+        && event.get('ticketTypes', []) is list && event.get('categories', []) is list;
+    }
+
     match /users/{uid} {
       allow read, delete: if isUser(uid);
       // Perfis de convidado são criados só pelo servidor
@@ -21,9 +35,10 @@ service cloud.firestore {
     // Vitrine pública
     match /events/{eventId} {
       allow read: if true;
-      allow create: if organizerCreates();
-      allow update: if organizerReads() && organizerCreates();
-      allow delete: if organizerReads();
+      allow create: if organizerCreates() && validEvent();
+      allow update: if organizerReads() && organizerCreates() && validEvent();
+      // A exclusão passa por /api/events/[id], que recusa evento com ingresso vendido
+      allow delete: if false;
     }
 
     // Emissão e check-in são feitos só pelo servidor
@@ -56,8 +71,9 @@ service cloud.firestore {
     }
 
     match /reviews/{id} {
-      allow read: if true;
-      allow create: if isUser(request.resource.data.userUid);
+      // Criadas por /api/reviews, que confere o ingresso. A nota média sai de /api/organizers/[id]
+      allow read: if isUser(resource.data.userUid);
+      allow write: if false;
     }
 
     match /{document=**} {

@@ -50,14 +50,14 @@ jest.mock('next/navigation', () => ({
 
 // Mock do Next.js Link
 jest.mock('next/link', () => {
-  return ({ children, href }) => {
+  return function Link({ children, href }) {
     return <a href={href}>{children}</a>
   }
 })
 
 // Mock do Next.js Image
 jest.mock('next/image', () => {
-  return ({ src, alt, ...props }) => {
+  return function Image({ src, alt, ...props }) {
     return <img src={src} alt={alt} {...props} />
   }
 })

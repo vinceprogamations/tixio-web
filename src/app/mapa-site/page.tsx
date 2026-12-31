@@ -1,6 +1,9 @@
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
 
+
+export const metadata = { title: "Mapa do site" };
+
 export default function MapaSitePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -13,7 +16,7 @@ export default function MapaSitePage() {
             
             <div className="row g-4">
               <div className="col-md-6">
-                <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Navegação Principal</h3>
+                <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Navegação Principal</h2>
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/" className="text-decoration-none text-muted">
@@ -39,7 +42,7 @@ export default function MapaSitePage() {
               </div>
 
               <div className="col-md-6">
-                <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Sobre a Tixio</h3>
+                <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Sobre a Tixio</h2>
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/sobre" className="text-decoration-none text-muted">
@@ -60,7 +63,7 @@ export default function MapaSitePage() {
               </div>
 
               <div className="col-md-6">
-                <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Serviço ao Cliente</h3>
+                <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Serviço ao Cliente</h2>
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/atendimento" className="text-decoration-none text-muted">
@@ -86,7 +89,7 @@ export default function MapaSitePage() {
               </div>
 
               <div className="col-md-6">
-                <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Mais Informações</h3>
+                <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Mais Informações</h2>
                 <ul className="list-unstyled">
                   <li className="mb-2">
                     <Link href="/meia-entrada" className="text-decoration-none text-muted">

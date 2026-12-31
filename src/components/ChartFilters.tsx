@@ -92,39 +92,29 @@ export function ChartFilters({
   );
 }
 
-// Hook para calcular datas baseado no filtro de período
-export function usePeriodDates(period: PeriodFilter, customStart?: string, customEnd?: string) {
-  const now = new Date();
-  
+const localDay = (value: string, hours: [number, number, number, number]) => {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day, ...hours);
+};
+
+/** Início e fim do período, com os dois dias inteiros incluídos no horário de quem está vendo. */
+export function periodDates(period: PeriodFilter, customStart = "", customEnd = "", now = new Date()) {
+  const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
   switch (period) {
-    case "7days": {
-      const start = new Date(now);
-      start.setDate(start.getDate() - 7);
-      return { start, end: now };
-    }
-    case "30days": {
-      const start = new Date(now);
-      start.setDate(start.getDate() - 30);
-      return { start, end: now };
-    }
-    case "thismonth": {
-      const start = new Date(now.getFullYear(), now.getMonth(), 1);
-      return { start, end: now };
-    }
-    case "lastmonth": {
-      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const end = new Date(now.getFullYear(), now.getMonth(), 0);
-      return { start, end };
-    }
-    case "custom": {
-      const start = customStart ? new Date(customStart) : new Date();
-      const end = customEnd ? new Date(customEnd) : new Date();
-      return { start, end };
-    }
-    default:
-      return { start: new Date(), end: new Date() };
+    case "7days": return { start: new Date(year, month, day - 6), end: now };
+    case "30days": return { start: new Date(year, month, day - 29), end: now };
+    case "thismonth": return { start: new Date(year, month, 1), end: now };
+    case "lastmonth": return { start: new Date(year, month - 1, 1), end: new Date(year, month, 0, 23, 59, 59, 999) };
+    case "custom": return {
+      start: customStart ? localDay(customStart, [0, 0, 0, 0]) : new Date(0),
+      end: customEnd ? localDay(customEnd, [23, 59, 59, 999]) : now,
+    };
   }
 }
+
+/** Dia no horário local. O ISO usa o horário de Londres e jogaria a venda da noite para o dia seguinte. */
+const dayKey = (date: Date) =>
+  [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 
 // Função para agrupar dados por período
 export function groupDataByPeriod(
@@ -138,18 +128,19 @@ export function groupDataByPeriod(
     
     switch (grouping) {
       case "daily":
-        key = date.toISOString().slice(0, 10);
+        key = dayKey(date);
         break;
-      case "weekly":
+      case "weekly": {
         const weekStart = new Date(date);
         weekStart.setDate(date.getDate() - date.getDay());
-        key = weekStart.toISOString().slice(0, 10);
+        key = dayKey(weekStart);
         break;
+      }
       case "monthly":
         key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         break;
       default:
-        key = date.toISOString().slice(0, 10);
+        key = dayKey(date);
     }
     
     grouped[key] = (grouped[key] || 0) + value;

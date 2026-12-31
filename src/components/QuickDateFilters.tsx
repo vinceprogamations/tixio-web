@@ -25,7 +25,7 @@ export function QuickDateFilters({ onSelect, selectedDate, className = "" }: Qui
     nextWeek.setDate(today.getDate() + 7);
     
     const formatDate = (date: Date) => {
-      return date.toISOString().split('T')[0];
+      return date.toLocaleDateString("sv-SE"); // AAAA-MM-DD, no dia de quem está vendo
     };
 
     return [
@@ -33,7 +33,7 @@ export function QuickDateFilters({ onSelect, selectedDate, className = "" }: Qui
       { label: "Amanhã", value: formatDate(tomorrow) },
       { label: "Sábado", value: formatDate(thisWeekend) },
       { label: "Daqui a 7 dias", value: formatDate(nextWeek) },
-    ];
+    ].filter((item, index, all) => all.findIndex((other) => other.value === item.value) === index); // na sexta, amanhã já é sábado
   }, []);
 
   return (

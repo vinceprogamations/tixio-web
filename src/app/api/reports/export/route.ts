@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { logger } from '@/utils/logger';
 import { getRequestUid } from '@/lib/request-auth';
+import { csvCell } from '@/utils/csv';
+
+const brazilTime = (date: Date) => date.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
 /**
  * API de Exportação Assíncrona
@@ -18,7 +21,11 @@ import { getRequestUid } from '@/lib/request-auth';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { eventId, organizerUid, format = 'csv', scope = 'all', page = 1, pageSize = 50 } = body;
+    const { eventId, organizerUid, format = 'csv', scope = 'all', ticketIds } = body;
+
+    if (scope === 'page' && (!Array.isArray(ticketIds) || ticketIds.length > 200)) {
+      return NextResponse.json({ error: 'Lista de ingressos inválida' }, { status: 400 });
+    }
 
     if (!eventId || !organizerUid) {
       return NextResponse.json(
@@ -60,11 +67,10 @@ export async function POST(request: NextRequest) {
       ...doc.data()
     }));
 
-    // Se scope é 'page', aplicar paginação
+    // A página traz só o que está na tela, na ordem em que aparece (com a busca e a ordenação de quem pediu)
     if (scope === 'page') {
-      const startIndex = (page - 1) * pageSize;
-      const endIndex = startIndex + pageSize;
-      tickets = tickets.slice(startIndex, endIndex);
+      const byId = new Map(tickets.map((ticket) => [ticket.id, ticket]));
+      tickets = ticketIds.flatMap((id: string) => byId.get(id) ?? []);
     }
 
     logger.info('Exportação iniciada', {
@@ -119,6 +125,7 @@ function generateCSV(tickets: any[], eventData: any): string {
     'Email',
     'CPF',
     'Tipo de Bilhete',
+    'Quantidade',
     'Preço Pago (R$)',
     'Cupom Usado',
     'Data da Compra',
@@ -145,12 +152,13 @@ function generateCSV(tickets: any[], eventData: any): string {
       ticket.buyerName || 'Não informado',
       ticket.buyerEmail || '',
       ticket.buyerCpf || '',
-      'Inteira', // TODO: Buscar tipo de bilhete do evento
+      ticket.ticketType || 'Ingresso',
+      ticket.quantity || 1,
       (ticket.price || 0).toFixed(2),
       ticket.couponCode || '',
-      createdAt.toLocaleString('pt-BR'),
+      brazilTime(createdAt),
       ticket.checkedIn || ticket.status === 'validado' ? 'Sim' : 'Não',
-      checkedInAt ? checkedInAt.toLocaleString('pt-BR') : '',
+      checkedInAt ? brazilTime(checkedInAt) : '',
       ticket.code || ''
     ];
   });
@@ -158,7 +166,7 @@ function generateCSV(tickets: any[], eventData: any): string {
   // Combinar cabeçalho e linhas
   const csvContent = [
     headers.join(','),
-    ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    ...rows.map(row => row.map(csvCell).join(','))
   ].join('\n');
 
   // Adicionar BOM para Excel reconhecer UTF-8

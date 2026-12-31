@@ -6,11 +6,12 @@ import { PhotoPicker } from "@/components/PhotoPicker";
 import Link from "next/link";
 import { Skeleton } from "@/components/Skeleton";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useOrganizer } from "@/hooks/useAccount";
+import { LoadError } from "@/components/LoadError";
 import { auth, db } from "@/lib/firebase";
 import { authHeader } from "@/lib/auth-header";
-import { onAuthStateChanged, updateProfile } from "firebase/auth";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { updateProfile } from "firebase/auth";
+import { doc, updateDoc } from "firebase/firestore";
 import { useToast } from "@/components/Toast";
 
 type UserDoc = {
@@ -23,9 +24,8 @@ type UserDoc = {
 };
 
 export default function PerfilPage() {
-  const router = useRouter();
+  const account = useOrganizer();
   const { success, error: toastError } = useToast();
-  const [loading, setLoading] = useState(true);
   const [userDoc, setUserDoc] = useState<UserDoc | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -36,31 +36,13 @@ export default function PerfilPage() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
-      const ref = doc(db, "users", user.uid);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        router.replace("/login");
-        return;
-      }
-      const data = snap.data() as UserDoc;
-      if (!data || data.type !== "company") {
-        try { toastError("Acesso restrito", "Apenas empresas podem acessar esta página."); } catch {}
-        router.replace("/dashboard");
-        return;
-      }
-      setUserDoc(data);
-      setName(data.name ?? "");
-      setDescription(data.description ?? "");
-      setPhotoURL(data.photoURL ?? user.photoURL ?? "");
-      setLoading(false);
-    });
-    return () => unsub();
-  }, [router, toastError]);
+    if (account.status !== "ready") return;
+    const data = account.data as UserDoc;
+    setUserDoc({ ...data, uid: account.user.uid });
+    setName(data.name ?? "");
+    setDescription(data.description ?? "");
+    setPhotoURL(data.photoURL ?? account.user.photoURL ?? "");
+  }, [account]);
 
   async function handleSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -79,10 +61,10 @@ export default function PerfilPage() {
         photoURL: photoURL || undefined,
       });
       setSaved(true);
-      try { success("Perfil atualizado", "As alterações foram salvas com sucesso!"); } catch {}
+      success("Perfil atualizado", "As alterações foram salvas com sucesso!");
     } catch (err: any) {
       setError(err?.message ?? "Falha ao salvar");
-      try { toastError("Erro ao salvar", err?.message ?? "Falha ao salvar alterações"); } catch {}
+      toastError("Erro ao salvar", err?.message ?? "Falha ao salvar alterações");
     } finally {
       setSaving(false);
     }
@@ -94,12 +76,12 @@ export default function PerfilPage() {
     
     // Validação básica
     if (file.size > 5 * 1024 * 1024) {
-      try { toastError("Arquivo muito grande", "O arquivo deve ter no máximo 5MB."); } catch {}
+      toastError("Arquivo muito grande", "O arquivo deve ter no máximo 5MB.");
       return;
     }
     
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      try { toastError("Tipo inválido", "Apenas imagens JPG, PNG ou WEBP são permitidas."); } catch {}
+      toastError("Tipo inválido", "Apenas imagens JPG, PNG ou WEBP são permitidas.");
       return;
     }
 
@@ -125,7 +107,7 @@ export default function PerfilPage() {
         setPhotoURL(data.url);
         await updateDoc(doc(db, "users", auth.currentUser.uid), { photoURL: data.url });
         await updateProfile(auth.currentUser, { photoURL: data.url });
-        try { success("Logo atualizado", "Sua nova imagem já aparece na página pública."); } catch {}
+        success("Logo atualizado", "Sua nova imagem já aparece na página pública.");
       } else {
         throw new Error(data.error || "Falha no upload");
       }
@@ -135,9 +117,9 @@ export default function PerfilPage() {
       
       // Mensagem mais específica se for problema de configuração
       if (errorMsg.includes("Cloudinary não configurado") || errorMsg.includes("Credenciais")) {
-        try { toastError("Cloudinary não configurado", "Configure as variáveis CLOUDINARY_* no arquivo .env.local e reinicie o servidor."); } catch {}
+        toastError("Cloudinary não configurado", "Configure as variáveis CLOUDINARY_* no arquivo .env.local e reinicie o servidor.");
       } else {
-        try { toastError("Erro no upload", errorMsg); } catch {}
+        toastError("Erro no upload", errorMsg);
       }
     } finally {
       setUploading(false);
@@ -146,7 +128,11 @@ export default function PerfilPage() {
   }
 
 
-  if (loading) {
+  if (account.status === "failed") {
+    return <div className="tx-page"><LoadError page title="Não conseguimos carregar o perfil" /></div>;
+  }
+
+  if (!userDoc) {
     return (
       <div className="tx-page">
         <div className="container" style={{ maxWidth: 1000 }} aria-busy="true">
@@ -175,6 +161,7 @@ export default function PerfilPage() {
                   <p className="h4 mb-1" style={{ fontFamily: "Poppins, sans-serif", fontWeight: 600, overflowWrap: "anywhere" }}>{name || "Sua empresa"}</p>
                   <p className="text-muted small mb-3">{description || "Escreva uma descrição para o público conhecer sua empresa."}</p>
                   <Link href={`/organizador/${userDoc?.uid}`} className="btn btn-secondary"><Icon name="eye" size={16} className="me-2" />Ver página pública</Link>
+                  <Link href="/usuario" className="btn btn-link mt-2"><Icon name="ticket" size={16} className="me-2" />Meus ingressos</Link>
                 </div>
               </div>
 
@@ -225,7 +212,7 @@ export default function PerfilPage() {
                   <div id="company-email-help" className="form-text">Os avisos de venda chegam aqui. <Link href="/configuracoes">Escolher o que recebo</Link></div>
                 </div>
                 <div className="d-flex justify-content-end gap-2">
-                  <button type="button" className="btn btn-secondary" onClick={() => router.push("/dashboard")}>Cancelar</button>
+                  <Link href="/dashboard" className="btn btn-secondary">Cancelar</Link>
                   <button type="submit" className="btn btn-brand" disabled={saving || uploading}>
                     {saving ? <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Salvando...</> : <><Icon name="save" size={16} className="me-2" />Salvar alterações</>}
                   </button>

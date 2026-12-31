@@ -1,4 +1,7 @@
 import { Icon } from "@/components/Icon";
+
+export const metadata = { title: "Definições de privacidade" };
+
 export default function DefinicaoPrivacidadePage() {
   return (
     <div style={{ background: "#fff7ef", minHeight: "100vh", paddingTop: "100px", paddingBottom: "3rem" }}>
@@ -10,7 +13,7 @@ export default function DefinicaoPrivacidadePage() {
             </h1>
             
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>O Que é Privacidade?</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>O Que é Privacidade?</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Privacidade é o direito fundamental de todo indivíduo de controlar suas informações pessoais e 
                 decidir como, quando e com quem compartilhá-las. Na Tixio, levamos a privacidade muito a sério.
@@ -18,7 +21,7 @@ export default function DefinicaoPrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Nossa Definição de Privacidade</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Nossa Definição de Privacidade</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 Para nós, privacidade significa:
               </p>
@@ -32,13 +35,13 @@ export default function DefinicaoPrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Como Protegemos sua Privacidade</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Como Protegemos sua Privacidade</h2>
               <div className="row g-3">
                 <div className="col-md-6">
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="lock" size={28} className="mb-2" />
-                      <h6 className="fw-bold mb-2">Criptografia</h6>
+                      <h3 className="h6 fw-bold mb-2">Criptografia</h3>
                       <p className="mb-0 small text-muted">Todos os dados são transmitidos e armazenados com criptografia SSL</p>
                     </div>
                   </div>
@@ -47,7 +50,7 @@ export default function DefinicaoPrivacidadePage() {
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="shield-check" size={28} className="mb-2" />
-                      <h6 className="fw-bold mb-2">Segurança</h6>
+                      <h3 className="h6 fw-bold mb-2">Segurança</h3>
                       <p className="mb-0 small text-muted">Sistemas protegidos contra acessos não autorizados</p>
                     </div>
                   </div>
@@ -56,7 +59,7 @@ export default function DefinicaoPrivacidadePage() {
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="shield-check" size={28} className="mb-2" />
-                      <h6 className="fw-bold mb-2">Controle</h6>
+                      <h3 className="h6 fw-bold mb-2">Controle</h3>
                       <p className="mb-0 small text-muted">Você pode acessar, editar ou excluir seus dados a qualquer momento</p>
                     </div>
                   </div>
@@ -65,7 +68,7 @@ export default function DefinicaoPrivacidadePage() {
                   <div className="card border-0" style={{ background: "color-mix(in srgb, var(--primary-orange) 5%, var(--white))" }}>
                     <div className="card-body p-3">
                       <Icon name="eye-off" size={28} className="mb-2" />
-                      <h6 className="fw-bold mb-2">Não Vendemos Dados</h6>
+                      <h3 className="h6 fw-bold mb-2">Não Vendemos Dados</h3>
                       <p className="mb-0 small text-muted">Nunca vendemos suas informações pessoais a terceiros</p>
                     </div>
                   </div>
@@ -74,7 +77,7 @@ export default function DefinicaoPrivacidadePage() {
             </div>
 
             <div className="mb-4">
-              <h3 className="h5 mb-3" style={{ color: "var(--text-primary)" }}>Seus Direitos</h3>
+              <h2 className="h5 mb-3 tx-plain" style={{ color: "var(--text-primary)" }}>Seus Direitos</h2>
               <p className="text-muted" style={{ lineHeight: 1.8 }}>
                 De acordo com a LGPD (Lei Geral de Proteção de Dados), você tem direito a:
               </p>

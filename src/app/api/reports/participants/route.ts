@@ -105,8 +105,7 @@ export async function GET(request: NextRequest) {
           return statusB.localeCompare(statusA);
         }
       });
-    } else if (sortBy === 'date') {
-      // Já está ordenado por createdAt do Firestore, mas vamos garantir
+    } else {
       participants.sort((a, b) => {
         const dateA = new Date(a.createdAt).getTime();
         const dateB = new Date(b.createdAt).getTime();

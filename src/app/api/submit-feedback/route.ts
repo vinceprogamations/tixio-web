@@ -29,7 +29,9 @@ async function handleSubmitFeedback(request: Request) {
       return NextResponse.json({ error: 'Feedback já enviado para este ingresso' }, { status: 409 });
     }
 
-    const saved = await adminDb.collection('feedback').add({
+    // O ID é o do ingresso: envios simultâneos gravam um só
+    const saved = adminDb.collection('feedback').doc(ticketId);
+    await saved.create({
       eventId: ticket.eventId,
       ticketId,
       userUid,
@@ -40,6 +42,9 @@ async function handleSubmitFeedback(request: Request) {
     });
     return NextResponse.json({ success: true, message: 'Feedback enviado com sucesso!', feedbackId: saved.id });
   } catch (error) {
+    if ((error as { code?: unknown }).code === 6) {
+      return NextResponse.json({ error: 'Feedback já enviado para este ingresso' }, { status: 409 });
+    }
     return createErrorResponse(error, 500, 'FEEDBACK_SUBMIT_ERROR');
   }
 }

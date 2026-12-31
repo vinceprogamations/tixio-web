@@ -1,6 +1,8 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { ModalDialog } from "@/components/ModalDialog";
+import styles from "@/components/ui/LogoutConfirmModal.module.css";
 import { useEffect, useRef } from "react";
 
 interface ValidationFeedbackProps {
@@ -18,58 +20,23 @@ export function ValidationFeedback({
   onClose, 
   autoClose = 3000 
 }: ValidationFeedbackProps) {
+  // Guardado à parte: a página redesenha enquanto a janela está aberta, e isso não pode reiniciar o tempo nem vibrar de novo
+  const close = useRef(onClose);
   useEffect(() => {
-    // Vibração do dispositivo
-    if (typeof window !== 'undefined' && 'vibrate' in navigator) {
-      if (status === 'success') {
-        // Vibração curta para sucesso
-        navigator.vibrate(200);
-      } else {
-        // Vibração longa (3x) para erro
-        navigator.vibrate([200, 100, 200, 100, 200]);
-      }
-    }
+    close.current = onClose;
+  });
 
-    // Auto-fechar após delay
-    const timer = setTimeout(() => {
-      onClose();
-    }, autoClose);
-
+  useEffect(() => {
+    navigator.vibrate?.(status === "success" ? 200 : [200, 100, 200, 100, 200]);
+    const timer = setTimeout(() => close.current(), autoClose);
     return () => clearTimeout(timer);
-  }, [status, onClose, autoClose]);
-
-  // Fecha com Esc e devolve o foco ao campo de código
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    return () => previous?.focus?.();
-  }, []);
+  }, [status, message, details, autoClose]);
 
   const approved = status === "success";
 
   return (
-    <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-      style={{ background: "rgba(33, 37, 41, 0.6)", zIndex: 9999 }}
-      onClick={onClose}
-      onKeyDown={(e) => e.key === "Escape" && onClose()}
-    >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="checkin-result"
-        aria-describedby="checkin-result-details"
-        className="text-center p-4"
-        style={{
-          width: 400,
-          maxWidth: "100%",
-          borderRadius: 16,
-          background: approved ? "var(--success-soft)" : "var(--danger-soft)",
-          boxShadow: "var(--shadow-raised)",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalDialog labelledBy="checkin-result" describedBy="checkin-result-details" onClose={onClose} className={styles.dialog}>
+      <div className="text-center p-4" style={{ background: approved ? "var(--success-soft)" : "var(--danger-soft)" }}>
         <Icon
           name={approved ? "circle-check" : "circle-x"}
           size={72}
@@ -77,10 +44,10 @@ export function ValidationFeedback({
         />
         <h2 id="checkin-result" className="mt-3 mb-2" style={{ fontSize: 26, fontWeight: 700 }}>{message}</h2>
         {details && <p id="checkin-result-details" className="mb-4" style={{ whiteSpace: "pre-line" }}>{details}</p>}
-        <button ref={closeRef} type="button" className="btn btn-secondary btn-lg w-100" onClick={onClose}>
+        <button type="button" className="btn btn-secondary btn-lg w-100" onClick={onClose}>
           Próximo ingresso
         </button>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

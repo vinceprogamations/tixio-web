@@ -57,3 +57,25 @@ it('favoritos são de cada pessoa', async () => {
   await assertFails(getDoc(doc(as('bia'), 'favorites/ana_e')));
   await assertSucceeds(deleteDoc(mine));
 });
+
+it('avaliação só entra pelo servidor, e cada pessoa lê a própria', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'reviews/r'), { userUid: 'ana', organizerUid: 'org', rating: 5 }); });
+  await assertFails(addDoc(collection(as('ana'), 'reviews'), { userUid: 'ana', organizerUid: 'org', rating: 1 }));
+  await assertSucceeds(getDocs(query(collection(as('ana'), 'reviews'), where('userUid', '==', 'ana'))));
+  await assertFails(getDocs(collection(anon(), 'reviews')));
+});
+
+it('recusa evento com campos que quebrariam a vitrine', async () => {
+  const event = { organizerUid: 'org', eventName: 'Show', date: '2027-01-10', location: 'Arena', price: 50, tickets: 10, active: true, draft: false };
+  const create = (extra: object) => addDoc(collection(as('org'), 'events'), { ...event, ...extra });
+  await assertSucceeds(create({ ticketTypes: [{ id: 'a' }], categories: ['Música'], feePercent: 10 }));
+  await assertSucceeds(addDoc(collection(as('org'), 'events'), { organizerUid: 'org', active: false, draft: true }));
+  for (const extra of [{ date: 123 }, { date: 'amanhã' }, { location: 7 }, { eventName: {} }, { price: -1 }, { price: '50' }, { tickets: -5 }, { categories: 'x' }, { ticketTypes: 'x' }, { feePercent: 500 }]) {
+    await assertFails(create(extra));
+  }
+  await assertFails(updateDoc(doc(as('org'), 'events/e'), { date: 123 }));
+});
+
+it('excluir evento passa pelo servidor, que confere se há ingressos vendidos', async () => {
+  await assertFails(deleteDoc(doc(as('org'), 'events/e')));
+});

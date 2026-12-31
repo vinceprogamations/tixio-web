@@ -54,13 +54,14 @@ export function CouponInput({ onApply, disabled = false }: CouponInputProps) {
 
   return (
     <div className="mb-3">
-      <label className="form-label fw-semibold mb-2">
+      <label className="form-label fw-semibold mb-2" htmlFor="cupom">
         <Icon name="tag" className="me-2" />
         Cupom de Desconto
       </label>
       {!applied ? (
         <div className="input-group">
           <input
+            id="cupom"
             type="text"
             className={`form-control ${error ? 'is-invalid' : ''}`}
             placeholder="Digite o código do cupom"

@@ -1,10 +1,9 @@
 "use client";
 
-import React from "react";
+import { ModalDialog } from "./ModalDialog";
 import { AgeRating } from "./AgeRatingBadge";
 
 interface AgeRestrictionModalProps {
-  isOpen: boolean;
   onClose: () => void;
   rating: AgeRating;
   userAge?: number;
@@ -28,7 +27,6 @@ const RATING_CONFIG: Record<AgeRating, {
 };
 
 export function AgeRestrictionModal({
-  isOpen,
   onClose,
   rating,
   userAge,
@@ -36,23 +34,12 @@ export function AgeRestrictionModal({
   reason,
   onBuyForAdult
 }: AgeRestrictionModalProps) {
-  if (!isOpen) return null;
-
   const config = RATING_CONFIG[rating];
   const ageText = userAge !== undefined ? `${userAge} anos` : "menor de idade";
 
   return (
-    <div
-      className="modal fade show"
-      style={{ display: "block", backgroundColor: "rgba(0,0,0,0.5)" }}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="ageRestrictionModalLabel"
-    >
-      <div className="modal-dialog modal-dialog-centered" role="document">
-        <div className="modal-content" style={{ borderRadius: "16px", border: "none", boxShadow: "0 8px 32px rgba(0,0,0,0.3)" }}>
-          <div className="modal-body text-center p-5">
+    <ModalDialog labelledBy="ageRestrictionModalLabel" onClose={onClose}>
+          <div className="text-center p-4 p-sm-5">
             {/* Ícone Gigante */}
             <div className="mb-4">
               <div
@@ -76,9 +63,9 @@ export function AgeRestrictionModal({
             </div>
 
             {/* Título */}
-            <h4 className="fw-bold mb-3" id="ageRestrictionModalLabel">
+            <h2 className="h4 fw-bold mb-3" id="ageRestrictionModalLabel">
               Evento Restrito
-            </h4>
+            </h2>
 
             {/* Texto */}
             <p className="text-muted mb-4" style={{ fontSize: "16px", lineHeight: "1.6" }}>
@@ -92,7 +79,7 @@ export function AgeRestrictionModal({
             </p>
 
             {reason && (
-              <div className="alert alert-warning mb-4" role="alert">
+              <div className="alert alert-warning mb-4">
                 <small>
                   <strong>Motivo:</strong> {reason}
                 </small>
@@ -120,9 +107,7 @@ export function AgeRestrictionModal({
               )}
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }
 
