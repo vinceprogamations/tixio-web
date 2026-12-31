@@ -19,7 +19,7 @@ export function LogoutConfirmModal({ isOpen, onClose }: { isOpen: boolean; onClo
     try {
       await auth.signOut();
       onClose();
-      router.push("/");
+      router.replace("/login/"); // sem "redirect": a próxima conta não herda a página desta
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
       setFailed(true);

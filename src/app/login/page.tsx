@@ -1176,7 +1176,8 @@ export default function LoginPage() {
     try {
       // Sem await antes do popup: o Safari só abre a janela logo após o toque
       const provider = new GoogleAuthProvider();
-      
+      provider.setCustomParameters({ prompt: "select_account" }); // sem isso o Google repete a última conta usada
+
       // Popup também no celular: o redirect falha em navegadores que bloqueiam cookies de terceiros
       const cred = await signInWithPopup(auth, provider);
       const user = cred.user;

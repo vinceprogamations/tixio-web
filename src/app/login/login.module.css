@@ -232,10 +232,47 @@
 }
 
 .remember input {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
   width: 22px;
   height: 22px;
   margin: 0;
-  accent-color: #d95700;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--light);
+  cursor: pointer;
+}
+
+.remember input::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--light);
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") no-repeat center / contain;
+  scale: 0;
+}
+
+.remember input:checked {
+  border-color: #d95700;
+  background: #d95700;
+}
+
+.remember input:checked::before {
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .remember input::before {
+    transition: scale 150ms ease;
+  }
+}
+
+@media (forced-colors: active) {
+  .remember input::before {
+    background: CanvasText;
+  }
 }
 
 .link {
